@@ -373,6 +373,30 @@ msgstr ""
 msgid "Executables"
 msgstr ""
 
+msgid "Expected a closing parenthesis."
+msgstr ""
+
+msgid "Expected a field name."
+msgstr ""
+
+msgid "Expected a field value."
+msgstr ""
+
+msgid "Expected a nonnegative integer."
+msgstr ""
+
+msgid "Expected a nonnegative size and unit."
+msgstr ""
+
+msgid "Expected a search term."
+msgstr ""
+
+msgid "Expected a supported duration or local date."
+msgstr ""
+
+msgid "Expected type 'file' or 'dir'."
+msgstr ""
+
 msgid "Export"
 msgstr ""
 
@@ -415,6 +439,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "Files: {count}"
+msgstr ""
+
+msgid "Filter expression exceeds 32 levels."
 msgstr ""
 
 msgid "Find"
@@ -502,7 +529,21 @@ msgstr ""
 msgid "Include hidden files"
 msgstr ""
 
+msgid "Integer is outside the supported range."
+msgstr ""
+
+msgid "Invalid Unicode escape."
+msgstr ""
+
+#, python-brace-format
+msgid "Invalid glob: {detail}."
+msgstr ""
+
 msgid "Invalid name"
+msgstr ""
+
+#, python-brace-format
+msgid "Invalid regular expression: {detail}."
 msgstr ""
 
 msgid "Invalid volume metadata"
@@ -698,6 +739,9 @@ msgstr ""
 msgid "Properties"
 msgstr ""
 
+msgid "Query nesting exceeds the limit."
+msgstr ""
+
 msgid "Ranked items"
 msgstr ""
 
@@ -812,7 +856,7 @@ msgstr ""
 msgid "Search"
 msgstr ""
 
-msgid "Search file and folder names."
+msgid "Search by name or use filters such as size>1GB ext:iso."
 msgstr ""
 
 msgid "Search is not available yet. Your query and scope are shown here."
@@ -856,6 +900,9 @@ msgstr ""
 msgid "Size by age"
 msgstr ""
 
+msgid "Size is outside the supported range."
+msgstr ""
+
 msgid "Snapshots"
 msgstr ""
 
@@ -897,6 +944,9 @@ msgstr ""
 msgid "These defaults will be used when duplicate analysis is available."
 msgstr ""
 
+msgid "This field supports only ':' or '='."
+msgstr ""
+
 msgid "Threads"
 msgstr ""
 
@@ -934,6 +984,9 @@ msgstr ""
 msgid "Unexpected error"
 msgstr ""
 
+msgid "Unexpected token."
+msgstr ""
+
 msgid "Unit labels"
 msgstr ""
 
@@ -943,11 +996,25 @@ msgstr ""
 msgid "Unknown"
 msgstr ""
 
+msgid "Unknown comparison operator."
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown file flag: {flag}."
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown query field: {field}."
+msgstr ""
+
 msgid "Unknown timestamps cannot be opened as a time query."
 msgstr ""
 
 #, python-brace-format
 msgid "Unsupported settings version: {version}"
+msgstr ""
+
+msgid "Unterminated quoted value."
 msgstr ""
 
 msgid "Up"

@@ -132,6 +132,16 @@ def parse_size(text: str, style: UnitStyle = _DEFAULT_STYLE) -> int:
     return _core.parse_size(text, _native_style(style))
 
 
+def validate_regex(pattern: str) -> None:
+    """Validate through the evaluator's PCRE2 engine and its 1 MiB compilation budget."""
+    _core.validate_regex(pattern)
+
+
+def validate_glob(pattern: str) -> None:
+    """Validate through the glob compiler used by native view predicates."""
+    _core.validate_glob(pattern)
+
+
 class platform:
     """Native host services with typed errors for unavailable operations."""
 
@@ -246,6 +256,8 @@ __all__ = [
     "top_n",
     "treemap_layout",
     "treemap_render",
+    "validate_glob",
+    "validate_regex",
     "write_csv",
     "write_json",
 ]

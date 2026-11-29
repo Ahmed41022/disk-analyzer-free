@@ -1,4 +1,4 @@
-"""Debounced name filtering with localized, character-accurate error underlines."""
+"""Debounced query filtering with localized, character-accurate error underlines."""
 
 from PySide6.QtCore import QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import (
@@ -14,6 +14,10 @@ from PySide6.QtWidgets import QLineEdit, QStyle, QStyleOptionFrame, QWidget
 
 from dafree import query
 from dafree.i18n import _
+
+
+def _search_hint() -> str:
+    return _("Search by name or use filters such as size>1GB ext:iso.")
 
 
 def _utf16_offset(text: str, position: int) -> int:
@@ -44,7 +48,7 @@ class QueryEdit(QLineEdit):
         self.textChanged.connect(self._changed)
         self.setPlaceholderText(_("Search"))
         self.setAccessibleName(_("Search results"))
-        self.setToolTip(_("Search file and folder names."))
+        self.setToolTip(_search_hint())
         self.cursorPositionChanged.connect(lambda old, new: self.update())
 
     @property
@@ -54,7 +58,7 @@ class QueryEdit(QLineEdit):
 
     def _changed(self, text: str) -> None:
         self._error = None
-        self.setToolTip(_("Search file and folder names."))
+        self.setToolTip(_search_hint())
         self.update()
         self._timer.start()
 
@@ -67,7 +71,7 @@ class QueryEdit(QLineEdit):
             self.update()
         else:
             self._error = None
-            self.setToolTip(_("Search file and folder names."))
+            self.setToolTip(_search_hint())
             self.filterChanged.emit(parsed.to_filter_spec() if self.text().strip() else None)
             self.update()
 

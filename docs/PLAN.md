@@ -5,6 +5,10 @@
 
 ---
 
+## Product-owner parallel execution override — 2026-11-20
+
+After M5, run M6, M7 and M8 concurrently with the primary engineer and at most two helpers in isolated milestone workspaces. Tasks remain sequential within each stream; shared interfaces and task dependencies require coordination and review. Preserve all original acceptance criteria, task commits and full CI gates. Keep local progress checkpoints so interrupted work can resume.
+
 ## Product-owner execution override — 2026-10-31
 
 The original task specifications below remain in force; this order supersedes their milestone sequencing:
@@ -1651,7 +1655,7 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
 
 ### M6 — Search and analysis
 
-- [ ] **T6.1 — Query lexer and parser (Python)**
+- [x] **T6.1 — Query lexer and parser (Python)**
   - **Files:** M `src/dafree/query/__init__.py`; C `src/dafree/query/{lexer.py,parser.py,compile.py}`, `docs/reference/query-language.md`, `tests/unit/test_query.py`, `tests/property/test_query_props.py`.
   - **Interface:** §2.8. AST: `And(items)`, `Or(items)`, `Not(item)`, `Term(field, op, value)`; `compile.to_filter_spec(ast) -> api.FilterSpec`.
   - **Behavior:** recursive descent; nesting ≤ 32; regex validated by compiling through `_core.validate_regex(pattern)` (PCRE2, same engine as evaluation; size limit 1 MiB; case-insensitive by default, `(?-i)` to override); durations relative to `now`; dates are local midnight; error messages are gettext msgids with spans.

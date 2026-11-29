@@ -15,6 +15,72 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
+
+msgid "Expected a closing parenthesis."
+msgstr "يُتوقّع قوس إغلاق."
+
+msgid "Expected a field name."
+msgstr "يُتوقّع اسم حقل."
+
+msgid "Expected a field value."
+msgstr "تُتوقّع قيمة للحقل."
+
+msgid "Expected a nonnegative integer."
+msgstr "يُتوقّع عدد صحيح غير سالب."
+
+msgid "Expected a nonnegative size and unit."
+msgstr "يُتوقّع حجم غير سالب مع وحدته."
+
+msgid "Expected a search term."
+msgstr "يُتوقّع مصطلح بحث."
+
+msgid "Expected a supported duration or local date."
+msgstr "تُتوقّع مدة مدعومة أو تاريخ محلي."
+
+msgid "Expected type 'file' or 'dir'."
+msgstr "النوع المتوقع هو «file» أو «dir»."
+
+msgid "Filter expression exceeds 32 levels."
+msgstr "يتجاوز تعبير التصفية 32 مستوى."
+
+msgid "Integer is outside the supported range."
+msgstr "العدد الصحيح خارج النطاق المدعوم."
+
+msgid "Invalid Unicode escape."
+msgstr "تسلسل إفلات يونيكود غير صالح."
+
+msgid "Invalid glob: {detail}."
+msgstr "نمط المطابقة غير صالح: {detail}."
+
+msgid "Invalid regular expression: {detail}."
+msgstr "تعبير نمطي غير صالح: {detail}."
+
+msgid "Query nesting exceeds the limit."
+msgstr "تجاوز تداخل الاستعلام الحد المسموح."
+
+msgid "Search by name or use filters such as size>1GB ext:iso."
+msgstr "ابحث بالاسم أو استخدم عوامل تصفية مثل size>1GB ext:iso."
+
+msgid "Size is outside the supported range."
+msgstr "الحجم خارج النطاق المدعوم."
+
+msgid "This field supports only ':' or '='."
+msgstr "يدعم هذا الحقل «:» أو «=» فقط."
+
+msgid "Unexpected token."
+msgstr "عنصر غير متوقع في الاستعلام."
+
+msgid "Unknown comparison operator."
+msgstr "عامل مقارنة غير معروف."
+
+msgid "Unknown file flag: {flag}."
+msgstr "سمة ملف غير معروفة: {flag}."
+
+msgid "Unknown query field: {field}."
+msgstr "حقل استعلام غير معروف: {field}."
+
+msgid "Unterminated quoted value."
+msgstr "علامة الاقتباس الختامية مفقودة."
 msgid "180d–1y"
 msgstr "من ١٨٠ يومًا إلى سنة"
 
@@ -641,9 +707,6 @@ msgstr "الفحوصات المجدولة"
 
 msgid "Search"
 msgstr "بحث"
-
-msgid "Search file and folder names."
-msgstr "البحث في أسماء الملفات والمجلدات."
 
 msgid "Search results"
 msgstr "نتائج البحث"

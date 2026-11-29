@@ -478,3 +478,10 @@ auto filter_visibility(const TreeHandle &handle, const std::optional<FilterSpec>
 }
 
 } // namespace dafree::detail
+
+namespace dafree {
+void validate_regex(std::string_view pattern) { const detail::Regex compiled(pattern); }
+void validate_glob(std::string_view pattern) {
+    static_cast<void>(detail::CompiledGlob::compile(pattern, true));
+}
+} // namespace dafree
