@@ -345,7 +345,7 @@ jobs:
           ./build/dev-tsan/core/dafree_core_tests --no-colors --test-suite=view
 
   fuzz:
-    name: Glob, run-list and MFT record fuzz build and smoke
+    name: Glob, run-list, MFT record and snapshot fuzz build and smoke
     needs: lint
     runs-on: ubuntu-24.04
     steps:
@@ -357,9 +357,9 @@ jobs:
         run: python -m pip install cmake ninja Babel
       - name: Configure Clang fuzz targets
         run: cmake --preset fuzz -DCMAKE_CXX_COMPILER=clang++
-      - name: Build and exercise glob, run-list and MFT record fuzzers
+      - name: Build and exercise native fuzzers
         run: |
-          cmake --build build/fuzz --target fuzz_glob fuzz_runlist fuzz_mft_record
+          cmake --build build/fuzz --target fuzz_glob fuzz_runlist fuzz_mft_record fuzz_snapshot_reader
           corpus=$(mktemp -d)
           cp core/fuzz/corpus/glob/* "$corpus/"
           ./build/fuzz/core/fuzz_glob "$corpus" -runs=1000 -max_len=4096 -artifact_prefix="$corpus/"
@@ -369,6 +369,9 @@ jobs:
           mft_corpus=$(mktemp -d)
           cp core/tests/golden/mft/*.bin "$mft_corpus/"
           ./build/fuzz/core/fuzz_mft_record "$mft_corpus" -runs=1000 -max_len=1048576 -artifact_prefix="$mft_corpus/"
+          snapshot_corpus=$(mktemp -d)
+          cp core/fuzz/corpus/snapshot_reader/*.dafsnap "$snapshot_corpus/"
+          ./build/fuzz/core/fuzz_snapshot_reader "$snapshot_corpus" -runs=1000 -max_len=1048576 -artifact_prefix="$snapshot_corpus/"
 
   wheels:
     name: Wheel (${{ matrix.os }})
@@ -472,18 +475,24 @@ jobs:
         run: |
           cmake --preset bench -DDAFREE_BUILD_TESTS=OFF
           cmake --build build/bench --target dafree_bench
-      - name: Enforce view and treemap release budgets
+      - name: Enforce view, treemap and snapshot release budgets
         run: |
           ./build/bench/core/bench/dafree_bench \
             --benchmark_filter='BM_(Expand100kChildren|RowsWindow10M|Layout50k|Render1920x1080Cushion)' \
             --benchmark_min_time=0.2s --benchmark_repetitions=5 \
             --benchmark_out=build/view-bench.json --benchmark_out_format=json
           python -m tools.view_bench_check build/view-bench.json
+          ./build/bench/core/bench/dafree_bench --benchmark_filter='BM_SaveLoad1M' \
+            --benchmark_min_time=0.2s --benchmark_repetitions=5 \
+            --benchmark_out=build/snapshot-bench.json --benchmark_out_format=json
+          python -m tools.snapshot_bench_check build/snapshot-bench.json
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: view-benchmarks
-          path: build/view-bench.json
+          path: |
+            build/view-bench.json
+            build/snapshot-bench.json
           retention-days: 14
 
   bench:

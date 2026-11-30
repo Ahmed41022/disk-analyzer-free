@@ -18,6 +18,11 @@ class Tree:
     def __len__(self) -> int:
         return len(self._native)
 
+    @property
+    def is_snapshot(self) -> bool:
+        """Whether native snapshot provenance makes this tree ineligible for file actions."""
+        return self._native.is_snapshot
+
     def _id(self, node_id: int) -> int:
         if not 0 <= node_id < len(self):
             raise IndexError(node_id)

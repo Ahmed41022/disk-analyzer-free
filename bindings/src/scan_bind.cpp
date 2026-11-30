@@ -1,4 +1,5 @@
 #include "bindings.hpp"
+#include "dafree/snapshot.hpp"
 
 #include <nanobind/stl/array.h>
 #include <nanobind/stl/optional.h>
@@ -157,7 +158,8 @@ void bind_scan_types(nb::module_ &module) {
         .def_ro("app_version", &ScanMeta::app_version)
         .def_ro("volumes", &ScanMeta::volumes)
         .def_ro("issues", &ScanMeta::issues)
-        .def_ro("cancelled", &ScanMeta::cancelled);
+        .def_ro("cancelled", &ScanMeta::cancelled)
+        .def_ro("foreign_names", &ScanMeta::foreign_names);
     nb::class_<ScanProgress>(module, "ScanProgress", nb::is_final(),
                              "A non-blocking scan progress snapshot.")
         .def_ro("files", &ScanProgress::files)
@@ -194,6 +196,12 @@ void bind_scan_types(nb::module_ &module) {
             public_error("cancelled", 0, error.what());
         } catch (const Unsupported &error) {
             public_error("unsupported", 0, error.what());
+        } catch (const NotASnapshot &error) {
+            public_error("snapshot_magic", 0, error.what());
+        } catch (const UnsupportedVersion &error) {
+            public_error("snapshot_version", 0, error.what());
+        } catch (const CorruptSnapshot &error) {
+            public_error("snapshot_corrupt", 0, error.what());
         } catch (const Error &error) {
             public_error("core", 0, error.what());
         }

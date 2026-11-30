@@ -33,6 +33,7 @@ nav:
   - Extension breakdown: reference/types-view.md
   - Age analysis: reference/age-view.md
   - Query language: reference/query-language.md
+  - Snapshot format: reference/snapshot-format.md
   - Desktop bootstrap: gui.md
   - Keyboard shortcuts: guide/shortcuts.md
   - Performance and fixtures: performance.md

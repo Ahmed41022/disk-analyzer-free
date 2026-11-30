@@ -75,6 +75,11 @@ void bind_tree(nb::module_ &module) {
         .def_prop_ro("ext", [](const NodeInfo &value) { return decoded(value.ext); });
     nb::class_<BoundTree>(module, "Tree", nb::is_final(),
                           "A shared tree with coherent reader locking.")
+        .def_prop_ro("is_snapshot",
+                     [](const BoundTree &self) {
+                         return self.handle->read(
+                             [](const Tree &tree) { return tree.is_snapshot(); });
+                     })
         .def("__len__",
              [](const BoundTree &self) {
                  return self.handle->read([](const Tree &tree) { return tree.size(); });

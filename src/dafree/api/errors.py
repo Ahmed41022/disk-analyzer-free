@@ -1,4 +1,4 @@
-"""Stable Python exceptions for native scan failures."""
+"""Stable Python exceptions for native scan and snapshot failures."""
 
 from collections.abc import Mapping
 from enum import StrEnum
@@ -9,6 +9,18 @@ from dafree.api.types import IssueKind
 
 class DafreeError(Exception):
     """Base class for errors reported by the native core."""
+
+
+class NotASnapshot(DafreeError):
+    """Input does not contain the Disk Analyzer Free snapshot magic."""
+
+
+class UnsupportedVersion(DafreeError):
+    """A snapshot uses an unsupported version or mandatory feature."""
+
+
+class CorruptSnapshot(DafreeError):
+    """A snapshot is truncated, structurally invalid, or fails its checksum."""
 
 
 class QueryError(DafreeError):
@@ -72,15 +84,20 @@ class ExcludeError(DafreeError):
         self.pattern = pattern
 
 
+_MESSAGE_ERRORS = {
+    "cancelled": Cancelled,
+    "unsupported": Unsupported,
+    "snapshot_magic": NotASnapshot,
+    "snapshot_version": UnsupportedVersion,
+    "snapshot_corrupt": CorruptSnapshot,
+}
+
+
 def _from_native(
     family: str, code: int, message: str, path: str | None, pattern: str | None
 ) -> DafreeError:
     if family == "exclude":
         return ExcludeError(message, pattern)
-    if family == "cancelled":
-        return Cancelled(message)
-    if family == "unsupported":
-        return Unsupported(message)
     if family == "io":
         kind = IssueKind(code)
         reason = (
@@ -98,4 +115,4 @@ def _from_native(
             ScanErrorCode.INVALID_HANDLE,
         )
         return ScanError(message, reasons[code])
-    return DafreeError(message)
+    return _MESSAGE_ERRORS.get(family, DafreeError)(message)

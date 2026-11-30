@@ -200,10 +200,15 @@ setup is outside the timed loops. Missing measurements and equality with either
 limit fail the gate. Run `python -m tools.view_bench_check report.json` against
 Google Benchmark output containing the two view and two treemap benchmarks.
 
+`BM_SaveLoad1M` writes and reads a one-million-node snapshot. CI checks the
+median of five repetitions for each operation against 1.5 seconds and checks
+every resulting file against 25 MB. Run `python -m tools.snapshot_bench_check
+report.json` against the Google Benchmark JSON for both save and load.
+
 ## Nightly fuzzing
 
 The nightly workflow runs the Clang ASan and UBSan builds of the glob, run-list,
-and MFT record fuzzers for five minutes each. It starts with the tracked seeds
+MFT record and snapshot reader fuzzers for five minutes each. It starts with the tracked seeds
 and restores the previous corpus when available. The run uploads a reproducer
 and campaign log on failure and updates the repository's nightly failure issue
 with links to the failed jobs from the latest run attempt.

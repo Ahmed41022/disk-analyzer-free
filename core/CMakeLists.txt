@@ -12,7 +12,8 @@ target_sources(dafree_core PRIVATE src/mft/record.cpp src/mft/fixup.cpp src/mft/
                                   src/mft/runlist.cpp src/mft/index.cpp src/mft/build_tree.cpp)
 target_sources(dafree_core PRIVATE src/platform/windows/longpath.cpp
                                   src/platform/windows/quote_args.cpp)
-target_sources(dafree_core PRIVATE src/io/json.cpp src/io/csv.cpp)
+target_sources(dafree_core PRIVATE src/io/json.cpp src/io/csv.cpp src/io/snapshot.cpp src/io/crc32c.cpp
+                                  src/platform/common/snapshot_file.cpp)
 target_sources(dafree_core PRIVATE src/analysis/top.cpp src/analysis/ext_stats.cpp
                                    src/analysis/ext_categories.cpp src/analysis/age.cpp
                                    src/analysis/chart.cpp)
@@ -21,7 +22,7 @@ target_compile_features(dafree_core PUBLIC cxx_std_20)
 find_package(Threads REQUIRED)
 target_link_libraries(dafree_core PUBLIC Threads::Threads)
 target_link_libraries(dafree_core PRIVATE tsl::robin_map)
-target_link_libraries(dafree_core PRIVATE pcre2-8-static)
+target_link_libraries(dafree_core PRIVATE pcre2-8-static libzstd_static)
 set_target_properties(dafree_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_definitions(dafree_core PUBLIC DAFREE_VERSION="${DAFREE_VERSION}")
 dafree_enable_warnings(dafree_core)
@@ -73,6 +74,7 @@ if(DAFREE_BUILD_TESTS)
                                      tests/test_elevation.cpp
                                      tests/test_json.cpp
                                      tests/test_csv.cpp
+                                     tests/test_snapshot.cpp
                                      tests/test_view.cpp
                                      tests/test_treemap.cpp
                                      tests/test_backends.cpp tests/test_exclude.cpp tests/test_engine.cpp)
@@ -148,4 +150,10 @@ if(DAFREE_BUILD_FUZZ)
   target_compile_options(fuzz_mft_record PRIVATE -fsanitize=fuzzer,address,undefined
                                                 -fno-omit-frame-pointer)
   target_link_options(fuzz_mft_record PRIVATE -fsanitize=fuzzer,address,undefined)
+  add_executable(fuzz_snapshot_reader fuzz/fuzz_snapshot_reader.cpp)
+  target_link_libraries(fuzz_snapshot_reader PRIVATE dafree_core)
+  dafree_enable_warnings(fuzz_snapshot_reader)
+  target_compile_options(fuzz_snapshot_reader PRIVATE -fsanitize=fuzzer,address,undefined
+                                                      -fno-omit-frame-pointer)
+  target_link_options(fuzz_snapshot_reader PRIVATE -fsanitize=fuzzer,address,undefined)
 endif()

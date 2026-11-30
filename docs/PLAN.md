@@ -1691,7 +1691,7 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
 
 ### M7 — Snapshots and comparison
 
-- [ ] **T7.1 — Snapshot writer/reader (C++)**
+- [x] **T7.1 — Snapshot writer/reader (C++)**
   - **Files:** C `core/include/dafree/snapshot.hpp`, `core/src/io/{snapshot.cpp,crc32c.cpp}`, `core/tests/test_snapshot.cpp`, `docs/reference/snapshot-format.md`, M `bindings/src/io_bind.cpp`.
   - **Interface:** `void save_snapshot(const Tree&, std::string_view path)` (temp file + rename), `Tree load_snapshot(std::string_view path)`, `SnapshotHeader read_snapshot_header(std::string_view path)`; exceptions `NotASnapshot`, `UnsupportedVersion`, `CorruptSnapshot`.
   - **Behavior:** §2.13; header JSON written/read with a tiny in-house JSON emitter/parser limited to the header schema (no third-party JSON dependency in C++).

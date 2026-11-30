@@ -313,6 +313,8 @@ class ScanMeta:
     def issues(self) -> IssueSummary: ...
     @property
     def cancelled(self) -> bool: ...
+    @property
+    def foreign_names(self) -> bool: ...
 
 class ScanProgress:
     """A non-blocking scan progress snapshot."""
@@ -399,6 +401,8 @@ class NodeInfo:
 class Tree:
     """A shared tree with coherent reader locking."""
 
+    @property
+    def is_snapshot(self) -> bool: ...
     def __len__(self) -> int: ...
     def node(self, id: int) -> NodeInfo:
         """Copy node metadata."""
@@ -859,6 +863,37 @@ class platform:
     @staticmethod
     def show_properties(path: str) -> bool:
         """Open a native Windows property sheet when available."""
+
+class SnapshotHeader:
+    """Validated snapshot header without decompressed tree storage."""
+
+    @property
+    def format_version(self) -> int: ...
+    @property
+    def app_version(self) -> str: ...
+    @property
+    def created_at(self) -> int: ...
+    @property
+    def host(self) -> str: ...
+    @property
+    def os(self) -> str: ...
+    @property
+    def root_paths(self) -> list[str]: ...
+    @property
+    def node_count(self) -> int: ...
+    @property
+    def name_encoding(self) -> str: ...
+    @property
+    def meta(self) -> ScanMeta: ...
+
+def save_snapshot(tree: Tree, path: str) -> None:
+    """Atomically save a coherent native tree snapshot."""
+
+def load_snapshot(path: str) -> Tree:
+    """Load a validated snapshot-backed native tree."""
+
+def read_snapshot_header(path: str) -> SnapshotHeader:
+    """Validate a snapshot checksum and inspect its header."""
 
 def write_json(
     tree: Tree,
