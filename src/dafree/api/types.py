@@ -216,6 +216,7 @@ class ScanMeta:
     volumes: tuple[VolumeInfo, ...]
     issues: IssueSummary
     cancelled: bool
+    foreign_names: bool = False
 
 
 @dataclass(frozen=True)
@@ -386,6 +387,7 @@ def _meta(value: _core.ScanMeta) -> ScanMeta:
         tuple(map(_volume, value.volumes)),
         _issues(value.issues),
         value.cancelled,
+        value.foreign_names,
     )
 
 

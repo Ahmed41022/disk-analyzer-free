@@ -18,7 +18,7 @@ void resolve_owners(TreeHandle &handle, std::span<const NodeId> ids, FsBackend &
     };
     std::vector<Lookup> lookups;
     handle.read([&](const Tree &tree) {
-        if (tree.meta().options.owner == OwnerMode::Off)
+        if (tree.is_snapshot() || tree.meta().options.owner == OwnerMode::Off)
             return;
         std::unordered_set<std::uint32_t> seen;
         for (const auto id : ids) {

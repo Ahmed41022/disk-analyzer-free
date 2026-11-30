@@ -2,6 +2,16 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0091 — 2026-11-29 — Define the v1 snapshot wire format
+
+Question: §2.13 fixes the envelope and section order but leaves header details, string framing, name arena gaps, and read limits unspecified.
+
+Choice: Store scan metadata in the documented JSON object with Unix-second timestamps. Use little-endian `u32` lengths in string tables and include their empty ID-zero entries. Preserve name offsets by zero-filling unused bytes at 1 MiB arena boundaries. Allow a 16 MiB header and 1 GiB expanded body. Use the existing pinned Zstandard 1.5.7 (BSD-3-Clause) as the static codec and include its license in distributed wheels. Identify filename families by `name_encoding` and replace irrecoverable characters when crossing them. Native snapshot provenance disables live owner lookups and gives later file actions a read-only guard.
+
+Reasoning: These choices retain exact same-family bytes, node IDs and metadata with portable endian encoding. Zero padding avoids copying unused arena memory. The reader initially reserves at most 8 MiB of announced decoded space and grows only as valid decompressed bytes arrive. Exact section lengths are checked before allocating node storage. Owner display strings remain available without looking up unrelated host accounts.
+
+Verification: The Windows release benchmark measured five-trial medians of 587.965 ms to save and 295.940 ms to load a 10,564,967-byte snapshot with 1,000,000 nodes. The existing CI performance job enforces the 1.5-second and 25 MB limits. Windows and Linux passed the full suites (539 and 536 tests, respectively), with existing platform skips. Native checks passed in release builds on both platforms and with Linux sanitizers. CI and nightly exercise the sanitizer-instrumented reader against a synthetic seed with no machine-specific metadata.
+
 ## D-0090 — 2026-11-29 — Define query literals, units and error spans
 
 Question: How should structured filtering preserve the existing name search and represent ambiguous units, values and native validation errors?

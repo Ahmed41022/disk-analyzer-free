@@ -27,6 +27,7 @@ namespace dafree {
 class FsBackend;
 class TreeHandle;
 class MftIndex;
+class SnapshotCodec;
 struct JsonOptions;
 struct CsvOptions;
 
@@ -335,6 +336,7 @@ class NameArena {
     [[nodiscard]] auto heap_bytes() const noexcept -> std::size_t;
 
   private:
+    friend class SnapshotCodec;
     struct Chunk {
         // Heap-sized stable arena segments require owning dynamic arrays.
         // NOLINTNEXTLINE(cppcoreguidelines-avoid-c-arrays,modernize-avoid-c-arrays)
@@ -358,6 +360,7 @@ class ExtInterner {
     [[nodiscard]] auto heap_bytes() const noexcept -> std::size_t;
 
   private:
+    friend class SnapshotCodec;
     std::vector<std::string> extensions_;
     std::unordered_map<std::string, std::uint32_t> ids_;
 };
@@ -397,6 +400,7 @@ class OwnerTable {
     [[nodiscard]] auto key(std::uint32_t id) const -> const OwnerKey *;
 
   private:
+    friend class SnapshotCodec;
     struct Hash {
         [[nodiscard]] auto operator()(const OwnerKey &key) const noexcept -> std::size_t;
     };
@@ -446,8 +450,11 @@ class Tree {
     void replace_subtree(NodeId at, const Tree &fresh, NodeId fresh_root);
     /// Return scan metadata associated with the tree.
     [[nodiscard]] auto meta() const noexcept -> const ScanMeta &;
+    /// Report native snapshot provenance; file actions must reject snapshot-backed trees.
+    [[nodiscard]] auto is_snapshot() const noexcept -> bool { return snapshot_; }
 
   private:
+    friend class SnapshotCodec;
     friend class TreeBuilder;
     friend class ScanEngine;
     friend auto build_tree_from_mft(const MftIndex &, std::string_view,
@@ -462,6 +469,7 @@ class Tree {
     std::vector<NodeId> roots_;
     std::vector<std::string> root_paths_;
     ScanMeta meta_;
+    bool snapshot_ = false;
 };
 
 /// Build a tree while preserving parent-before-child IDs and contiguous children.

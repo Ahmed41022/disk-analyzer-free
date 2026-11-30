@@ -104,6 +104,7 @@ struct ScanMeta {
     std::vector<VolumeInfo> volumes;
     IssueSummary issues;
     bool cancelled = false;
+    bool foreign_names = false;
 };
 
 /// A non-blocking progress snapshot.

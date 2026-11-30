@@ -22,15 +22,19 @@ from dafree.api.analysis import (
 )
 from dafree.api.errors import (
     Cancelled,
+    CorruptSnapshot,
     DafreeError,
     ExcludeError,
+    NotASnapshot,
     QueryError,
     ScanError,
     ScanErrorCode,
     Unsupported,
+    UnsupportedVersion,
 )
 from dafree.api.export import write_csv, write_json
 from dafree.api.scan import ScanHandle, ScanResult, scan, start_scan
+from dafree.api.snapshot import SnapshotHeader, load_snapshot, read_snapshot_header, save_snapshot
 from dafree.api.tree import Tree
 from dafree.api.treemap import (
     Palette,
@@ -198,6 +202,7 @@ __all__ = [
     "ChartSlice",
     "Cmp64",
     "CmpOp",
+    "CorruptSnapshot",
     "DafreeError",
     "EntryKind",
     "ExcludeError",
@@ -212,6 +217,7 @@ __all__ = [
     "MemoryReport",
     "NodeFlags",
     "NodeInfo",
+    "NotASnapshot",
     "Notice",
     "NoticeKind",
     "OwnerMode",
@@ -229,6 +235,7 @@ __all__ = [
     "ScanResult",
     "ScanState",
     "ScanSummary",
+    "SnapshotHeader",
     "SortKey",
     "TimeField",
     "TmFlags",
@@ -241,6 +248,7 @@ __all__ = [
     "UnitStyle",
     "UnitSystem",
     "Unsupported",
+    "UnsupportedVersion",
     "ViewOptions",
     "VolumeInfo",
     "__version__",
@@ -249,8 +257,11 @@ __all__ = [
     "default_age_buckets",
     "ext_breakdown",
     "format_size",
+    "load_snapshot",
     "parse_size",
     "platform",
+    "read_snapshot_header",
+    "save_snapshot",
     "scan",
     "start_scan",
     "top_n",

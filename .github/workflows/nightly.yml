@@ -28,6 +28,7 @@ jobs:
           - { target: glob, max_len: 4096 }
           - { target: runlist, max_len: 1048576 }
           - { target: mft_record, max_len: 1048576 }
+          - { target: snapshot_reader, max_len: 1048576 }
     env:
       FUZZ_TARGET: ${{ matrix.target }}
       FUZZ_MAX_LEN: ${{ matrix.max_len }}

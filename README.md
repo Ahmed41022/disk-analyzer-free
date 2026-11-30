@@ -192,6 +192,10 @@ decimal numbers. A cancelled eager scan skips further owner lookups. Windows
 queries file SIDs when owner data is requested and caches successful qualified
 account names. `api.platform.owner_of(path)` also exposes owner lookup directly.
 
+Use `api.save_snapshot(tree, path)` to keep a scan for later. `api.load_snapshot(path)`
+restores the recorded tree, and `api.read_snapshot_header(path)` reads its provenance
+without expanding the tree. See the [snapshot format reference](docs/reference/snapshot-format.md).
+
 The scanner integration suite creates every fixture in test-owned temporary
 directories. It includes 100,000 siblings, 300 nested levels, a sparse 5 GiB file,
 and paths beyond ordinary platform limits. Linux mount tests use a temporary

@@ -22,6 +22,7 @@ FetchContent_Declare(
   URL https://github.com/facebook/zstd/archive/refs/tags/v1.5.7.tar.gz
   URL_HASH SHA256=37d7284556b20954e56e1ca85b80226768902e2edabd3b649e9e72c0c9012ee3
   DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+  SOURCE_SUBDIR build/cmake
 )
 # dafree-dep: name=xxhash license=BSD-2-Clause url=https://github.com/Cyan4973/xxHash
 FetchContent_Declare(
@@ -78,3 +79,12 @@ set_property(DIRECTORY "${pcre2_SOURCE_DIR}" PROPERTY EXCLUDE_FROM_ALL TRUE)
 install(FILES "${pcre2_SOURCE_DIR}/LICENCE.md" DESTINATION dafree/licenses RENAME PCRE2.txt)
 # Keep project warnings strict while treating the pinned vendor headers as external.
 set_property(TARGET robin_map PROPERTY SYSTEM ON)
+set(ZSTD_BUILD_PROGRAMS OFF CACHE BOOL "" FORCE)
+set(ZSTD_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(ZSTD_BUILD_SHARED OFF CACHE BOOL "" FORCE)
+set(ZSTD_BUILD_STATIC ON CACHE BOOL "" FORCE)
+set(ZSTD_LEGACY_SUPPORT OFF CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(zstd)
+set_property(DIRECTORY "${zstd_SOURCE_DIR}/build/cmake" PROPERTY EXCLUDE_FROM_ALL TRUE)
+set_property(TARGET libzstd_static PROPERTY SYSTEM ON)
+install(FILES "${zstd_SOURCE_DIR}/LICENSE" DESTINATION dafree/licenses RENAME ZSTD.txt)
