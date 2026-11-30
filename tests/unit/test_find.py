@@ -45,6 +45,24 @@ def test_parallel_flat_find(tmp_path: Path) -> None:
     assert api.find(tree, scope, spec) == api.FindResult(expected, count, False)
 
 
+def test_parallel_find_resolves_owner_candidates_from_all_workers(tmp_path: Path) -> None:
+    count, limit = 17_000, 4
+    entries = [MockEntry(tmp_path, api.EntryKind.DIR)]
+    entries.extend(
+        MockEntry(tmp_path / f"entry{index}", size=index + 1, owner_uid=100 + index % 2)
+        for index in range(count)
+    )
+    backend = make_mock_backend(MockSpec(entries, owner_names={100: "alice", 101: "bob"}))
+    tree = api.scan(api.ScanRequest([tmp_path], owner=api.OwnerMode.LAZY), backend=backend).tree
+    result = api.find(tree, 0, query.parse("type:file owner:alice").to_filter_spec(), limit)
+    assert result.total == count // 2
+    assert result.truncated
+    assert [tree.name(node) for node in result.matches] == [
+        f"entry{count - 2 - offset * 2}" for offset in range(limit)
+    ]
+    assert backend.owner_resolution_calls == _CANDIDATE_OWNERS
+
+
 def test_cancelled_search_returns_no_partial_result(tmp_path: Path) -> None:
     tree = TreeBuilder.flat(tmp_path / "search", 10)
     token = api.CancelToken()

@@ -195,8 +195,8 @@ class Search {
             if (matches_.pending.empty())
                 matches_.pending = std::move(batch.pending);
             else
-                matches_.pending.insert(matches_.pending.end(), batch.pending.begin(),
-                                        batch.pending.end());
+                for (const auto id : batch.pending)
+                    matches_.pending.push_back(id);
         }
     }
 
