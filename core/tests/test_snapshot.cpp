@@ -71,10 +71,18 @@ auto header_text(const std::vector<std::byte> &data) -> std::string {
 }
 auto replace_header(const std::vector<std::byte> &data, const std::string &header)
     -> std::vector<std::byte> {
-    std::vector<std::byte> out(data.begin(), data.begin() + 20);
-    const auto text = std::as_bytes(std::span(header));
-    out.insert(out.end(), text.begin(), text.end());
-    out.insert(out.end(), data.begin() + 20 + u32(data, 16), data.end());
+    REQUIRE(data.size() >= 20);
+    const auto old_header_size = u32(data, 16);
+    REQUIRE(old_header_size <= data.size() - 20);
+    const auto input = std::span(data);
+    std::vector<std::byte> out;
+    out.reserve(data.size() - old_header_size + header.size());
+    for (const auto byte : input.first(20))
+        out.push_back(byte);
+    for (const auto byte : std::as_bytes(std::span(header)))
+        out.push_back(byte);
+    for (const auto byte : input.subspan(20 + old_header_size))
+        out.push_back(byte);
     u32(out, 16, static_cast<std::uint32_t>(header.size()));
     checksum(out);
     return out;
