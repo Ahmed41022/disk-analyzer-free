@@ -27,6 +27,7 @@ from dafree.gui import _number_translation
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.main_window import MainWindow
 from dafree.gui.views import types_tab as types_tab_module
+from dafree.gui.views.find_tab import FindTab
 from dafree.gui.views.types_tab import TypesTab
 from dafree.paths import AppPaths
 from dafree.settings import Settings
@@ -251,9 +252,11 @@ def test_activate_extension_opens_find_with_query(
     qtbot.keyClick(tab.table, key)
     assert window._tab_keys[window.tabs.currentIndex()] == "find"
     expected = extension if extension == "txt" else json.dumps(extension)
-    assert window.find_query.text() == f"ext:{expected}"
-    assert window.find_tree is tree
-    assert window.find_scope == scope
+    find = window._pages["find"]
+    assert isinstance(find, FindTab)
+    assert find.query.text() == f"ext:{expected}"
+    assert find.tree is tree
+    assert find.scope == scope
 
 
 @pytest.mark.parametrize("extension", ["odd ext", 'odd"ext', "a:b"])
@@ -330,24 +333,26 @@ def test_pending_find_is_cleared_and_old_tree_handoff_rejected(
     assert old_tree is not None
     scope = old_tree.roots()[0]
     window.show_find(old_tree, scope, "ext:txt")
-    assert window.find_tree is old_tree
-    assert window.find_query.text() == "ext:txt"
-    assert window.find_query.isReadOnly()
+    find = window._pages["find"]
+    assert isinstance(find, FindTab)
+    assert find.tree is old_tree
+    assert find.query.text() == "ext:txt"
+    assert not find.query.isReadOnly()
     if replacement == "scan":
         with qtbot.waitSignal(window.controller.finished, timeout=5000):
             window.start_scan(api.ScanRequest([root], threads=1))
-            assert window.find_tree is None and window.find_scope is None
+            assert find.tree is None and find.scope is None
             window.show_find(old_tree, scope, "ext:stale")
-            assert window.find_tree is None
+            assert find.tree is None
     else:
         window._tree_ready(_scan(tmp_path / "replacement"))
-    assert window.find_tree is None and window.find_scope is None
-    assert window.find_query.text() == ""
-    assert window.find_query_value == ""
-    assert not window.tabs.isTabEnabled(window._tab_keys.index("find"))
+    assert find.tree is not old_tree
+    assert find.query.text() == ""
+    assert find.model.rowCount() == 0
+    assert window.tabs.isTabEnabled(window._tab_keys.index("find"))
     window.show_find(old_tree, scope, "ext:stale")
-    assert window.find_tree is None
-    assert window.find_query.text() == ""
+    assert find.tree is not old_tree
+    assert find.query.text() == ""
 
 
 def test_new_scan_supersedes_old_extension_result(

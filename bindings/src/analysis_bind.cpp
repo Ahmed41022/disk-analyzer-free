@@ -9,6 +9,23 @@
 namespace dafree::bindings {
 
 void bind_analysis(nb::module_ &module) {
+    nb::class_<CancelToken>(module, "CancelToken", "Cooperative native analysis cancellation.")
+        .def(nb::init<>())
+        .def("cancel", &CancelToken::cancel)
+        .def_prop_ro("cancelled", &CancelToken::cancelled);
+    nb::class_<FindResult>(module, "FindResult", "Ranked matching IDs and the exact total.")
+        .def_ro("matches", &FindResult::matches)
+        .def_ro("total", &FindResult::total)
+        .def_ro("truncated", &FindResult::truncated);
+    module.def(
+        "find",
+        [](const BoundTree &bound, NodeId scope, const FilterSpec &spec,
+           std::optional<std::size_t> limit, const CancelToken &cancel) {
+            return find(*bound.handle, bound.backend.get(), scope, spec, limit, cancel);
+        },
+        nb::arg("tree"), nb::arg("scope"), nb::arg("spec"), nb::arg("limit").none(),
+        nb::arg("cancel"), nb::call_guard<nb::gil_scoped_release>(),
+        "Match a tree scope and return IDs ranked by descending size.");
     nb::enum_<TopKind>(module, "TopKind")
         .value("FILES", TopKind::Files)
         .value("DIRS", TopKind::Dirs);

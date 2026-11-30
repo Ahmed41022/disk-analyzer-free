@@ -111,7 +111,7 @@ class Regex {
     pcre2_code *code_ = nullptr;
 };
 
-enum class Truth : std::uint8_t { No, Yes, PendingOwner };
+using Truth = FilterMatch;
 
 struct Context {
     CompiledGlob::Workspace glob;
@@ -394,6 +394,25 @@ template <class Function> void parallel_words(std::size_t words, Function functi
 }
 
 } // namespace
+
+struct FilterProgram::Storage {
+    explicit Storage(const FilterSpec &spec) : expression(spec) {}
+    Expression expression;
+};
+
+struct FilterProgram::Scratch::Storage {
+    Context context;
+};
+
+FilterProgram::FilterProgram(const FilterSpec &spec) : storage_(std::make_unique<Storage>(spec)) {}
+FilterProgram::~FilterProgram() = default;
+FilterProgram::Scratch::Scratch() : storage_(std::make_unique<Storage>()) {}
+FilterProgram::Scratch::~Scratch() = default;
+
+auto FilterProgram::matches(const Tree &tree, NodeId id, Scratch &scratch, bool allow_pending) const
+    -> FilterMatch {
+    return storage_->expression.evaluate(tree, id, scratch.storage_->context, allow_pending);
+}
 
 auto filter_visibility(const TreeHandle &handle, const std::optional<FilterSpec> &spec,
                        bool show_files, const std::function<void(std::span<const NodeId>)> &resolve)

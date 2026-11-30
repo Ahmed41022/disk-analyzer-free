@@ -18,6 +18,6 @@ units preserve the chosen scope.
 
 Activate a row with Return, keypad Enter, or double-click to open **Find** with
 the scope and an extension query such as `ext:txt` or `ext:""` for no extension.
-Values requiring quoting use JSON string escaping. Find currently displays the
-pending query and scope read-only; query parsing and search execution belong to
-M6. New scan snapshots clear stale pending queries.
+Values requiring quoting use JSON string escaping. Find runs the query in the
+selected scope and lets you edit it. Starting another scan clears that query
+and its results.

@@ -2,6 +2,16 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0093 — 2026-11-30 — Bound Find results and reuse the native predicates
+
+Question: How should Find define its scope, handle ties and limit memory without changing query semantics?
+
+Choice: Include a concrete scope node and its descendants, skip excluded subtrees, and keep hard-link duplicates available to explicit flag searches. Rank by descending logical size and break ties by ascending node ID. Compile once per search and defer owner lookup until other predicates leave a possible match. With a limit, keep bounded ranking heaps and return the exact match count. The GUI shows at most 100,000 IDs and pages their metadata. A newer query cancels obsolete work. Use a mock filesystem with the real native builder for randomized reference checks because the public test builder only constructs flat trees.
+
+Reasoning: Reusing the view evaluator gives both entry points the same comparisons, quoting and owner policy. Keeping exact counts lets the CLI return the correct status even when the limit is zero. Stable ordering and cancellation keep pagination and scope changes predictable.
+
+Verification: All 678 test IDs were retained. Windows passed 669 and Linux passed 666, with the existing platform skips and scroll limits. The saved-snapshot CLI test searches recorded metadata after the fixture's source file is removed. Native suites, lint, formatting, types, generated stubs, localization and strict docs passed.
+
 ## D-0091 — 2026-11-29 — Define the v1 snapshot wire format
 
 Question: §2.13 fixes the envelope and section order but leaves header details, string framing, name arena gaps, and read limits unspecified.
