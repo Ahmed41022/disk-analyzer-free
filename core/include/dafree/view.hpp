@@ -6,9 +6,15 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace dafree {
+
+/// Compile and discard a PCRE2 pattern with the evaluator's exact resource limits.
+void validate_regex(std::string_view pattern);
+/// Validate a query glob with the same compiler used by native predicates.
+void validate_glob(std::string_view pattern);
 
 /// A numeric comparison in a compiled filter expression.
 struct Cmp64 {

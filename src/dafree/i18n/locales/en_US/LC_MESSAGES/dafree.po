@@ -14,6 +14,72 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
+
+msgid "Expected a closing parenthesis."
+msgstr "Expected a closing parenthesis."
+
+msgid "Expected a field name."
+msgstr "Expected a field name."
+
+msgid "Expected a field value."
+msgstr "Expected a field value."
+
+msgid "Expected a nonnegative integer."
+msgstr "Expected a nonnegative integer."
+
+msgid "Expected a nonnegative size and unit."
+msgstr "Expected a nonnegative size and unit."
+
+msgid "Expected a search term."
+msgstr "Expected a search term."
+
+msgid "Expected a supported duration or local date."
+msgstr "Expected a supported duration or local date."
+
+msgid "Expected type 'file' or 'dir'."
+msgstr "Expected type 'file' or 'dir'."
+
+msgid "Filter expression exceeds 32 levels."
+msgstr "Filter expression exceeds 32 levels."
+
+msgid "Integer is outside the supported range."
+msgstr "Integer is outside the supported range."
+
+msgid "Invalid Unicode escape."
+msgstr "Invalid Unicode escape."
+
+msgid "Invalid glob: {detail}."
+msgstr "Invalid glob: {detail}."
+
+msgid "Invalid regular expression: {detail}."
+msgstr "Invalid regular expression: {detail}."
+
+msgid "Query nesting exceeds the limit."
+msgstr "Query nesting exceeds the limit."
+
+msgid "Search by name or use filters such as size>1GB ext:iso."
+msgstr "Search by name or use filters such as size>1GB ext:iso."
+
+msgid "Size is outside the supported range."
+msgstr "Size is outside the supported range."
+
+msgid "This field supports only ':' or '='."
+msgstr "This field supports only ':' or '='."
+
+msgid "Unexpected token."
+msgstr "Unexpected token."
+
+msgid "Unknown comparison operator."
+msgstr "Unknown comparison operator."
+
+msgid "Unknown file flag: {flag}."
+msgstr "Unknown file flag: {flag}."
+
+msgid "Unknown query field: {field}."
+msgstr "Unknown query field: {field}."
+
+msgid "Unterminated quoted value."
+msgstr "Unterminated quoted value."
 msgid "180d–1y"
 msgstr "180d–1y"
 
@@ -640,9 +706,6 @@ msgstr "Scheduled scans"
 
 msgid "Search"
 msgstr "Search"
-
-msgid "Search file and folder names."
-msgstr "Search file and folder names."
 
 msgid "Search results"
 msgstr "Search results"

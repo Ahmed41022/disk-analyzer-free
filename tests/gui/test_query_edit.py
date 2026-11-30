@@ -250,14 +250,14 @@ def test_filter_before_tree_ready_survives_new_scan(qtbot: QtBot, tmp_path: Path
     assert page.table.tree_model.view.options.filter == page._filter
 
 
-def test_plain_parser_contract() -> None:
-    """Stage only literal substring parsing behind the planned public parser interface."""
-    parsed = query.parse("  report [1]?*\\file  ", si=True)
-    assert str(parsed) == "report [1]?*\\file"
+def test_structured_parser_contract() -> None:
+    """A quoted phrase retains literal matching while field syntax compiles natively."""
+    parsed = query.parse(r'  "report [1]?*\\file"  ', si=True)
+    assert str(parsed) == r'name:"*report \\[1\\]\\?\\*\\\\file*"'
     assert query.parse(str(parsed)) == parsed
     assert not parsed.needs_owner()
     assert query.parse("   ").to_filter_spec() == api.FilterSpec()
-    assert query.parse("size>1GB").to_filter_spec().values == ("*size>1GB*",)
+    assert query.parse("size>1GB").to_filter_spec().cmp == api.Cmp64(api.CmpOp.GT, 1024**3)
     assert parsed.to_filter_spec().values == ("*report \\[1\\]\\?\\*\\\\file*",)
     with pytest.raises(api.QueryError) as raised:
         query.parse("😀\0")

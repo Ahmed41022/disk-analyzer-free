@@ -2,6 +2,24 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0090 — 2026-11-29 — Define query literals, units and error spans
+
+Question: How should structured filtering preserve the existing name search and represent ambiguous units, values and native validation errors?
+
+Choice: Match bare words as literal name substrings and use explicit fields for globs. Allow quoted phrases, JSON escapes and pattern-specific backslash escapes. Normalize sizes to bytes in canonical syntax so SI queries retain their meaning when reparsed with default units. Compare date values at system-local midnight and relative ages at the captured parse clock, using 30-day months, 365-day years and whole Unix seconds. Numeric comparisons and text equality use the existing native predicates. Compile comma alternatives as OR. Mark each invalid value or operator in the original Python text, and include native compiler diagnostics for invalid patterns.
+
+Reasoning: Literal matching preserves filenames with glob punctuation. Early validation uses the same PCRE2 allocator and glob compiler as the view, so a rejected pattern leaves the previous filter in place. Native expressions and user grouping each stay within their existing 32-level limit. No new dependency is introduced.
+
+Verification: All 659 collected cases ran on both local platforms. Windows passed 650 with nine existing platform skips. Linux passed 647 with 12 existing platform skips. The existing performance limits, native test targets and lint, type, documentation and translation checks passed. The earlier literal-only parser test now exercises the structured contract while retaining literal punctuation, canonical round trips and error checks.
+
+## D-0089 — 2026-11-20 — Run independent milestones concurrently
+
+Question: The product owner requested parallel milestone work after M5, with at most two helpers. How does this change the original sequential schedule?
+
+Choice: Run M6 search/analysis, M7 snapshots/comparison and M8 file-action safety concurrently in isolated milestone workspaces. Keep tasks sequential within each stream, root review before accepting helper changes, one conventional commit per task and all existing validation/CI gates. Save a local checkpoint after meaningful progress. Coordinate shared native/API contracts explicitly; dependent features wait for their prerequisites. No later milestones are authorized by this scheduling change.
+
+Reasoning: These milestones have independent initial tasks. Isolation preserves reviewable task boundaries and saved files survive interrupted sessions. Parallelism does not waive identity, snapshot provenance, confirmation, no-follow or performance requirements.
+
 ## Pending CI jobs
 
 Every §7.3 job is now present in `ci.yml`: `lint`, `cpp`, `python`, `sanitizers`, `coverage`, `wheels`, `frozen-smoke`, `audit`, `docs`, `bench`, `pr-title`, and `ci-success`; additional `tsan`, `fuzz`, and `view-perf` jobs retain their separate required gates. No missing-job rows remain.

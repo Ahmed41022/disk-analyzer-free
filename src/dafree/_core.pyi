@@ -430,6 +430,12 @@ class Tree:
     def resolve_owners(self, ids: Sequence[int]) -> None:
         """Resolve requested identities with the GIL released."""
 
+def validate_regex(pattern: str) -> None:
+    """Validate with the evaluator's bounded PCRE2 compiler."""
+
+def validate_glob(pattern: str) -> None:
+    """Validate with the evaluator's glob compiler."""
+
 class TimeField(enum.Enum):
     MODIFIED = 0
 

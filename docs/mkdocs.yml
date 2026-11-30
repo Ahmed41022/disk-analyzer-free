@@ -32,6 +32,7 @@ nav:
   - Largest files and folders: reference/top-view.md
   - Extension breakdown: reference/types-view.md
   - Age analysis: reference/age-view.md
+  - Query language: reference/query-language.md
   - Desktop bootstrap: gui.md
   - Keyboard shortcuts: guide/shortcuts.md
   - Performance and fixtures: performance.md

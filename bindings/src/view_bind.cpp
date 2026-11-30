@@ -9,6 +9,22 @@
 namespace dafree::bindings {
 
 void bind_view(nb::module_ &module) {
+    module.def(
+        "validate_regex",
+        [](const nb::str &pattern) {
+            auto bytes = encode_native(pattern);
+            nb::gil_scoped_release release;
+            validate_regex(bytes);
+        },
+        nb::arg("pattern"), "Validate with the evaluator's bounded PCRE2 compiler.");
+    module.def(
+        "validate_glob",
+        [](const nb::str &pattern) {
+            auto bytes = encode_native(pattern);
+            nb::gil_scoped_release release;
+            validate_glob(bytes);
+        },
+        nb::arg("pattern"), "Validate with the evaluator's glob compiler.");
     // Python callbacks finish before Windows unloads this DLL under the loader lock.
     // Workers never call Python, so joining them with the GIL released is safe.
     nb::module_::import_("atexit").attr("register")(nb::cpp_function(

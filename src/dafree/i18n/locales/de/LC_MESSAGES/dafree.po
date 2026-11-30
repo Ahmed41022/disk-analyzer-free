@@ -14,6 +14,72 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
+
+msgid "Expected a closing parenthesis."
+msgstr "Eine schließende Klammer wird erwartet."
+
+msgid "Expected a field name."
+msgstr "Ein Feldname wird erwartet."
+
+msgid "Expected a field value."
+msgstr "Ein Feldwert wird erwartet."
+
+msgid "Expected a nonnegative integer."
+msgstr "Eine nichtnegative ganze Zahl wird erwartet."
+
+msgid "Expected a nonnegative size and unit."
+msgstr "Eine nichtnegative Größe mit Einheit wird erwartet."
+
+msgid "Expected a search term."
+msgstr "Ein Suchbegriff wird erwartet."
+
+msgid "Expected a supported duration or local date."
+msgstr "Eine unterstützte Dauer oder ein lokales Datum wird erwartet."
+
+msgid "Expected type 'file' or 'dir'."
+msgstr "Als Typ wird „file“ oder „dir“ erwartet."
+
+msgid "Filter expression exceeds 32 levels."
+msgstr "Der Filterausdruck überschreitet 32 Ebenen."
+
+msgid "Integer is outside the supported range."
+msgstr "Die ganze Zahl liegt außerhalb des unterstützten Bereichs."
+
+msgid "Invalid Unicode escape."
+msgstr "Ungültige Unicode-Escapesequenz."
+
+msgid "Invalid glob: {detail}."
+msgstr "Ungültiges Suchmuster: {detail}."
+
+msgid "Invalid regular expression: {detail}."
+msgstr "Ungültiger regulärer Ausdruck: {detail}."
+
+msgid "Query nesting exceeds the limit."
+msgstr "Die Abfrage ist zu tief verschachtelt."
+
+msgid "Search by name or use filters such as size>1GB ext:iso."
+msgstr "Nach Namen suchen oder Filter wie size>1GB ext:iso verwenden."
+
+msgid "Size is outside the supported range."
+msgstr "Die Größe liegt außerhalb des unterstützten Bereichs."
+
+msgid "This field supports only ':' or '='."
+msgstr "Dieses Feld unterstützt nur „:“ oder „=“."
+
+msgid "Unexpected token."
+msgstr "Unerwartetes Zeichen oder Wort."
+
+msgid "Unknown comparison operator."
+msgstr "Unbekannter Vergleichsoperator."
+
+msgid "Unknown file flag: {flag}."
+msgstr "Unbekanntes Dateimerkmal: {flag}."
+
+msgid "Unknown query field: {field}."
+msgstr "Unbekanntes Abfragefeld: {field}."
+
+msgid "Unterminated quoted value."
+msgstr "Das abschließende Anführungszeichen fehlt."
 msgid "180d–1y"
 msgstr "180 T–1 J"
 
@@ -642,9 +708,6 @@ msgstr "Geplante Scans"
 
 msgid "Search"
 msgstr "Suchen"
-
-msgid "Search file and folder names."
-msgstr "Datei- und Ordnernamen durchsuchen."
 
 msgid "Search results"
 msgstr "Suchergebnisse"

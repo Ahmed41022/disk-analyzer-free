@@ -103,7 +103,7 @@ dafree config set default_scan.threads 4
 
 See the [CLI reference](docs/cli.md) for global options, TOML defaults, preferences, and shell completion.
 
-The desktop tree includes a debounced, case-insensitive literal name-substring search and a unit selector that reformats the current rows without rescanning. Structured query syntax remains planned.
+The desktop tree supports [structured search](docs/reference/query-language.md) by name, size, extension, date, and other scan metadata. The unit selector reformats the current rows without rescanning.
 
 The Python API streams scan results as [JSON or NDJSON](docs/reference/json-export.md)
 and [CSV](docs/reference/csv-export.md).

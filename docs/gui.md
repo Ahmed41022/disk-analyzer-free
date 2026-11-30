@@ -98,11 +98,10 @@ recent targets and the snapshot directory. Snapshot opening belongs to M6.
 `TreeTableView` uses compact 24-pixel rows by default. Settings can switch to
 comfortable 32-pixel rows and change shared unit preferences.
 
-The tree tab's search field waits 250 ms after typing, then applies a trimmed,
-case-insensitive literal substring to file and folder names. Glob characters
-are treated literally. A NUL character is rejected; the last valid filter stays
-active and the invalid character is marked with a red wavy underline and a
-localized tooltip. The structured query grammar is deferred to T6.1. The units
+The tree tab's search field waits 250 ms after typing, then applies a
+[structured query](reference/query-language.md). A single word still matches
+a literal name substring. An invalid query leaves the last valid filter active
+and marks the problem with a red wavy underline and a localized tooltip. The units
 selector (Automatic, Bytes, and kilo through exa) changes displayed size formatting
 for the cached rows, selection details, and scan total; it does not fetch rows again or
 rescan the filesystem.
