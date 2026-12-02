@@ -14,6 +14,36 @@ namespace dafree::detail {
 /// Compare names naturally using ASCII numeric runs and BMP simple folding.
 int natural_compare(std::string_view left, std::string_view right) noexcept;
 
+/// A predicate may defer an owner check until all other tests have run.
+enum class FilterMatch : std::uint8_t { No, Yes, PendingOwner };
+
+/// A compiled expression is shared by workers. Each worker holds its own match scratch space.
+class FilterProgram {
+  public:
+    class Scratch;
+
+    explicit FilterProgram(const FilterSpec &);
+    ~FilterProgram();
+
+    /// Evaluate a node while retaining per-worker PCRE2, path and glob buffers.
+    auto matches(const Tree &, NodeId, Scratch &, bool allow_pending) const -> FilterMatch;
+
+    class Scratch {
+      public:
+        Scratch();
+        ~Scratch();
+
+      private:
+        friend class FilterProgram;
+        struct Storage;
+        std::unique_ptr<Storage> storage_;
+    };
+
+  private:
+    struct Storage;
+    std::unique_ptr<Storage> storage_;
+};
+
 /// Bit-packed eligibility with disjoint-word parallel writes during filtering.
 struct ViewBits {
     std::vector<std::uint64_t> words;

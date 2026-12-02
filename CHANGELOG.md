@@ -6,6 +6,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Changed
 
+- Added Find in the desktop app and CLI, with scoped queries, size-ranked results, and raw path output for shell pipelines.
+
 - Added a portable snapshot API with atomic saves, checksum validation, and read-only loaded trees.
 
 - Added structured Tree search with field comparisons, OR groups, exclusions, and localized query errors.

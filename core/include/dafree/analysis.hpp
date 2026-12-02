@@ -2,6 +2,7 @@
 
 #include "dafree/model.hpp"
 
+#include <atomic>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -12,6 +13,37 @@
 namespace dafree {
 
 enum class SortKey : std::uint8_t;
+struct FilterSpec;
+
+/// Cooperative cancellation shared with a caller running native analysis off-thread.
+class CancelToken {
+  public:
+    /// Signal that the active operation should stop.
+    void cancel() noexcept { cancelled_.store(true, std::memory_order_relaxed); }
+    /// Inspect the cancellation flag without acquiring a lock.
+    [[nodiscard]] auto cancelled() const noexcept -> bool {
+        return cancelled_.load(std::memory_order_relaxed);
+    }
+
+  private:
+    std::atomic<bool> cancelled_{false};
+};
+
+/// Ranked node IDs and the total number of matches, regardless of the requested limit.
+struct FindResult {
+    std::vector<NodeId> matches;
+    std::size_t total = 0;
+    bool truncated = false;
+};
+
+/// Match the real scope and its descendants using metadata already in the tree.
+/// Order matches by descending logical size, then by ascending node ID.
+auto find(const Tree &, NodeId scope, const FilterSpec &, std::optional<std::size_t> limit,
+          const CancelToken &) -> FindResult;
+
+/// Search a live handle, lazily resolving owners for possible matches through its backend.
+auto find(TreeHandle &, FsBackend *, NodeId scope, const FilterSpec &,
+          std::optional<std::size_t> limit, const CancelToken &) -> FindResult;
 
 /// Timestamp selected by filters and age analysis.
 // Preserve the established public/native enum representation.

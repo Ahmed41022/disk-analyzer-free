@@ -8,10 +8,61 @@ from time import time
 from dafree import _core
 from dafree.api.tree import Tree
 from dafree.api.types import ExtCategory, TimeField
-from dafree.api.view import SortKey
+from dafree.api.view import FilterSpec, SortKey, _native_filter
 from dafree.i18n import N_, _
 
 _DAY = 86_400
+
+
+class CancelToken:
+    """Cancel a native analysis request from another thread."""
+
+    def __init__(self) -> None:
+        self._native = _core.CancelToken()
+
+    def cancel(self) -> None:
+        """Signal cancellation without waiting for the worker."""
+        self._native.cancel()
+
+    @property
+    def cancelled(self) -> bool:
+        """Return whether cancellation was requested."""
+        return self._native.cancelled
+
+
+@dataclass(frozen=True)
+class FindResult:
+    """Ranked matching node IDs, full match count and whether results were limited."""
+
+    matches: tuple[int, ...]
+    total: int
+    truncated: bool
+
+
+def find(
+    tree: Tree,
+    scope: int,
+    spec: FilterSpec,
+    limit: int | None = None,
+    cancel: CancelToken | None = None,
+) -> FindResult:
+    """Match a scope in native workers, returning largest logical sizes first.
+
+    Include the real scope itself and skip excluded subtrees. A zero limit
+    counts matches without collecting IDs. Cancellation raises Cancelled.
+    """
+    node = tree._id(scope)
+    if limit is not None and limit < 0:
+        raise ValueError("limit must be non-negative")
+    token = cancel if cancel is not None else CancelToken()
+    result = _core.find(
+        tree._native,
+        node,
+        _native_filter(spec),
+        min(limit, len(tree)) if limit is not None else None,
+        token._native,
+    )
+    return FindResult(tuple(result.matches), result.total, result.truncated)
 
 
 class TopKind(IntEnum):

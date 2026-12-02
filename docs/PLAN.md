@@ -1662,7 +1662,7 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
   - **Depends on:** T1.5
   - **Acceptance:** `test_parse_examples` (≥ 40 cases incl. errors with exact spans), Hypothesis `test_str_parse_roundtrip`, `test_regex_size_limit_enforced`, `test_nesting_limit`.
 
-- [ ] **T6.2 — Filter evaluation and `find`**
+- [x] **T6.2 — Filter evaluation and `find`**
   - **Files:** M `core/src/view/filter.cpp`, C `core/src/analysis/find.cpp`, `src/dafree/api/analysis.py` (`find`), `src/dafree/cli/commands/find.py`, `src/dafree/gui/views/find_tab.py`.
   - **Interface:** `FindResult find(const Tree&, NodeId scope, const FilterSpec&, std::optional<std::size_t> limit, const CancelToken&)` → `{matches (size desc), total, truncated}`.
   - **Behavior:** parallel over subtrees of the scope's children; evaluation order per §2.5; owner terms resolve owners lazily only for candidates that passed everything else. CLI prints paths (`--print0`) or table/json; GUI Find tab: query box, scope, results list with paging and context menu.

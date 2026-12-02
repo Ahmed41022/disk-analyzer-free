@@ -281,6 +281,10 @@ msgid "Could not save settings: {error}"
 msgstr ""
 
 #, python-brace-format
+msgid "Could not search: {error}"
+msgstr ""
+
+#, python-brace-format
 msgid "Could not validate folder: {error}"
 msgstr ""
 
@@ -347,6 +351,9 @@ msgid "Empty"
 msgstr ""
 
 msgid "English"
+msgstr ""
+
+msgid "Enter a query to search."
 msgstr ""
 
 msgid "Enter a valid folder path."
@@ -604,6 +611,10 @@ msgstr ""
 msgid "MFT (Windows only)"
 msgstr ""
 
+#, python-brace-format
+msgid "Matches: {total}"
+msgstr ""
+
 msgid "Maximum size (blank for no limit)"
 msgstr ""
 
@@ -635,6 +646,9 @@ msgid "No data for this selection."
 msgstr ""
 
 msgid "No extension"
+msgstr ""
+
+msgid "No matching entries."
 msgstr ""
 
 msgid "No scan issues."
@@ -859,13 +873,13 @@ msgstr ""
 msgid "Search by name or use filters such as size>1GB ext:iso."
 msgstr ""
 
-msgid "Search is not available yet. Your query and scope are shown here."
-msgstr ""
-
 msgid "Search results"
 msgstr ""
 
 msgid "Search text cannot contain a NUL character."
+msgstr ""
+
+msgid "Searching…"
 msgstr ""
 
 msgid "Select a row to inspect it."
@@ -892,6 +906,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "Showing {shown} of {total} issues"
+msgstr ""
+
+#, python-brace-format
+msgid "Showing {shown} of {total} matches."
 msgstr ""
 
 msgid "Size"

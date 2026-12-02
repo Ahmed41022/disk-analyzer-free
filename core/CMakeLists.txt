@@ -16,7 +16,7 @@ target_sources(dafree_core PRIVATE src/io/json.cpp src/io/csv.cpp src/io/snapsho
                                   src/platform/common/snapshot_file.cpp)
 target_sources(dafree_core PRIVATE src/analysis/top.cpp src/analysis/ext_stats.cpp
                                    src/analysis/ext_categories.cpp src/analysis/age.cpp
-                                   src/analysis/chart.cpp)
+                                   src/analysis/chart.cpp src/analysis/find.cpp)
 target_include_directories(dafree_core PUBLIC include)
 target_compile_features(dafree_core PUBLIC cxx_std_20)
 find_package(Threads REQUIRED)

@@ -25,8 +25,8 @@ selection without creation times falls back to Modified. Access-time analysis
 shows a note about `noatime`, `relatime`, and NTFS `DisableLastAccess`.
 
 Click a known interval or activate it with the keyboard to open Find with its
-scope and a query such as `type:file modified>=30d modified<90d`. Find displays
-the pending query; execution remains part of M6. Unknown bars explain that the
+scope and a query such as `type:file modified>=30d modified<90d`. Find runs the
+query in that scope and lets you edit it. Unknown bars explain that the
 current time-query grammar cannot express missing timestamps and do not open
 Find. Size/count bars use original histogram indexes, not tree node IDs.
 

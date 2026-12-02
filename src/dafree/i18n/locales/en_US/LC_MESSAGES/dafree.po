@@ -1114,8 +1114,23 @@ msgstr "Preparing extension breakdown…"
 msgid "Scope share (%)"
 msgstr "Scope share (%)"
 
-msgid "Search is not available yet. Your query and scope are shown here."
-msgstr "Search is not available yet. Your query and scope are shown here."
+msgid "Could not search: {error}"
+msgstr "Could not search: {error}"
+
+msgid "Enter a query to search."
+msgstr "Enter a query to search."
+
+msgid "Matches: {total}"
+msgstr "Matches: {total}"
+
+msgid "No matching entries."
+msgstr "No matching entries."
+
+msgid "Searching…"
+msgstr "Searching…"
+
+msgid "Showing {shown} of {total} matches."
+msgstr "Showing {shown} of {total} matches."
 
 #, python-brace-format
 msgid "<{age}"
