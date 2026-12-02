@@ -90,6 +90,21 @@ All three commands accept the global `--format` option. Table output applies
 the configured units. Machine-readable reports use byte counts. Excluded
 subtrees and duplicate hardlinks do not contribute.
 
+## Find
+
+```console
+dafree --format table find . "size>1GB ext:iso,img" --limit 50
+dafree find . "ext:tmp" --print0 --fail-if-found
+dafree find --snapshot saved.dafsnap "ext:iso"
+```
+
+`find` applies the [query language](reference/query-language.md) to a fresh scan
+or to the metadata in a saved snapshot.
+Results are ordered by descending logical size. With `--print0`, stdout contains
+only native paths separated by NUL bytes. `--limit 0` reports no rows while
+still checking for matches. `--fail-if-found` returns exit code 5 if any entry
+matches, regardless of the output limit.
+
 ## Configuration commands
 
 ```console

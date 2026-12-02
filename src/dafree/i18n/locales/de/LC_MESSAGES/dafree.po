@@ -1118,8 +1118,23 @@ msgstr "Erweiterungsübersicht wird vorbereitet…"
 msgid "Scope share (%)"
 msgstr "Anteil am Bereich (%)"
 
-msgid "Search is not available yet. Your query and scope are shown here."
-msgstr "Die Suche ist noch nicht verfügbar. Ihre Abfrage und Ihr Suchbereich werden hier angezeigt."
+msgid "Could not search: {error}"
+msgstr "Suche fehlgeschlagen: {error}"
+
+msgid "Enter a query to search."
+msgstr "Geben Sie eine Suchabfrage ein."
+
+msgid "Matches: {total}"
+msgstr "Treffer: {total}"
+
+msgid "No matching entries."
+msgstr "Keine passenden Einträge."
+
+msgid "Searching…"
+msgstr "Suche läuft…"
+
+msgid "Showing {shown} of {total} matches."
+msgstr "{shown} von {total} Treffern werden angezeigt."
 
 #, python-brace-format
 msgid "<{age}"

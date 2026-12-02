@@ -1119,8 +1119,23 @@ msgstr "جارٍ إعداد تفصيل الامتدادات…"
 msgid "Scope share (%)"
 msgstr "النسبة من النطاق (%)"
 
-msgid "Search is not available yet. Your query and scope are shown here."
-msgstr "البحث غير متاح بعد. يظهر استعلامك ونطاقه هنا."
+msgid "Could not search: {error}"
+msgstr "تعذّر البحث: {error}"
+
+msgid "Enter a query to search."
+msgstr "أدخل استعلامًا للبحث."
+
+msgid "Matches: {total}"
+msgstr "النتائج: {total}"
+
+msgid "No matching entries."
+msgstr "لا توجد نتائج مطابقة."
+
+msgid "Searching…"
+msgstr "جارٍ البحث…"
+
+msgid "Showing {shown} of {total} matches."
+msgstr "يُعرض {shown} من أصل {total} نتيجة."
 
 #, python-brace-format
 msgid "<{age}"

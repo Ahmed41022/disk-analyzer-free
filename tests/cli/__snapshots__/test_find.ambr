@@ -1,0 +1,15 @@
+# serializer version: 1
+# name: test_find_size_and_ext
+  list([
+    dict({
+      'alloc': '<filesystem allocation>',
+      'path': 'a.iso',
+      'size': 14,
+    }),
+    dict({
+      'alloc': '<filesystem allocation>',
+      'path': 'b.img',
+      'size': 10,
+    }),
+  ])
+# ---

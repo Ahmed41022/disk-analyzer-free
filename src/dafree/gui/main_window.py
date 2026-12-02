@@ -16,7 +16,6 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDockWidget,
     QLabel,
-    QLineEdit,
     QListWidget,
     QListWidgetItem,
     QMainWindow,
@@ -41,6 +40,7 @@ from dafree.gui.shortcuts import ShortcutRegistry, shortcut_specs
 from dafree.gui.theme.palette import ThemeController
 from dafree.gui.views.age_tab import AgeTab
 from dafree.gui.views.charts_tab import ChartsTab
+from dafree.gui.views.find_tab import FindTab
 from dafree.gui.views.issues_tab import IssuesTab
 from dafree.gui.views.top_tab import TopTab
 from dafree.gui.views.tree_tab import TreeTab
@@ -104,12 +104,9 @@ class MainWindow(QMainWindow):
         self._issues: list[ScanIssue] = []
         self._issue_total = 0
         self._pages: dict[
-            str, TreeTab | TreemapTab | ChartsTab | TopTab | TypesTab | AgeTab | IssuesTab
+            str, TreeTab | TreemapTab | ChartsTab | TopTab | TypesTab | AgeTab | FindTab | IssuesTab
         ] = {}
         self._tab_keys: list[str] = []
-        self.find_tree: api.Tree | None = None
-        self.find_scope: int | None = None
-        self.find_query_value = ""
         self._closing = False
         self.runner = TaskRunner(self)
         self.controller = ScanController(self, runner=self.runner, backend=scan_backend)
@@ -284,6 +281,9 @@ class MainWindow(QMainWindow):
         age = self._pages.get("age")
         if isinstance(age, AgeTab):
             age.refresh_settings()
+        find = self._pages.get("find")
+        if isinstance(find, FindTab):
+            find.refresh_settings()
         self.total_label.setText(
             _("Total: {size}").format(
                 size=_format_size(
@@ -358,22 +358,6 @@ class MainWindow(QMainWindow):
             self.tabs.setTabEnabled(
                 index, key in ("tree", "treemap", "charts", "top", "types", "age", "issues")
             )
-        find_page = self.tabs.widget(self._tab_keys.index("find"))
-        if find_page is None:
-            raise RuntimeError("Find tab is missing")
-        find_layout = QVBoxLayout(find_page)
-        self.find_query = QLineEdit(find_page)
-        self.find_query.setReadOnly(True)
-        self.find_query.setAccessibleName(_("Find query"))
-        self.find_scope_label = ElidedPathLabel(find_page)
-        self.find_message = QLabel(
-            _("Search is not available yet. Your query and scope are shown here."), find_page
-        )
-        self.find_message.setWordWrap(True)
-        find_layout.addWidget(self.find_query)
-        find_layout.addWidget(self.find_scope_label)
-        find_layout.addWidget(self.find_message)
-        find_layout.addStretch()
         self.tabs.currentChanged.connect(self._activate_tab)
         self._activate_tab(0)
 
@@ -393,7 +377,7 @@ class MainWindow(QMainWindow):
 
     def _create_page(
         self, key: str
-    ) -> TreeTab | TreemapTab | ChartsTab | TopTab | TypesTab | AgeTab | IssuesTab:
+    ) -> TreeTab | TreemapTab | ChartsTab | TopTab | TypesTab | AgeTab | FindTab | IssuesTab:
         if key == "tree":
             tree = TreeTab(self._settings, self.runner, self.tabs, paths=self._paths)
             tree.propertiesRequested.connect(self.propertiesRequested.emit)
@@ -420,13 +404,20 @@ class MainWindow(QMainWindow):
             )
             analysis.findRequested.connect(self.show_find)
             return analysis
-        return IssuesTab(self.tabs, runner=self.runner)
+        if key == "find":
+            find = FindTab(self._settings, self.runner, self.tabs)
+            find.nodeSelected.connect(self._find_selected)
+            find.contextMenuRequested.connect(self.contextMenuRequested.emit)
+            result: FindTab | IssuesTab = find
+        else:
+            result = IssuesTab(self.tabs, runner=self.runner)
+        return result
 
     def _activate_tab(self, index: int) -> None:
         if index < 0:
             return
         key = self._tab_keys[index]
-        if key not in ("tree", "treemap", "charts", "top", "types", "age", "issues"):
+        if key not in ("tree", "treemap", "charts", "top", "types", "age", "find", "issues"):
             return
         if key not in self._pages:
             page = self._create_page(key)
@@ -440,7 +431,9 @@ class MainWindow(QMainWindow):
                 old.deleteLater()
         selected = self._pages[key]
         if (
-            isinstance(selected, (TreeTab, TreemapTab, ChartsTab, TopTab, TypesTab, AgeTab))
+            isinstance(
+                selected, (TreeTab, TreemapTab, ChartsTab, TopTab, TypesTab, AgeTab, FindTab)
+            )
             and self._latest_tree is not None
         ):
             seed_scope = (
@@ -448,7 +441,9 @@ class MainWindow(QMainWindow):
                 and selected.tree is not self._latest_tree
             )
             selected.set_tree(self._latest_tree)
-            if isinstance(selected, TreemapTab) or seed_scope:
+            if isinstance(selected, (TreemapTab, ChartsTab, TopTab, TypesTab, AgeTab)) and (
+                isinstance(selected, TreemapTab) or seed_scope
+            ):
                 current_tree_page = self._pages.get("tree")
                 if (
                     isinstance(current_tree_page, TreeTab)
@@ -468,24 +463,25 @@ class MainWindow(QMainWindow):
         self.tabs.setCurrentIndex(self._tab_keys.index(key))
 
     def show_find(self, tree: api.Tree, scope: int, query: str) -> None:
-        """Keep a scoped analysis query visible for the forthcoming Find engine."""
+        """Open an editable, scoped Find query supplied by another result view."""
         if tree is not self._latest_tree:
             return
-        self.find_tree, self.find_scope, self.find_query_value = tree, scope, query
-        self.find_query.setText(_display_text(query))
-        self.find_scope_label.set_path(_("All scan targets") if scope == 0 else tree.path(scope))
-        index = self._tab_keys.index("find")
-        self.tabs.setTabEnabled(index, True)
-        self.shortcuts.actions[f"switch_tab_{index + 1}"].setEnabled(True)
-        self.tabs.setCurrentIndex(index)
+        self._set_find_available(True)
+        self.show_tab("find")
+        page = self._pages.get("find")
+        if isinstance(page, FindTab):
+            page.open_query(tree, scope, query)
 
     def _clear_find(self) -> None:
-        self.find_tree = self.find_scope = None
-        self.find_query_value = ""
-        self.find_query.clear()
-        self.find_scope_label.set_path("")
-        self.tabs.setTabEnabled(self._tab_keys.index("find"), False)
-        self.shortcuts.actions["switch_tab_7"].setEnabled(False)
+        page = self._pages.get("find")
+        if isinstance(page, FindTab):
+            page.clear()
+        self._set_find_available(False)
+
+    def _set_find_available(self, available: bool) -> None:
+        index = self._tab_keys.index("find")
+        self.tabs.setTabEnabled(index, available)
+        self.shortcuts.actions[f"switch_tab_{index + 1}"].setEnabled(available)
 
     def _tree_selected(self, tree: api.Tree, node: int) -> None:
         page = self._pages.get("treemap")
@@ -509,6 +505,11 @@ class MainWindow(QMainWindow):
         if isinstance(page, TreeTab) and tree is self._latest_tree:
             page.set_tree(tree)
             page.select_node(node)
+
+    def _find_selected(self, tree: api.Tree, node: int) -> None:
+        if tree is self._latest_tree:
+            self.show_tab("tree")
+            self._treemap_selected(tree, node)
 
     def _build_status(self, provider: Callable[[], bool] | None) -> None:
         bar = self.statusBar()
@@ -695,11 +696,15 @@ class MainWindow(QMainWindow):
 
     def _tree_ready(self, tree: api.Tree) -> None:
         self._latest_tree = tree
-        if self.find_tree is not None and self.find_tree is not tree:
-            self._clear_find()
+        find = self._pages.get("find")
+        if isinstance(find, FindTab) and find.tree is not None and find.tree is not tree:
+            find.clear()
         if not self._closing:
+            self._set_find_available(True)
             page = self._pages.get(self._tab_keys[self.tabs.currentIndex()])
-            if isinstance(page, (TreeTab, TreemapTab, ChartsTab, TopTab, TypesTab, AgeTab)):
+            if isinstance(
+                page, (TreeTab, TreemapTab, ChartsTab, TopTab, TypesTab, AgeTab, FindTab)
+            ):
                 page.set_tree(tree)
 
     def _finished(self, result: api.ScanResult) -> None:
@@ -740,6 +745,7 @@ class MainWindow(QMainWindow):
         if self.controller.running or self.runner.busy:
             self._closing = True
             self.controller.cancel()
+            self._clear_find()
             self.setEnabled(False)
             self._close_timer.start()
             event.ignore()

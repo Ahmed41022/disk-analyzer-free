@@ -935,6 +935,29 @@ def write_csv(
 ) -> None:
     """Write CSV as bounded UTF-8 chunks to a binary write callback."""
 
+class CancelToken:
+    """Cooperative native analysis cancellation."""
+
+    def __init__(self) -> None: ...
+    def cancel(self) -> None: ...
+    @property
+    def cancelled(self) -> bool: ...
+
+class FindResult:
+    """Ranked matching IDs and the exact total."""
+
+    @property
+    def matches(self) -> list[int]: ...
+    @property
+    def total(self) -> int: ...
+    @property
+    def truncated(self) -> bool: ...
+
+def find(
+    tree: Tree, scope: int, spec: FilterSpec, limit: int | None, cancel: CancelToken
+) -> FindResult:
+    """Match a tree scope and return IDs ranked by descending size."""
+
 class TopKind(enum.Enum):
     FILES = 0
 

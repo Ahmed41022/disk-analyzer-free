@@ -52,3 +52,15 @@ produce a native filter description. `QueryError.span` is a half-open range in
 the original Python string. `str(query)` produces equivalent syntax. Relative
 ages are resolved using the clock at parse time, which tests and other callers
 can supply via `now`.
+
+## Find results
+
+Open **Find** after a scan to run the same grammar in the background. The
+breadcrumb shows the scope. Types and Age can open a query within their own
+scope. Results are ordered by descending logical size, with equal sizes ordered
+by node ID. The app shows the first 100,000 matches and reports the exact total
+when more match. Press Enter on a result to select it in Tree.
+
+Use `dafree find PATH QUERY` in a terminal. Quote the entire query so that your
+shell passes its spaces and operators through to the app. See the
+[CLI guide](../cli.md#find) for output and exit status.

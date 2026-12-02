@@ -26,6 +26,7 @@ from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.main_window import MainWindow
 from dafree.gui.views import age_tab as age_tab_module
 from dafree.gui.views.age_tab import AgeTab, parse_buckets
+from dafree.gui.views.find_tab import FindTab
 from dafree.paths import AppPaths
 from dafree.settings import Settings
 
@@ -255,8 +256,10 @@ def test_bucket_click_opens_find(qtbot: QtBot, tmp_path: Path, field: api.TimeFi
     point = tab.size_chart.slice_point(0).toPoint()
     qtbot.mouseClick(tab.size_chart, Qt.MouseButton.LeftButton, pos=point)
     assert window._tab_keys[window.tabs.currentIndex()] == "find"
-    assert window.find_query.text() == f"type:file {field.name.lower()}<30d"
-    assert window.find_tree is tree and window.find_scope == scope
+    find = window._pages["find"]
+    assert isinstance(find, FindTab)
+    assert find.query.text() == f"type:file {field.name.lower()}<30d"
+    assert find.tree is tree and find.scope == scope
 
 
 def test_sparse_chart_maps_visible_index_back_to_original_bucket(
