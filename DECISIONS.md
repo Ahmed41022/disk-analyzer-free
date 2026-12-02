@@ -2,6 +2,14 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0096 — 2026-12-02 — Verify the filesystem used by Windows MFT tests
+
+Question: Where should the MFT capture and integration tests create their fixtures when a runner drive can use ReFS?
+
+Choice: Share one test-only selector that checks a candidate's Windows volume type and filesystem, then creates a fresh temporary directory on a writable fixed NTFS volume. Prefer the runner's temporary directory when it qualifies, then try local temporary directories and drive roots. The Auto mode test creates its fixture directly under a drive root so it exercises the shallow-scan fallback. Fail with the inspected paths and reasons if no candidate works. Keep the capture, raw scan and restricted-token checks mandatory on Windows CI.
+
+Reasoning: GitHub [announced the rollout of ReFS for Windows runners' D: drives](https://github.com/actions/runner-images/issues/15315) starting November 30. A drive's existence does not establish that it supports MFT. Independent Windows volume checks keep the acceptance tests on the intended filesystem without relying on the application under test or adding a dependency.
+
 ## D-0095 — 2026-11-30 — Use scan evidence for empty-entry reports
 
 Question: What should count as empty when a scan contains ignored files, aliases, incomplete metadata or nested empty folders?
