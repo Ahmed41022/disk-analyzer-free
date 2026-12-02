@@ -14,6 +14,27 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
+msgid "Checking for empty entries…"
+msgstr "Checking for empty entries…"
+
+msgid "Could not check empty entries: {error}"
+msgstr "Could not check empty entries: {error}"
+
+msgid "Empty folders"
+msgstr "Empty folders"
+
+msgid "Empty folders and zero-byte files"
+msgstr "Empty folders and zero-byte files"
+
+msgid "Empty folders: {dirs} · Zero-byte files: {files}"
+msgstr "Empty folders: {dirs} · Zero-byte files: {files}"
+
+msgid "Include nested empty folders"
+msgstr "Include nested empty folders"
+
+msgid "Zero-byte files"
+msgstr "Zero-byte files"
+
 
 msgid "Expected a closing parenthesis."
 msgstr "Expected a closing parenthesis."

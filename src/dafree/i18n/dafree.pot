@@ -178,6 +178,9 @@ msgstr ""
 msgid "Checking folder…"
 msgstr ""
 
+msgid "Checking for empty entries…"
+msgstr ""
+
 msgid "Checking whether creation times are available for this selection."
 msgstr ""
 
@@ -230,6 +233,10 @@ msgid "Copy details"
 msgstr ""
 
 msgid "Copy path"
+msgstr ""
+
+#, python-brace-format
+msgid "Could not check empty entries: {error}"
 msgstr ""
 
 #, python-brace-format
@@ -363,6 +370,16 @@ msgid "Elapsed: {time}"
 msgstr ""
 
 msgid "Empty"
+msgstr ""
+
+msgid "Empty folders"
+msgstr ""
+
+msgid "Empty folders and zero-byte files"
+msgstr ""
+
+#, python-brace-format
+msgid "Empty folders: {dirs} · Zero-byte files: {files}"
 msgstr ""
 
 msgid "English"
@@ -552,6 +569,9 @@ msgid ""
 msgstr ""
 
 msgid "Include hidden files"
+msgstr ""
+
+msgid "Include nested empty folders"
 msgstr ""
 
 msgid "Integer is outside the supported range."
@@ -1107,6 +1127,9 @@ msgid "Walk"
 msgstr ""
 
 msgid "XXH3 128"
+msgstr ""
+
+msgid "Zero-byte files"
 msgstr ""
 
 msgid "dotted setting name"

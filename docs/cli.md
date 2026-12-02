@@ -125,6 +125,25 @@ only native paths separated by NUL bytes. `--limit 0` reports no rows while
 still checking for matches. `--fail-if-found` returns exit code 5 if any entry
 matches, regardless of the output limit.
 
+## Empty
+
+```console
+dafree empty .
+dafree empty . --dirs --all-levels
+dafree empty --snapshot saved.dafsnap --zero-files --fail-if-found
+```
+
+`empty` reports the topmost empty folders and the zero-byte files in a fresh
+scan or in a saved snapshot. The command shows both kinds by default. Use
+`--dirs` or `--zero-files` to select a kind and `--all-levels` to include nested
+empty folders. Scan targets themselves are omitted. With `--fail-if-found`,
+the command still prints its report and returns exit code 5 when entries match.
+
+Files named exactly `.DS_Store`, `Thumbs.db` or `desktop.ini` are ignored. Other
+zero-byte files still count as contents of their parent folders. Incomplete,
+inaccessible or excluded entries prevent their containing folders from being
+classified as empty, as do links, reparse points and mounts.
+
 ## Configuration commands
 
 ```console

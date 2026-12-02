@@ -10,6 +10,14 @@ Choice: Share one test-only selector that checks a candidate's Windows volume ty
 
 Reasoning: GitHub [announced the rollout of ReFS for Windows runners' D: drives](https://github.com/actions/runner-images/issues/15315) starting November 30. A drive's existence does not establish that it supports MFT. Independent Windows volume checks keep the acceptance tests on the intended filesystem without relying on the application under test or adding a dependency.
 
+## D-0095 — 2026-11-30 — Use scan evidence for empty-entry reports
+
+Question: What should count as empty when a scan contains ignored files, aliases, incomplete metadata or nested empty folders?
+
+Choice: Check descendants in native post-order, with one frame per ancestor. An ignored file can contribute zero evidence of contents only when it has no uncertainty flags. Match ignore names literally and omit them from the zero-byte report. A normal zero-byte file appears in its own report and makes its parent nonempty. Suppress ordinary reports under excluded entries, symlinks, reparse points and mounts. Error-marked entries also make a subtree nonempty. Never list a scan target itself. Rank results by node ID and show the topmost empty folders unless all levels are requested. The CLI defaults to both kinds. Both reports read scan metadata, including from saved snapshots.
+
+Reasoning: The scan can prove emptiness only for the entries it represented reliably. Walking the selected scope once avoids filesystem reads, recursion depth limits and allocating a status slot for every node. The GUI pages existing node metadata and ignores results from a replaced scope or scan. The fixed scan model does not distinguish unflagged special non-directory entries from regular files in this report. The action planner verifies the actual type before allowing a file plan.
+
 ## D-0094 — 2026-11-30 — Keep saved scans separate from live results
 
 Question: How should T7.2 display recorded trees, show the date, and handle an occupied save path?
