@@ -115,7 +115,7 @@ jobs:
       - name: Capture the runner-owned NTFS fixture record
         if: runner.os == 'Windows'
         run: |
-          capture=$(python tests/native/capture_mft.py ./build/dev/core/dafree_capture_mft.exe)
+          capture=$(python -m tests.native.capture_mft ./build/dev/core/dafree_capture_mft.exe)
           echo "DAFREE_MFT_CAPTURE=$capture" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v7
         if: runner.os == 'Windows'
