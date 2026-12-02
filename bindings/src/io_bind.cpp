@@ -86,12 +86,15 @@ void bind_io(nb::module_ &module) {
         .def_ro("meta", &SnapshotHeader::meta);
     module.def(
         "save_snapshot",
-        [](const BoundTree &tree, const nb::str &filename) {
+        [](const BoundTree &tree, const nb::str &filename, bool overwrite) {
             const auto path = encode_native(filename);
-            snapshot_io(
-                [&] { tree.handle->read([&](const Tree &value) { save_snapshot(value, path); }); });
+            snapshot_io([&] {
+                tree.handle->read(
+                    [&](const Tree &value) { save_snapshot(value, path, overwrite); });
+            });
         },
-        nb::arg("tree"), nb::arg("path"), "Atomically save a coherent native tree snapshot.");
+        nb::arg("tree"), nb::arg("path"), nb::kw_only(), nb::arg("overwrite") = true,
+        "Atomically save a coherent native tree snapshot.");
     module.def(
         "load_snapshot",
         [](const nb::str &filename) {

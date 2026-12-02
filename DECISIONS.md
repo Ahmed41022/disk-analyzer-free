@@ -10,6 +10,16 @@ Choice: Share one test-only selector that checks a candidate's Windows volume ty
 
 Reasoning: GitHub [announced the rollout of ReFS for Windows runners' D: drives](https://github.com/actions/runner-images/issues/15315) starting November 30. A drive's existence does not establish that it supports MFT. Independent Windows volume checks keep the acceptance tests on the intended filesystem without relying on the application under test or adding a dependency.
 
+## D-0094 — 2026-11-30 — Keep saved scans separate from live results
+
+Question: How should T7.2 display recorded trees, show the date, and handle an occupied save path?
+
+Choice: Open one independent read-only Tree tab and reuse it for subsequent snapshot loads. Keep the live result and its analysis tabs available. List regular `.dafsnap` files in the app's snapshot folder and recently used files during the current session. Report the scan completion time in UTC and the synthetic-root totals from one decoded tree. New CLI and desktop save operations publish exclusively and refuse an occupied destination. POSIX uses a same-directory hard link to publish the flushed file, which requires filesystem hard-link support. The existing Python save default and v1 file layout are retained.
+
+Reasoning: Using one tree gives a coherent date, count and totals even when the source file is replaced by another process. Native provenance governs the disabled Delete action. Exclusive publishing prevents replacement even if a competing file appears while the scan is running. The sidebar and snapshot I/O run off the GUI thread. Cancelled scans keep their partial tree visible, with snapshot saving disabled.
+
+Verification: The full suites ran 677 cases on each platform. Windows passed 668 with nine existing platform skips, and Linux passed 665 with 12 existing platform skips. Both native test targets passed on each platform. The ten-million-row repaint test stayed within its original limits. Ruff, mypy, clang-format, targeted clang-tidy, regenerated native stubs, gettext, and the strict docs build passed.
+
 ## D-0093 — 2026-11-30 — Bound Find results and reuse the native predicates
 
 Question: How should Find define its scope, handle ties and limit memory without changing query semantics?

@@ -7,7 +7,8 @@ from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass
 from functools import partial
-from typing import cast
+from pathlib import Path
+from typing import Literal, cast
 
 from PySide6.QtCore import QLocale, QPoint, QSignalBlocker, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QAction, QCloseEvent, QDesktopServices
@@ -15,6 +16,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QDockWidget,
+    QFileDialog,
     QLabel,
     QListWidget,
     QListWidgetItem,
@@ -49,7 +51,7 @@ from dafree.gui.views.types_tab import TypesTab
 from dafree.gui.widgets.breadcrumb import ElidedPathLabel
 from dafree.gui.widgets.progress_panel import ProgressPanel, elapsed_text
 from dafree.gui.widgets.query_edit import QueryEdit
-from dafree.gui.widgets.volume_list import VolumeList
+from dafree.gui.widgets.volume_list import SnapshotList, VolumeList
 from dafree.i18n import _
 from dafree.paths import AppPaths
 from dafree.settings import Settings, WindowState, save_settings
@@ -68,6 +70,13 @@ class _Target:
 class _PropertyTarget:
     tree: api.Tree
     node: int
+
+
+@dataclass(frozen=True)
+class _SnapshotJob:
+    operation: Literal["open", "save", "prepare"]
+    path: Path
+    tree: api.Tree | None = None
 
 
 class MainWindow(QMainWindow):
@@ -115,6 +124,7 @@ class MainWindow(QMainWindow):
         self.resize(rectangle.width, rectangle.height)
         if self._settings.window is not None:
             self.move(rectangle.x, rectangle.y)
+        self._build_snapshot_menu()
         self._build_toolbar()
         self._build_sidebar(volume_provider)
         self._build_tabs()
@@ -134,7 +144,27 @@ class MainWindow(QMainWindow):
         self.propertiesRequested.connect(self.open_properties)
         self.contextMenuRequested.connect(self._row_menu)
         self.scanRequested.connect(self.open_scan_dialog)
+        self._connect_snapshots()
         self.volumes.refresh()
+
+    def _connect_snapshots(self) -> None:
+        self.runner.finished.connect(self._snapshot_finished)
+        self.runner.failed.connect(self._snapshot_failed)
+        self.tabs.currentChanged.connect(self._sync_snapshot_actions)
+        self.snapshot_list.refresh()
+        self._sync_snapshot_actions()
+
+    def _build_snapshot_menu(self) -> None:
+        self._completed_tree: api.Tree | None = None
+        self._snapshot_tab: QWidget | None = None
+        self._snapshot_view: TreeTab | None = None
+        self._snapshot_job: _SnapshotJob | None = None
+        self._query_filter: api.FilterSpec | None = None
+        file_menu = self.menuBar().addMenu(_("File"))
+        self.save_snapshot_action = file_menu.addAction(_("Save snapshot…"))
+        self.save_snapshot_action.triggered.connect(self.save_snapshot_dialog)
+        self.open_snapshot_action = file_menu.addAction(_("Open snapshot…"))
+        self.open_snapshot_action.triggered.connect(self.open_snapshot_dialog)
 
     def _build_toolbar(self) -> None:
         toolbar = QToolBar(_("Scan controls"), self)
@@ -188,14 +218,19 @@ class MainWindow(QMainWindow):
                 widget.setAccessibleName(action.text())
 
     def _filter_changed(self, spec: api.FilterSpec | None) -> None:
+        self._query_filter = spec
         page = self._pages.get("tree")
         if isinstance(page, TreeTab):
             page.set_filter(spec)
+        if self._snapshot_view is not None:
+            self._snapshot_view.set_filter(spec)
 
     def _build_shortcuts(self) -> None:
         self.shortcuts = ShortcutRegistry(self)
         existing = {
             "new_scan": self.new_scan,
+            "open_snapshot": self.open_snapshot_action,
+            "save_snapshot": self.save_snapshot_action,
             "settings": self.settings_action,
             "refresh_selection": self.refresh_selection,
         }
@@ -260,12 +295,16 @@ class MainWindow(QMainWindow):
         page = self._pages.get("tree")
         if isinstance(page, TreeTab) and page.table is not None:
             page.table.set_row_density(self._settings.row_density)
+        if self._snapshot_view is not None and self._snapshot_view.table is not None:
+            self._snapshot_view.table.set_row_density(self._settings.row_density)
 
     def _units_changed(self, index: int) -> None:
         self._settings.units = api.UnitMode(self.units.currentData())
         page = self._pages.get("tree")
         if isinstance(page, TreeTab):
             page.refresh_units()
+        if self._snapshot_view is not None:
+            self._snapshot_view.refresh_units()
         treemap = self._pages.get("treemap")
         if isinstance(treemap, TreemapTab):
             treemap.refresh_settings()
@@ -307,8 +346,13 @@ class MainWindow(QMainWindow):
         self.recent.setAccessibleName(_("Recent scans"))
         self.recent.itemActivated.connect(self._recent_activated)
         layout.addWidget(self.recent, 1)
-        self.snapshots = QPushButton(_("Snapshots"), body)
-        self.snapshots.setEnabled(False)  # Snapshot opening belongs to M6.
+        layout.addWidget(QLabel(_("Snapshots"), body))
+        directory = self._paths.snapshots if self._paths is not None else None
+        self.snapshot_list = SnapshotList(directory, self.runner, body)
+        self.snapshot_list.snapshotRequested.connect(self.open_snapshot)
+        layout.addWidget(self.snapshot_list, 1)
+        self.snapshots = QPushButton(_("Open snapshot…"), body)
+        self.snapshots.clicked.connect(self.open_snapshot_dialog)
         if self._paths is not None:
             self.snapshots.setToolTip(_display_text(str(self._paths.snapshots)))
         layout.addWidget(self.snapshots)
@@ -580,6 +624,12 @@ class MainWindow(QMainWindow):
         action = menu.addAction(_("Properties"))
         action.setData(_PropertyTarget(tree, node))
         action.triggered.connect(self._context_properties)
+        if tree.is_snapshot:
+            menu.setToolTipsVisible(True)
+            delete = menu.addAction(_("Delete"))
+            delete.setObjectName("snapshot.delete")
+            delete.setEnabled(False)
+            delete.setToolTip(_("Snapshot — rescan to act on files"))
         menu.aboutToHide.connect(menu.deleteLater)
         menu.popup(point)
 
@@ -587,6 +637,136 @@ class MainWindow(QMainWindow):
         action = self.sender()
         if isinstance(action, QAction) and isinstance(target := action.data(), _PropertyTarget):
             self.open_properties(target.tree, target.node)
+
+    def _snapshot_active(self) -> bool:
+        return self._snapshot_tab is not None and self.tabs.currentWidget() is self._snapshot_tab
+
+    def _sync_snapshot_actions(self) -> None:
+        idle = not self._closing and self._snapshot_job is None
+        active = self._snapshot_active()
+        self.open_snapshot_action.setEnabled(idle)
+        self.snapshots.setEnabled(idle)
+        self.save_snapshot_action.setEnabled(
+            idle and not active and self._completed_tree is not None
+        )
+        if active:
+            self.refresh_selection.setEnabled(False)
+            self.refresh_selection.setToolTip(_("Snapshot — rescan to act on files"))
+        else:
+            self.refresh_selection.setToolTip(self.refresh_selection.text())
+
+    def _submit_snapshot(self, job: _SnapshotJob, operation: Callable[[], object]) -> None:
+        self._snapshot_job = job
+        self._sync_snapshot_actions()
+        self.runner.submit(operation, task_id=job)
+
+    def open_snapshot_dialog(self) -> None:
+        """Choose a snapshot file to open in a read-only tab."""
+        if self._closing or self._snapshot_job is not None:
+            return
+        directory = str(self._paths.snapshots) if self._paths is not None else ""
+        filename, _selected = QFileDialog.getOpenFileName(
+            self, _("Open snapshot"), directory, _("Snapshots (*.dafsnap)")
+        )
+        if filename:
+            self.open_snapshot(Path(filename))
+
+    def open_snapshot(self, path: Path) -> None:
+        """Load and validate a saved scan without blocking the window."""
+        if not self._closing and self._snapshot_job is None:
+            self._submit_snapshot(_SnapshotJob("open", path), partial(api.load_snapshot, path))
+
+    def save_snapshot_dialog(self) -> None:
+        """Choose a new filename for the last completed live scan."""
+        tree = self._completed_tree
+        if (
+            self._closing
+            or self._snapshot_job is not None
+            or tree is None
+            or self._snapshot_active()
+        ):
+            return
+        if self._paths is None:
+            self._choose_snapshot_destination(tree, "")
+            return
+        directory = self._paths.snapshots
+        self._submit_snapshot(
+            _SnapshotJob("prepare", directory, tree),
+            partial(directory.mkdir, parents=True, exist_ok=True),
+        )
+
+    def _choose_snapshot_destination(self, tree: api.Tree, directory: str) -> None:
+        filename, _selected = QFileDialog.getSaveFileName(
+            self,
+            _("Save snapshot"),
+            directory,
+            _("Snapshots (*.dafsnap)"),
+            options=QFileDialog.Option.DontConfirmOverwrite,
+        )
+        if filename:
+            path = Path(filename)
+            if path.suffix.casefold() != ".dafsnap":
+                path = path.with_name(path.name + ".dafsnap")
+            self._submit_snapshot(
+                _SnapshotJob("save", path), partial(api.save_snapshot, tree, path, overwrite=False)
+            )
+
+    def _snapshot_finished(self, task: object, result: object) -> None:
+        if not isinstance(task, _SnapshotJob) or task is not self._snapshot_job:
+            return
+        self._snapshot_job = None
+        self._sync_snapshot_actions()
+        if self._closing:
+            self._try_close()
+            return
+        if task.operation == "prepare" and task.tree is not None:
+            self._choose_snapshot_destination(task.tree, str(task.path))
+        elif task.operation == "save":
+            self.snapshot_list.remember(task.path)
+            self._show_notice(_("Snapshot saved: {name}").format(name=task.path.name))
+        elif isinstance(result, api.Tree) and result.is_snapshot:
+            self.snapshot_list.remember(task.path)
+            self._show_snapshot_tab(task.path, result)
+
+    def _snapshot_failed(self, task: object, error: str) -> None:
+        if not isinstance(task, _SnapshotJob) or task is not self._snapshot_job:
+            return
+        self._snapshot_job = None
+        self._sync_snapshot_actions()
+        if self._closing:
+            self._try_close()
+            return
+        message = (
+            _("Could not open snapshot: {error}")
+            if task.operation == "open"
+            else _("Could not save snapshot: {error}")
+        )
+        self._show_notice(message.format(error=error))
+
+    def _show_snapshot_tab(self, path: Path, tree: api.Tree) -> None:
+        if self._snapshot_tab is None:
+            self._snapshot_tab = QWidget(self.tabs)
+            self._snapshot_tab.setObjectName("tab.snapshot")
+            layout = QVBoxLayout(self._snapshot_tab)
+            notice = QLabel(_("Snapshot — rescan to act on files"), self._snapshot_tab)
+            notice.setWordWrap(True)
+            layout.addWidget(notice)
+            self._snapshot_view = TreeTab(
+                self._settings, self.runner, self._snapshot_tab, paths=self._paths
+            )
+            self._snapshot_view.propertiesRequested.connect(self.propertiesRequested.emit)
+            self._snapshot_view.contextMenuRequested.connect(self.contextMenuRequested.emit)
+            layout.addWidget(self._snapshot_view, 1)
+            self._tab_keys.append("snapshot")
+            self.tabs.addTab(self._snapshot_tab, "")
+        if self._snapshot_view is not None:
+            self._snapshot_view.clear()
+            self._snapshot_view.set_filter(self._query_filter)
+            self._snapshot_view.set_tree(tree)
+        index = self.tabs.indexOf(self._snapshot_tab)
+        self.tabs.setTabText(index, _("Snapshot: {name}").format(name=_display_text(path.name)))
+        self.tabs.setTabToolTip(index, _display_text(str(path)))
+        self.tabs.setCurrentIndex(index)
 
     def open_scan_dialog(self, targets: list[str] | None = None) -> None:
         """Open one target-selection dialog; acceptance alone starts the read-only scan."""
@@ -633,6 +813,8 @@ class MainWindow(QMainWindow):
 
     def _started(self, request: api.ScanRequest) -> None:
         self._latest_tree = None
+        self._completed_tree = None
+        self._sync_snapshot_actions()
         self._total_bytes = 0
         self._issues.clear()
         self._issue_total = 0
@@ -709,6 +891,8 @@ class MainWindow(QMainWindow):
 
     def _finished(self, result: api.ScanResult) -> None:
         metadata = result.tree.meta()
+        self._completed_tree = None if result.summary.cancelled else result.tree
+        self._sync_snapshot_actions()
         self._issues = list(metadata.issues.first)
         self._issue_total = metadata.issues.total
         self._tree_ready(result.tree)

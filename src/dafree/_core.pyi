@@ -886,7 +886,7 @@ class SnapshotHeader:
     @property
     def meta(self) -> ScanMeta: ...
 
-def save_snapshot(tree: Tree, path: str) -> None:
+def save_snapshot(tree: Tree, path: str, *, overwrite: bool = True) -> None:
     """Atomically save a coherent native tree snapshot."""
 
 def load_snapshot(path: str) -> Tree:

@@ -25,3 +25,8 @@ The zstd frame contains five ordered sections, each preceded by its little-endia
 The reader checks the section lengths, references, contiguous child ranges, and root paths. The header is limited to 16 MiB and the expanded body to 1 GiB. Loading from the other native filename family replaces incompatible bytes or surrogates with `U+FFFD` and sets `meta.foreign_names`. These converted names are for display. Snapshots retain their original scan metadata and never resolve owners from local paths.
 
 Saving creates a temporary file alongside the requested destination, flushes it, and atomically replaces the destination. `NotASnapshot` identifies unrelated input, `UnsupportedVersion` identifies unknown format versions or mandatory flags, and `CorruptSnapshot` identifies truncated input, checksum failures and invalid structure.
+
+The CLI and desktop use `save_snapshot(..., overwrite=False)` to publish a new
+file without replacing an existing path. On POSIX this mode requires a
+destination filesystem that supports hard links. The v1 snapshot layout is
+identical under either overwrite policy.

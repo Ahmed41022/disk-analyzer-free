@@ -93,7 +93,19 @@ status bar with mode, file/folder counts, total size, elapsed time, and a clicka
 issue count. Tree, Treemap, Charts, Top, Types, Age and Issues contents are created only when activated. Later
 analysis tabs and deferred toolbar actions remain disabled. The sidebar discovers
 native volumes in a worker, shows used/free capacity and network icons, and retains
-recent targets and the snapshot directory. Snapshot opening belongs to M6.
+recent targets and saved snapshots.
+
+After a live scan finishes, use **File → Save snapshot** to save it as a new
+`.dafsnap` file. **File → Open snapshot** opens a saved scan in a separate Tree
+tab and keeps the live result available. Opening another snapshot replaces that
+tab. The sidebar lists files in the app's snapshot directory and those opened
+or saved during the current session. Save and selector actions have the
+[standard keyboard shortcuts](guide/shortcuts.md).
+
+You can filter a snapshot and inspect its recorded properties. Disk actions
+such as Delete and Refresh stay disabled. The tab explains that a fresh scan
+is required to act on files. Saving requires a new destination file. Cancelled
+scans keep their partial results visible, with snapshot saving disabled.
 
 `TreeTableView` uses compact 24-pixel rows by default. Settings can switch to
 comfortable 32-pixel rows and change shared unit preferences.

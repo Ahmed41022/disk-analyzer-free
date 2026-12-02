@@ -84,7 +84,7 @@ class TemporaryFile {
 #endif
         }
     }
-    void commit(const std::filesystem::path &destination) {
+    void commit(const std::filesystem::path &destination, bool overwrite) {
 #ifdef _WIN32
         if (!FlushFileBuffers(handle_))
             throw std::system_error(static_cast<int>(GetLastError()), std::system_category(),
@@ -92,10 +92,10 @@ class TemporaryFile {
         if (!CloseHandle(std::exchange(handle_, INVALID_HANDLE_VALUE)))
             throw std::system_error(static_cast<int>(GetLastError()), std::system_category(),
                                     "cannot close snapshot");
-        if (!MoveFileExW(path_.c_str(), destination.c_str(),
-                         MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+        const DWORD flags = MOVEFILE_WRITE_THROUGH | (overwrite ? MOVEFILE_REPLACE_EXISTING : 0u);
+        if (!MoveFileExW(path_.c_str(), destination.c_str(), flags))
             throw std::system_error(static_cast<int>(GetLastError()), std::system_category(),
-                                    "cannot replace snapshot");
+                                    "cannot publish snapshot");
 #else
         while (::fsync(fd_) != 0) {
             if (errno != EINTR)
@@ -103,6 +103,11 @@ class TemporaryFile {
         }
         if (::close(std::exchange(fd_, -1)) != 0)
             throw std::system_error(errno, std::generic_category(), "cannot close snapshot");
+        if (!overwrite) {
+            // The destination appears atomically only if its name was unoccupied.
+            std::filesystem::create_hard_link(path_, destination);
+            return;
+        }
         std::filesystem::rename(path_, destination);
 #endif
         created_ = false;
@@ -151,13 +156,13 @@ auto read_snapshot_file(std::string_view path, std::size_t max_bytes) -> std::ve
     return bytes;
 }
 
-void write_snapshot_file(std::string_view path, std::span<const std::byte> bytes) {
+void write_snapshot_file(std::string_view path, std::span<const std::byte> bytes, bool overwrite) {
     const auto destination = native(path);
     std::random_device random;
     auto temporary = destination.parent_path() / (".dafsnap-" + std::to_string(random()) + "-" +
                                                   std::to_string(random()) + ".tmp");
     TemporaryFile output(std::move(temporary));
     output.write(bytes);
-    output.commit(destination);
+    output.commit(destination, overwrite);
 }
 } // namespace dafree::platform

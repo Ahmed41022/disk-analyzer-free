@@ -39,8 +39,8 @@ struct SnapshotHeader {
     ScanMeta meta;
 };
 
-/// Save a coherent caller-owned tree through an exclusive temporary file and atomic rename.
-void save_snapshot(const Tree &tree, std::string_view path);
+/// Publish a coherent snapshot atomically, replacing an existing destination only when allowed.
+void save_snapshot(const Tree &tree, std::string_view path, bool overwrite = true);
 /// Load a validated read-only snapshot tree, retaining names losslessly on its OS family.
 auto load_snapshot(std::string_view path) -> Tree;
 /// Validate the file checksum and parse its header without decompressing the tree.

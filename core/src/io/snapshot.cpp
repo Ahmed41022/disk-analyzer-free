@@ -453,8 +453,8 @@ class SnapshotCodec {
     }
 };
 
-void save_snapshot(const Tree &tree, std::string_view path) {
-    platform::write_snapshot_file(path, SnapshotCodec::encode(tree));
+void save_snapshot(const Tree &tree, std::string_view path, bool overwrite) {
+    platform::write_snapshot_file(path, SnapshotCodec::encode(tree), overwrite);
 }
 auto read_snapshot_header(std::string_view path) -> SnapshotHeader {
     const auto bytes = platform::read_snapshot_file(

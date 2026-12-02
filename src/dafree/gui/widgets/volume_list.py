@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
+from stat import S_ISREG
 
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import (
@@ -159,3 +161,75 @@ class VolumeList(QWidget):
         volume = item.data(Qt.ItemDataRole.UserRole)
         if isinstance(volume, api.VolumeInfo):
             self.targetRequested.emit(volume.mount)
+
+
+def _discover_snapshots(directory: Path) -> list[Path]:
+    files = []
+    try:
+        for path in directory.iterdir():
+            if path.suffix.casefold() == ".dafsnap":
+                try:
+                    if S_ISREG(path.lstat().st_mode):
+                        files.append(path)
+                except FileNotFoundError:
+                    continue
+    except FileNotFoundError:
+        pass
+    return files
+
+
+class SnapshotList(QListWidget):
+    """Offer snapshots from the app folder and files used in this session."""
+
+    snapshotRequested = Signal(object)
+
+    def __init__(
+        self, directory: Path | None, runner: TaskRunner, parent: QWidget | None = None
+    ) -> None:
+        super().__init__(parent)
+        self._directory, self._runner = directory, runner
+        self._pending: object | None = None
+        self._catalogue: list[Path] = []
+        self._session: dict[Path, None] = {}
+        self.setAccessibleName(_("Snapshots"))
+        self.itemActivated.connect(self._activate)
+        runner.finished.connect(self._finished)
+        runner.failed.connect(self._failed)
+
+    def refresh(self) -> None:
+        """List saved files in the background without opening their contents."""
+        directory = self._directory
+        if directory is not None and self._pending is None:
+            self._pending = object()
+            self._runner.submit(lambda: _discover_snapshots(directory), task_id=self._pending)
+
+    def remember(self, path: Path) -> None:
+        """Keep a file available for reopening during this application session."""
+        self._session[path.absolute()] = None
+        self._render()
+
+    def _render(self) -> None:
+        self.clear()
+        paths = sorted(
+            set(self._catalogue).union(self._session), key=lambda path: str(path).casefold()
+        )
+        for path in paths:
+            item = QListWidgetItem(_display_text(path.name), self)
+            item.setData(Qt.ItemDataRole.UserRole, path)
+            item.setToolTip(_display_text(str(path)))
+
+    def _activate(self, item: QListWidgetItem) -> None:
+        path = item.data(Qt.ItemDataRole.UserRole)
+        if isinstance(path, Path):
+            self.snapshotRequested.emit(path)
+
+    def _finished(self, job: object, paths: object) -> None:
+        if self._pending is not None and job is self._pending and isinstance(paths, list):
+            self._pending = None
+            self._catalogue = [path for path in paths if isinstance(path, Path)]
+            self._render()
+
+    def _failed(self, job: object, message: str) -> None:
+        if self._pending is not None and job is self._pending:
+            self._pending = None
+            self.setToolTip(_("Could not list snapshots: {error}").format(error=message))
