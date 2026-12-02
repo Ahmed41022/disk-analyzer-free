@@ -5,15 +5,15 @@ import json
 import struct
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
+
+from tests.native.windows_volume import make_ntfs_directory
 
 
 def main() -> None:
     """Keep all fixture writes in a new temporary directory and print its artifact path."""
     executable = Path(sys.argv[1]).resolve(strict=True)
-    volume = Path("D:/") if Path("D:/").is_dir() else Path("C:/")
-    root = Path(tempfile.mkdtemp(prefix="dafree-mft-golden-", dir=volume))
+    root = make_ntfs_directory("dafree-mft-golden-")
     result = subprocess.run(  # noqa: S603 -- fixed build helper and test-created directory.
         [str(executable), str(root)], capture_output=True, text=True, timeout=120, check=False
     )

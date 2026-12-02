@@ -54,6 +54,8 @@ and their saved words are preserved. D-0072 documents this redaction.
 The synthetic generator leaves the capture intact. Native tests parse its
 header, restore its sectors and inspect its filename and data attributes on
 every OS. Python independently checks its fields, sector words and hashes.
-The Windows CI native job runs `tests/native/capture_mft.py` to capture a fresh
-fixture in a new temporary directory and retain it as the `mft-captured-fixture`
-artifact. The script also checks overwrite refusal and rejection of linked roots.
+The Windows CI native job runs `python -m tests.native.capture_mft` with the
+built capture executable. The script selects a writable fixed NTFS volume,
+captures a record in a new temporary directory and checks overwrite refusal and
+rejection of linked roots. CI retains the capture as the `mft-captured-fixture`
+artifact.
