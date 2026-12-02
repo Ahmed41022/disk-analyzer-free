@@ -22,6 +22,7 @@ Commands:
   age         Summarize the age of files below PATH.
   completion  Write the completion script for SHELL to stdout.
   config      Read and update shared preferences.
+  empty       List empty folders and zero-byte files.
   find        Search PATH for entries matching QUERY.
   gui         Launch the desktop interface.
   scan        Scan one or more paths and report their disk usage.

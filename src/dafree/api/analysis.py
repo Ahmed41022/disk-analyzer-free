@@ -39,6 +39,27 @@ class FindResult:
     truncated: bool
 
 
+@dataclass(frozen=True)
+class EmptyOptions:
+    """Choose report kinds and literal filenames excluded from both reports."""
+
+    dirs: bool = True
+    zero_files: bool = True
+    all_levels: bool = False
+    ignore_names: tuple[str, ...] = (".DS_Store", "Thumbs.db", "desktop.ini")
+
+
+@dataclass(frozen=True)
+class EmptyResult:
+    """Node IDs for verified empty directories and ordinary zero-byte files."""
+
+    dirs: tuple[int, ...]
+    zero_files: tuple[int, ...]
+
+
+_EMPTY_OPTIONS = EmptyOptions()
+
+
 def find(
     tree: Tree,
     scope: int,
@@ -63,6 +84,17 @@ def find(
         token._native,
     )
     return FindResult(tuple(result.matches), result.total, result.truncated)
+
+
+def find_empty(tree: Tree, scope: int = 0, options: EmptyOptions = _EMPTY_OPTIONS) -> EmptyResult:
+    """Report verified empty entries from scan metadata, in node-ID order."""
+    native = _core.EmptyOptions()
+    native.dirs = options.dirs
+    native.zero_files = options.zero_files
+    native.all_levels = options.all_levels
+    native.ignore_names = list(options.ignore_names)
+    result = _core.find_empty(tree._native, tree._id(scope), native)
+    return EmptyResult(tuple(result.dirs), tuple(result.zero_files))
 
 
 class TopKind(IntEnum):
