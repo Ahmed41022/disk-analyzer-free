@@ -6,20 +6,15 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
 import pytest
 
 from dafree import api
 from dafree.cli.exit_codes import Exit
+from tests.native.windows_volume import temporary_ntfs_directory
 
 pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows NTFS volume access")
 _RESTRICTED = Path(__file__).parents[2] / "tools" / "run_restricted.py"
-
-
-def _volume_root() -> Path:
-    data = Path("D:\\")
-    return data if data.is_dir() else Path("C:\\")
 
 
 def _require_elevated() -> None:
@@ -63,7 +58,7 @@ def _tree_rows(tree: api.Tree, root: Path) -> dict[str, api.NodeInfo]:
 
 def test_mft_scan_matches_walk_on_fixture() -> None:
     _require_elevated()
-    with TemporaryDirectory(prefix="dafree-mft-", dir=_volume_root()) as directory:
+    with temporary_ntfs_directory("dafree-mft-") as directory:
         root = Path(directory)
         (root / "nested").mkdir()
         (root / "resident.txt").write_bytes(b"resident")
@@ -97,15 +92,17 @@ def test_mft_scan_matches_walk_on_fixture() -> None:
 
 def test_mft_unavailable_when_not_elevated() -> None:
     _require_elevated()
-    with TemporaryDirectory(prefix="dafree-restricted-", dir=_volume_root()) as directory:
+    # Auto attempts MFT only for volume roots and their immediate children.
+    with temporary_ntfs_directory("dafree-restricted-", shallow=True) as directory:
         result = _restricted_scan(Path(directory), "auto")
     assert result.returncode == Exit.OK, result.stderr
     assert "FastModeUnavailable" in result.stderr and "not elevated" in result.stderr
     assert json.loads(result.stdout)["meta"]["mode"] == "walk"
 
 
-def test_mft_mode_strict_errors_when_unavailable(tmp_path: Path) -> None:
-    result = _restricted_scan(tmp_path, "mft")
+def test_mft_mode_strict_errors_when_unavailable() -> None:
+    with temporary_ntfs_directory("dafree-restricted-") as directory:
+        result = _restricted_scan(Path(directory), "mft")
     assert result.returncode == Exit.RUNTIME, result.stderr
     assert "not elevated" in result.stderr
     assert not result.stdout
