@@ -1669,7 +1669,7 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
   - **Depends on:** T6.1, T1.15
   - **Acceptance:** Hypothesis `test_find_equals_python_filter` (random trees via `_core.testing.TreeBuilder` vs a NumPy/Python reference filter), `test_owner_term_resolves_lazily` (counting backend), CLI `test_find_size_and_ext` (syrupy), `test_find_fail_if_found_exit_5`, GUI `test_find_tab_shows_results`.
 
-- [ ] **T6.3 — Empty folders and zero-byte files**
+- [x] **T6.3 — Empty folders and zero-byte files**
   - **Files:** C `core/src/analysis/empty.cpp`, `src/dafree/cli/commands/empty.py`, `src/dafree/gui/views/empty_tab.py`.
   - **Interface:** `struct EmptyOptions { bool dirs = true, zero_files = true, all_levels = false; std::vector<std::string> ignore_names = {".DS_Store", "Thumbs.db", "desktop.ini"}; }; EmptyResult find_empty(const Tree&, NodeId, const EmptyOptions&);`
   - **Behavior:** a dir is empty iff its subtree has no files except ignored names and contains no `AccessDenied|Partial|Excluded|Symlink|Reparse|MountPoint` nodes; default lists topmost empty dirs only; scan roots never reported.

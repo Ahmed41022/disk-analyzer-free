@@ -17,6 +17,28 @@ void bind_analysis(nb::module_ &module) {
         .def_ro("matches", &FindResult::matches)
         .def_ro("total", &FindResult::total)
         .def_ro("truncated", &FindResult::truncated);
+    nb::class_<EmptyOptions>(module, "EmptyOptions", "Choose empty folders and zero-byte files.")
+        .def(nb::init<>())
+        .def_rw("dirs", &EmptyOptions::dirs)
+        .def_rw("zero_files", &EmptyOptions::zero_files)
+        .def_rw("all_levels", &EmptyOptions::all_levels)
+        .def_prop_rw(
+            "ignore_names",
+            [](const EmptyOptions &value) { return decode_strings(value.ignore_names); },
+            [](EmptyOptions &value, const std::vector<nb::str> &names) {
+                value.ignore_names = encode_strings(names);
+            });
+    nb::class_<EmptyResult>(module, "EmptyResult", "Matching directory and zero-byte file IDs.")
+        .def_ro("dirs", &EmptyResult::dirs)
+        .def_ro("zero_files", &EmptyResult::zero_files);
+    module.def(
+        "find_empty",
+        [](const BoundTree &bound, NodeId scope, const EmptyOptions &options) {
+            return bound.handle->read(
+                [&](const Tree &tree) { return find_empty(tree, scope, options); });
+        },
+        nb::arg("tree"), nb::arg("scope"), nb::arg("options"),
+        nb::call_guard<nb::gil_scoped_release>(), "Find empty folders and zero-byte files.");
     module.def(
         "find",
         [](const BoundTree &bound, NodeId scope, const FilterSpec &spec,

@@ -45,6 +45,23 @@ auto find(const Tree &, NodeId scope, const FilterSpec &, std::optional<std::siz
 auto find(TreeHandle &, FsBackend *, NodeId scope, const FilterSpec &,
           std::optional<std::size_t> limit, const CancelToken &) -> FindResult;
 
+/// Select directory and file reports, with exact names to ignore in both.
+struct EmptyOptions {
+    bool dirs = true;
+    bool zero_files = true;
+    bool all_levels = false;
+    std::vector<std::string> ignore_names = {".DS_Store", "Thumbs.db", "desktop.ini"};
+};
+
+/// Matching directories and zero-byte files in stable node-ID order.
+struct EmptyResult {
+    std::vector<NodeId> dirs;
+    std::vector<NodeId> zero_files;
+};
+
+/// Inspect scan metadata only. Never report a scan root or descend through links or mounts.
+auto find_empty(const Tree &, NodeId scope, const EmptyOptions &) -> EmptyResult;
+
 /// Timestamp selected by filters and age analysis.
 // Preserve the established public/native enum representation.
 // NOLINTNEXTLINE(performance-enum-size)

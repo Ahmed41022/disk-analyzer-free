@@ -15,6 +15,27 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
+msgid "Checking for empty entries…"
+msgstr "جارٍ البحث عن العناصر الفارغة…"
+
+msgid "Could not check empty entries: {error}"
+msgstr "تعذّر التحقق من العناصر الفارغة: {error}"
+
+msgid "Empty folders"
+msgstr "المجلدات الفارغة"
+
+msgid "Empty folders and zero-byte files"
+msgstr "المجلدات الفارغة والملفات بحجم صفر بايت"
+
+msgid "Empty folders: {dirs} · Zero-byte files: {files}"
+msgstr "المجلدات الفارغة: {dirs} · الملفات بحجم صفر بايت: {files}"
+
+msgid "Include nested empty folders"
+msgstr "تضمين المجلدات الفارغة المتداخلة"
+
+msgid "Zero-byte files"
+msgstr "الملفات بحجم صفر بايت"
+
 
 msgid "Expected a closing parenthesis."
 msgstr "يُتوقّع قوس إغلاق."
