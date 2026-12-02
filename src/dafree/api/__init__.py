@@ -13,6 +13,8 @@ from dafree.api.analysis import (
     CancelToken,
     ChartKind,
     ChartSlice,
+    EmptyOptions,
+    EmptyResult,
     ExtStat,
     FindResult,
     TopKind,
@@ -21,6 +23,7 @@ from dafree.api.analysis import (
     default_age_buckets,
     ext_breakdown,
     find,
+    find_empty,
     top_n,
 )
 from dafree.api.errors import (
@@ -208,6 +211,8 @@ __all__ = [
     "CmpOp",
     "CorruptSnapshot",
     "DafreeError",
+    "EmptyOptions",
+    "EmptyResult",
     "EntryKind",
     "ExcludeError",
     "ExcludeRules",
@@ -262,6 +267,7 @@ __all__ = [
     "default_age_buckets",
     "ext_breakdown",
     "find",
+    "find_empty",
     "format_size",
     "load_snapshot",
     "parse_size",

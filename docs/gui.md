@@ -126,6 +126,12 @@ and selection metadata; miniature charts remain M5 work. Issues retain the nativ
 summary's first 1,000 entries and show its complete count; kind filtering applies
 to copying and CSV export. Windows displays an administrator badge only when elevation is known.
 
+The **Empty** tab lists empty folders and zero-byte files within its breadcrumb
+scope. It shows the topmost empty folders by default. Enable **Include nested
+empty folders** to see every level, or turn off either kind of result. The
+[CLI guide](cli.md#empty) describes the ignored names and how incomplete scans
+affect this report.
+
 Closing the window cancels its read-only scan and keeps processing GUI events until
 background work delivers its result, then saves window geometry and disposes the
 native-backed views. The progress panel shares toolbar actions; properties are available and file actions remain deferred.

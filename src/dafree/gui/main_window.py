@@ -40,6 +40,7 @@ from dafree.gui.shortcuts import ShortcutRegistry, shortcut_specs
 from dafree.gui.theme.palette import ThemeController
 from dafree.gui.views.age_tab import AgeTab
 from dafree.gui.views.charts_tab import ChartsTab
+from dafree.gui.views.empty_tab import EmptyTab
 from dafree.gui.views.find_tab import FindTab
 from dafree.gui.views.issues_tab import IssuesTab
 from dafree.gui.views.top_tab import TopTab
@@ -57,6 +58,10 @@ from dafree.settings import Settings, WindowState, save_settings
 _WINDOWS = sys.platform == "win32"
 _MAX_ISSUES = 1000
 _MAX_RECENT = 10
+
+type ResultTab = (
+    TreeTab | TreemapTab | ChartsTab | TopTab | TypesTab | AgeTab | FindTab | EmptyTab | IssuesTab
+)
 
 
 @dataclass(frozen=True)
@@ -103,9 +108,7 @@ class MainWindow(QMainWindow):
         self._total_bytes = 0
         self._issues: list[ScanIssue] = []
         self._issue_total = 0
-        self._pages: dict[
-            str, TreeTab | TreemapTab | ChartsTab | TopTab | TypesTab | AgeTab | FindTab | IssuesTab
-        ] = {}
+        self._pages: dict[str, ResultTab] = {}
         self._tab_keys: list[str] = []
         self._closing = False
         self.runner = TaskRunner(self)
@@ -284,6 +287,9 @@ class MainWindow(QMainWindow):
         find = self._pages.get("find")
         if isinstance(find, FindTab):
             find.refresh_settings()
+        empty = self._pages.get("empty")
+        if isinstance(empty, EmptyTab):
+            empty.refresh_settings()
         self.total_label.setText(
             _("Total: {size}").format(
                 size=_format_size(
@@ -356,7 +362,8 @@ class MainWindow(QMainWindow):
             index = self.tabs.addTab(page, title)
             self._tab_keys.append(key)
             self.tabs.setTabEnabled(
-                index, key in ("tree", "treemap", "charts", "top", "types", "age", "issues")
+                index,
+                key in ("tree", "treemap", "charts", "top", "types", "age", "empty", "issues"),
             )
         self.tabs.currentChanged.connect(self._activate_tab)
         self._activate_tab(0)
@@ -375,9 +382,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.tabs, 1)
         self.setCentralWidget(body)
 
-    def _create_page(
-        self, key: str
-    ) -> TreeTab | TreemapTab | ChartsTab | TopTab | TypesTab | AgeTab | FindTab | IssuesTab:
+    def _create_page(self, key: str) -> ResultTab:
         if key == "tree":
             tree = TreeTab(self._settings, self.runner, self.tabs, paths=self._paths)
             tree.propertiesRequested.connect(self.propertiesRequested.emit)
@@ -404,11 +409,13 @@ class MainWindow(QMainWindow):
             )
             analysis.findRequested.connect(self.show_find)
             return analysis
-        if key == "find":
-            find = FindTab(self._settings, self.runner, self.tabs)
-            find.nodeSelected.connect(self._find_selected)
-            find.contextMenuRequested.connect(self.contextMenuRequested.emit)
-            result: FindTab | IssuesTab = find
+        if key in ("find", "empty"):
+            report = (FindTab if key == "find" else EmptyTab)(
+                self._settings, self.runner, self.tabs
+            )
+            report.nodeSelected.connect(self._result_selected)
+            report.contextMenuRequested.connect(self.contextMenuRequested.emit)
+            result: FindTab | EmptyTab | IssuesTab = report
         else:
             result = IssuesTab(self.tabs, runner=self.runner)
         return result
@@ -417,7 +424,17 @@ class MainWindow(QMainWindow):
         if index < 0:
             return
         key = self._tab_keys[index]
-        if key not in ("tree", "treemap", "charts", "top", "types", "age", "find", "issues"):
+        if key not in (
+            "tree",
+            "treemap",
+            "charts",
+            "top",
+            "types",
+            "age",
+            "find",
+            "empty",
+            "issues",
+        ):
             return
         if key not in self._pages:
             page = self._create_page(key)
@@ -432,18 +449,19 @@ class MainWindow(QMainWindow):
         selected = self._pages[key]
         if (
             isinstance(
-                selected, (TreeTab, TreemapTab, ChartsTab, TopTab, TypesTab, AgeTab, FindTab)
+                selected,
+                (TreeTab, TreemapTab, ChartsTab, TopTab, TypesTab, AgeTab, FindTab, EmptyTab),
             )
             and self._latest_tree is not None
         ):
             seed_scope = (
-                isinstance(selected, (ChartsTab, TopTab, TypesTab, AgeTab))
+                isinstance(selected, (ChartsTab, TopTab, TypesTab, AgeTab, EmptyTab))
                 and selected.tree is not self._latest_tree
             )
             selected.set_tree(self._latest_tree)
-            if isinstance(selected, (TreemapTab, ChartsTab, TopTab, TypesTab, AgeTab)) and (
-                isinstance(selected, TreemapTab) or seed_scope
-            ):
+            if isinstance(
+                selected, (TreemapTab, ChartsTab, TopTab, TypesTab, AgeTab, EmptyTab)
+            ) and (isinstance(selected, TreemapTab) or seed_scope):
                 current_tree_page = self._pages.get("tree")
                 if (
                     isinstance(current_tree_page, TreeTab)
@@ -499,6 +517,9 @@ class MainWindow(QMainWindow):
         age = self._pages.get("age")
         if isinstance(age, AgeTab) and age.tree is tree:
             age.select_node(node)
+        empty = self._pages.get("empty")
+        if isinstance(empty, EmptyTab) and empty.tree is tree:
+            empty.select_node(node)
 
     def _treemap_selected(self, tree: api.Tree, node: int) -> None:
         page = self._pages.get("tree")
@@ -506,7 +527,7 @@ class MainWindow(QMainWindow):
             page.set_tree(tree)
             page.select_node(node)
 
-    def _find_selected(self, tree: api.Tree, node: int) -> None:
+    def _result_selected(self, tree: api.Tree, node: int) -> None:
         if tree is self._latest_tree:
             self.show_tab("tree")
             self._treemap_selected(tree, node)
@@ -666,6 +687,9 @@ class MainWindow(QMainWindow):
         age = self._pages.get("age")
         if isinstance(age, AgeTab):
             age.clear()
+        empty = self._pages.get("empty")
+        if isinstance(empty, EmptyTab):
+            empty.clear()
         self._clear_find()
         issues_page = self._pages.get("issues")
         if isinstance(issues_page, IssuesTab):
@@ -703,7 +727,7 @@ class MainWindow(QMainWindow):
             self._set_find_available(True)
             page = self._pages.get(self._tab_keys[self.tabs.currentIndex()])
             if isinstance(
-                page, (TreeTab, TreemapTab, ChartsTab, TopTab, TypesTab, AgeTab, FindTab)
+                page, (TreeTab, TreemapTab, ChartsTab, TopTab, TypesTab, AgeTab, FindTab, EmptyTab)
             ):
                 page.set_tree(tree)
 
