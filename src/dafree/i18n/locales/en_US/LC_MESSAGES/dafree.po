@@ -1220,3 +1220,48 @@ msgstr "{label}: {note}"
 #, python-brace-format
 msgid "{lower} to {upper}"
 msgstr "{lower} to {upper}"
+
+msgid "Could not list snapshots: {error}"
+msgstr "Could not list snapshots: {error}"
+
+msgid "Could not open snapshot: {error}"
+msgstr "Could not open snapshot: {error}"
+
+msgid "Could not save snapshot: {error}"
+msgstr "Could not save snapshot: {error}"
+
+msgid "Delete"
+msgstr "Delete"
+
+msgid "Host"
+msgstr "Host"
+
+msgid "Nodes"
+msgstr "Nodes"
+
+msgid "Open snapshot…"
+msgstr "Open snapshot…"
+
+msgid "Root"
+msgstr "Root"
+
+msgid "Save snapshot…"
+msgstr "Save snapshot…"
+
+msgid "Scan date (UTC)"
+msgstr "Scan date (UTC)"
+
+msgid "Snapshot saved: {name}"
+msgstr "Snapshot saved: {name}"
+
+msgid "Snapshot — rescan to act on files"
+msgstr "Snapshot — rescan to act on files"
+
+msgid "Snapshot: {name}"
+msgstr "Snapshot: {name}"
+
+msgid "Snapshots (*.dafsnap)"
+msgstr "Snapshots (*.dafsnap)"
+
+msgid "{label}: {value}"
+msgstr "{label}: {value}"

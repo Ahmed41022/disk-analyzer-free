@@ -1226,3 +1226,48 @@ msgstr "{label}: {note}"
 #, python-brace-format
 msgid "{lower} to {upper}"
 msgstr "{lower} bis {upper}"
+
+msgid "Could not list snapshots: {error}"
+msgstr "Momentaufnahmen konnten nicht aufgelistet werden: {error}"
+
+msgid "Could not open snapshot: {error}"
+msgstr "Momentaufnahme konnte nicht geöffnet werden: {error}"
+
+msgid "Could not save snapshot: {error}"
+msgstr "Momentaufnahme konnte nicht gespeichert werden: {error}"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Host"
+msgstr "Rechner"
+
+msgid "Nodes"
+msgstr "Knoten"
+
+msgid "Open snapshot…"
+msgstr "Momentaufnahme öffnen…"
+
+msgid "Root"
+msgstr "Scanpfad"
+
+msgid "Save snapshot…"
+msgstr "Momentaufnahme speichern…"
+
+msgid "Scan date (UTC)"
+msgstr "Scandatum (UTC)"
+
+msgid "Snapshot saved: {name}"
+msgstr "Momentaufnahme gespeichert: {name}"
+
+msgid "Snapshot — rescan to act on files"
+msgstr "Momentaufnahme — für Dateiaktionen erneut scannen"
+
+msgid "Snapshot: {name}"
+msgstr "Momentaufnahme: {name}"
+
+msgid "Snapshots (*.dafsnap)"
+msgstr "Momentaufnahmen (*.dafsnap)"
+
+msgid "{label}: {value}"
+msgstr "{label}: {value}"

@@ -1225,3 +1225,48 @@ msgstr "{label}: {note}"
 #, python-brace-format
 msgid "{lower} to {upper}"
 msgstr "من {lower} إلى {upper}"
+
+msgid "Could not list snapshots: {error}"
+msgstr "تعذّر عرض قائمة اللقطات: {error}"
+
+msgid "Could not open snapshot: {error}"
+msgstr "تعذّر فتح اللقطة: {error}"
+
+msgid "Could not save snapshot: {error}"
+msgstr "تعذّر حفظ اللقطة: {error}"
+
+msgid "Delete"
+msgstr "حذف"
+
+msgid "Host"
+msgstr "المضيف"
+
+msgid "Nodes"
+msgstr "العُقد"
+
+msgid "Open snapshot…"
+msgstr "فتح لقطة…"
+
+msgid "Root"
+msgstr "المسار الجذري"
+
+msgid "Save snapshot…"
+msgstr "حفظ لقطة…"
+
+msgid "Scan date (UTC)"
+msgstr "تاريخ الفحص (UTC)"
+
+msgid "Snapshot saved: {name}"
+msgstr "تم حفظ اللقطة: {name}"
+
+msgid "Snapshot — rescan to act on files"
+msgstr "لقطة — أعد الفحص لتنفيذ إجراءات على الملفات"
+
+msgid "Snapshot: {name}"
+msgstr "اللقطة: {name}"
+
+msgid "Snapshots (*.dafsnap)"
+msgstr "اللقطات (*.dafsnap)"
+
+msgid "{label}: {value}"
+msgstr "{label}: {value}"

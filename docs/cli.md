@@ -64,6 +64,26 @@ the scanned tree and excludes the synthetic root.
 See the [JSON and NDJSON format](reference/json-export.md) and
 [CSV format](reference/csv-export.md) for the machine-readable fields.
 
+## Snapshots
+
+```console
+dafree snapshot save source assets -o scan.dafsnap
+dafree scan source --depth 0 --save source.dafsnap
+dafree --format table snapshot info scan.dafsnap
+```
+
+`snapshot save` scans the selected paths and writes a new file. `scan --save`
+writes the complete scan tree in addition to the normal stdout report. Display
+depth and file-row options affect the report only. Existing destination files
+are preserved. An interrupted scan produces no saved snapshot.
+
+`snapshot info` reads the saved tree without rescanning its roots. It reports
+the recorded scan completion date in UTC, host, roots, node count including the
+synthetic root, logical and allocated bytes, and file and folder counts. JSON
+and NDJSON produce one object. CSV records the roots as a JSON array in one
+field. The table applies the selected units to byte totals. See the
+[snapshot format reference](reference/snapshot-format.md) for file details.
+
 ## Analysis
 
 ```console

@@ -1698,7 +1698,7 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
   - **Depends on:** T1.3
   - **Acceptance:** doctest `roundtrip_identical` (random trees, 200 seeds), `truncated_is_corrupt`, `bad_crc_is_corrupt`, `wrong_magic`, `future_major_version`; benchmark `BM_SaveLoad1M` (≤ 1.5 s each, file ≤ 25 MB); fuzz target `fuzz_snapshot_reader`.
 
-- [ ] **T7.2 — Snapshot CLI and GUI**
+- [x] **T7.2 — Snapshot CLI and GUI**
   - **Files:** C `src/dafree/cli/commands/snapshot.py`, M `commands/scan.py` (`--save`), M `main_window.py` (Save/Open actions), M `widgets/volume_list.py` (snapshots section).
   - **Behavior:** opening a snapshot creates a read-only scan tab (disk actions disabled with tooltip "Snapshot — rescan to act on files"). `snapshot info` prints date, host, roots, node count, totals.
   - **Depends on:** T7.1, T4.6
