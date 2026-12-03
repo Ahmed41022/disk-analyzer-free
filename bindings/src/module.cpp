@@ -44,4 +44,5 @@ NB_MODULE(_core, module) {
     dafree::bindings::bind_io(module);
     dafree::bindings::bind_analysis(module);
     dafree::bindings::bind_treemap(module);
+    dafree::bindings::bind_dupes(module);
 }

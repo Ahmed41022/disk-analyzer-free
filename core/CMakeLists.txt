@@ -18,12 +18,14 @@ target_sources(dafree_core PRIVATE src/analysis/top.cpp src/analysis/ext_stats.c
                                    src/analysis/ext_categories.cpp src/analysis/age.cpp
                                    src/analysis/chart.cpp src/analysis/find.cpp
                                    src/analysis/empty.cpp)
+target_sources(dafree_core PRIVATE src/analysis/dupes/pipeline.cpp src/analysis/dupes/hashers.cpp
+                                   src/analysis/dupes/sha256.cpp src/analysis/dupes/reader.cpp)
 target_include_directories(dafree_core PUBLIC include)
 target_compile_features(dafree_core PUBLIC cxx_std_20)
 find_package(Threads REQUIRED)
 target_link_libraries(dafree_core PUBLIC Threads::Threads)
 target_link_libraries(dafree_core PRIVATE tsl::robin_map)
-target_link_libraries(dafree_core PRIVATE pcre2-8-static libzstd_static)
+target_link_libraries(dafree_core PRIVATE pcre2-8-static libzstd_static BLAKE3::blake3 xxHash::xxhash)
 set_target_properties(dafree_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_definitions(dafree_core PUBLIC DAFREE_VERSION="${DAFREE_VERSION}")
 dafree_enable_warnings(dafree_core)
@@ -35,6 +37,7 @@ endif()
 
 if(UNIX)
   target_sources(dafree_core PRIVATE src/platform/posix/read_dir.cpp
+                                    src/platform/posix/content_reader.cpp
                                     src/platform/posix/stat.cpp
                                     src/platform/posix/owner.cpp
                                     src/platform/posix/elevation.cpp
@@ -50,6 +53,7 @@ endif()
 
 if(WIN32)
   target_sources(dafree_core PRIVATE src/platform/windows/read_dir_win.cpp
+                                    src/platform/windows/content_reader_win.cpp
                                     src/platform/windows/fileid.cpp
                                     src/platform/windows/peak_rss.cpp
                                     src/platform/windows/volume_win.cpp
@@ -76,11 +80,11 @@ if(DAFREE_BUILD_TESTS)
                                      tests/test_json.cpp
                                      tests/test_csv.cpp
                                      tests/test_snapshot.cpp
-                                     tests/test_empty.cpp
+                                     tests/test_empty.cpp tests/test_dupes.cpp
                                      tests/test_view.cpp
                                      tests/test_treemap.cpp
                                      tests/test_backends.cpp tests/test_exclude.cpp tests/test_engine.cpp)
-  target_link_libraries(dafree_core_tests PRIVATE doctest::doctest_with_main dafree_core)
+  target_link_libraries(dafree_core_tests PRIVATE doctest::doctest_with_main dafree_core BLAKE3::blake3 xxHash::xxhash)
   if(MINGW)
     # Allocation replacements must also cover allocations made inside the C++ runtime.
     target_link_options(dafree_core_tests PRIVATE -static -static-libgcc -static-libstdc++)

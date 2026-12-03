@@ -10,6 +10,18 @@ Choice: Use a shared job concurrency group for the macOS C++, Python, coverage, 
 
 Reasoning: Failed jobs on December 1 and 2 ended without an assigned runner or any executed steps. Sending one request at a time reduces the repository's simultaneous demand on the hosted runner pool. During shortages macOS jobs may take longer to finish. Linux and Windows continue in parallel.
 
+## D-0098 — 2026-12-03 — Acquire duplicate-search identities without changing scan storage
+
+Question: How should duplicate analysis establish file identity, bound content reads, and make its digest choices reproducible?
+
+Choice: Acquire device and file IDs from read-only metadata because scan nodes store neither. Compare available scan size and modification time ahead of hashing, then validate native identity and higher-precision time on each open file. Skip flagged aliases, excluded entries, and cloud placeholders. The host reader does not follow the final path component. Require an explicit native reader for snapshots, foreign name encodings and remote scans. Resolve owner filters lazily through the live scan backend after other candidate restrictions. Hidden directories are pruned unless included, same-volume searches group by device, and known rotational scans hash files in device and file-index order using one worker. Other scans use up to eight workers by default. A zero partial budget selects full hashes of shared-size candidates.
+
+Use the existing SHA256-pinned BLAKE3 1.8.2 (Apache-2.0 choice of the upstream dual license) and xxHash 0.8.3 (BSD-2-Clause) targets as static dependencies. The wheel includes their licenses. Adapt Brad Conte's [public-domain SHA-256](https://github.com/B-Con/crypto-algorithms/tree/cfbde48414baacf51fc7c74f275190881f037d32) to fixed-width streaming C++. Check NIST CAVP short and long messages, BLAKE3 reference outputs, and xxHash's canonical format. Represent XXH3-128 in the leading 16 canonical bytes of a 32-byte digest.
+
+Reasoning: Separate metadata and content checks let the existing compact tree and snapshot wire format remain stable. Size and partial hashing reduce disk reads, short-file digests can be reused, and byte comparison separates collisions. Full content reads are bounded to 1 MiB per buffer. Reports carry points-in-time evidence for verified candidates; later file actions still require their own protected plans.
+
+Delivery: Keep T6.4 in one commit under the product owner's one-commit-per-task rule. The native pipeline, operating-system adapters, bindings and acceptance tests need to work together to deliver this task. T6.5 remains a separate task.
+
 ## D-0097 — 2026-12-03 — Pair native PR benchmark measurements
 
 Question: How can the PR gate reduce timing drift when unchanged view benchmarks exceed the relative limit?

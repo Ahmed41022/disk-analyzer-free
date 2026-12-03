@@ -6,6 +6,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Changed
 
+- Added the native duplicate finder API with staged content hashing, hard-link groups, cancellation, and optional byte verification.
+
 - Added `snapshot save`, `snapshot info`, `scan --save`, and read-only desktop snapshot tabs.
 
 - Added Empty reports for verified empty folders and zero-byte files in the desktop app and CLI.

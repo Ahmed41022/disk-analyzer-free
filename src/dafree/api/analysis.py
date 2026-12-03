@@ -1,13 +1,14 @@
 """Native accounting reports over a completed scan tree."""
 
+import os
 from collections.abc import Sequence
 from dataclasses import dataclass
-from enum import Enum, IntEnum
+from enum import Enum, IntEnum, StrEnum
 from time import time
 
 from dafree import _core
 from dafree.api.tree import Tree
-from dafree.api.types import ExtCategory, TimeField
+from dafree.api.types import ExtCategory, IssueKind, TimeField, _absolute
 from dafree.api.view import FilterSpec, SortKey, _native_filter
 from dafree.i18n import N_, _
 
@@ -289,3 +290,131 @@ def age_histogram(
     labels = [item.label for item in selected]
     labels.append(_("Unknown"))
     return [AgeStat(row.bucket, labels[row.bucket], row.files, row.size, row.alloc) for row in rows]
+
+
+class HashAlgo(StrEnum):
+    """Choose a full and partial file digest algorithm."""
+
+    BLAKE3 = "blake3"
+    XXH3_128 = "xxh3"
+    SHA256 = "sha256"
+
+
+class DupStage(StrEnum):
+    """Current phase of a native content search."""
+
+    COLLECT = "collect"
+    SAMPLE = "sample"
+    HASH = "hash"
+    VERIFY = "verify"
+    DONE = "done"
+
+
+@dataclass(frozen=True)
+class DupOptions:
+    """Select files, hash settings, and optional byte-for-byte verification."""
+
+    min_size: int = 1 << 20
+    max_size: int | None = None
+    algo: HashAlgo = HashAlgo.BLAKE3
+    partial_bytes: int = 16 * 1024
+    include_hidden: bool = False
+    same_volume_only: bool = False
+    verify_bytes: bool = False
+    io_threads: int = 0
+    filter: FilterSpec | None = None
+
+
+@dataclass(frozen=True)
+class DupProgress:
+    """Progress for the current phase and cumulative file and byte counts."""
+
+    stage: DupStage
+    processed: int
+    total: int
+    files_hashed: int
+    bytes_read: int
+
+
+@dataclass(frozen=True)
+class DupGroup:
+    """A group of distinct files with matching content digests."""
+
+    size: int
+    hash: bytes
+    files: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class DupReport:
+    """Content groups, hard-link aliases, and the work needed to find them."""
+
+    groups: tuple[DupGroup, ...]
+    hardlink_groups: tuple[tuple[int, ...], ...]
+    wasted_bytes: int
+    files_hashed: int
+    bytes_read: int
+    skipped: tuple[tuple[int, IssueKind], ...]
+    cancelled: bool
+
+
+class DupJob:
+    """Control a duplicate search running in native workers."""
+
+    def __init__(self, native: _core.DupJob) -> None:
+        self._native = native
+
+    def progress(self) -> DupProgress:
+        """Return a non-blocking progress snapshot."""
+        value = self._native.progress()
+        return DupProgress(
+            DupStage(value.stage.name.lower()),
+            value.processed,
+            value.total,
+            value.files_hashed,
+            value.bytes_read,
+        )
+
+    def wait(self, timeout_ms: int) -> bool:
+        """Wait up to the timeout and report whether the search is finished."""
+        return self._native.wait(timeout_ms)
+
+    def take_result(self) -> DupReport:
+        """Wait for and consume the final report once."""
+        value = self._native.take_result()
+        return DupReport(
+            tuple(DupGroup(group.size, group.hash, tuple(group.files)) for group in value.groups),
+            tuple(tuple(group) for group in value.hardlink_groups),
+            value.wasted_bytes,
+            value.files_hashed,
+            value.bytes_read,
+            tuple((node, IssueKind(kind.value)) for node, kind in value.skipped),
+            value.cancelled,
+        )
+
+    def cancel(self) -> None:
+        """Signal cancellation without waiting for workers."""
+        self._native.cancel()
+
+
+_DUP_OPTIONS = DupOptions()
+
+
+def start_find_duplicates(tree: Tree, scope: int = 0, options: DupOptions = _DUP_OPTIONS) -> DupJob:
+    """Search scanned paths for identical files using read-only native I/O."""
+    native = _core.DupOptions()
+    native.min_size = options.min_size
+    native.max_size = options.max_size
+    native.algo = _core.HashAlgo[options.algo.name]
+    native.partial_bytes = options.partial_bytes
+    native.include_hidden = options.include_hidden
+    native.same_volume_only = options.same_volume_only
+    native.verify_bytes = options.verify_bytes
+    native.io_threads = options.io_threads
+    native.filter = _native_filter(options.filter) if options.filter is not None else None
+    return DupJob(_core.start_find_duplicates(tree._native, tree._id(scope), native))
+
+
+def hash_file(path: str | os.PathLike[str], algo: HashAlgo = HashAlgo.BLAKE3) -> bytes:
+    """Hash a regular file and fail if its metadata changes during reading."""
+    return _core.hash_file(_absolute(path), _core.HashAlgo[algo.name])

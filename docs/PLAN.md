@@ -1677,7 +1677,7 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
   - **Depends on:** T1.4
   - **Acceptance:** doctest `topmost_only`, `all_levels`, `partial_dir_not_empty`, `ds_store_only_is_empty`, `zero_byte_files_listed`; GUI `test_empty_tab_lists_dirs`.
 
-- [ ] **T6.4 — Duplicate finder core (C++)**
+- [x] **T6.4 — Duplicate finder core (C++)**
   - **Files:** C `core/include/dafree/dupes.hpp`, `core/src/analysis/dupes/{pipeline.cpp,hashers.cpp,sha256.cpp,reader.cpp}`, `core/tests/test_dupes.cpp`, M `bindings/src/dupes_bind.cpp`.
   - **Interface:** §2.12 plus `class DupJob { public: DupProgress progress() const; bool wait(std::chrono::milliseconds); DupReport take_result(); void cancel(); };` `DupJob start_find_duplicates(std::shared_ptr<const Tree>, NodeId scope, DupOptions, std::shared_ptr<ContentReader> reader);` `ContentReader` interface with `LocalReader` and test `MemReader`. `std::array<std::uint8_t,32> hash_file(std::string_view path, HashAlgo)` exported for move verification.
   - **Behavior:** §2.12 pipeline; SHA-256 implementation verified against NIST CAVP short/long message vectors; BLAKE3 against official test vectors.
