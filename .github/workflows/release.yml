@@ -40,6 +40,9 @@ jobs:
       matrix:
         os: [ubuntu-22.04, windows-2025, macos-26]
     runs-on: ${{ matrix.os }}
+    concurrency:
+      group: ${{ matrix.os == 'macos-26' && 'macos-arm64-validation' || format('frozen-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
+      queue: max
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

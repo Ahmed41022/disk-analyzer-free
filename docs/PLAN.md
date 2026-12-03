@@ -1114,6 +1114,7 @@ Conventions for every task:
 - **Interface** refers to §2 where the signature is already given; only new signatures are spelled out.
 - **Acceptance** items are automated checks; a task is done only when they pass locally _and_ in CI. Named tests are the exact test names to create (C++ doctest `TEST_CASE("name")`, Python `def test_name`).
 - "3 OSes" = `ubuntu-24.04`, `windows-2025`, `macos-26` ARM64 runners for CI (D-0069).
+- Hosted macOS ARM64 jobs in CI and release bundle verification use one shared provisioning queue. All checks remain required (D-0099).
 - Python tests run against the _installed_ package (`pip install .[dev,gui]`), never against an in-tree build.
 
 ### M0 — Skeleton and CI
@@ -2390,24 +2391,36 @@ jobs:
         run: |
           python -m venv "$RUNNER_TEMP/head" && "$RUNNER_TEMP/head/bin/pip" install .
           cmake --preset bench && cmake --build --preset bench
-          ./build/bench/core/bench/dafree_bench --benchmark_format=json --benchmark_out="$RUNNER_TEMP/head.json" --benchmark_repetitions=5
       - name: Build base
         run: |
           git worktree add "$RUNNER_TEMP/base-src" "origin/${{ github.base_ref }}"
           cd "$RUNNER_TEMP/base-src"
           python -m venv "$RUNNER_TEMP/base" && "$RUNNER_TEMP/base/bin/pip" install .
-          if cmake --preset bench && cmake --build --preset bench; then
-            ./build/bench/core/bench/dafree_bench --benchmark_format=json --benchmark_out="$RUNNER_TEMP/base.json" --benchmark_repetitions=5
-          else
-            echo '{"benchmarks": []}' > "$RUNNER_TEMP/base.json"
-          fi
+          cmake --preset bench && cmake --build --preset bench
+      - name: Measure both native revisions in alternating rounds
+        run: |
+          mkdir "$RUNNER_TEMP/base-gbench" "$RUNNER_TEMP/head-gbench"
+          for round in {1..5}; do
+            order=(base head)
+            if (( round % 2 == 0 )); then order=(head base); fi
+            for revision in "${order[@]}"; do
+              source_dir="$GITHUB_WORKSPACE"
+              if [ "$revision" = base ]; then source_dir="$RUNNER_TEMP/base-src"; fi
+              (
+                cd "$source_dir"
+                ./build/bench/core/bench/dafree_bench --benchmark_repetitions=1 \
+                  --benchmark_out="$RUNNER_TEMP/$revision-gbench/$round.json" \
+                  --benchmark_out_format=json
+              )
+            done
+          done
       - name: Compare
         run: |
           python tools/gen_fixtures.py --preset ci_500k --out "$RUNNER_TEMP/fx"
           python tools/bench_compare.py \
             --base "$RUNNER_TEMP/base/bin/dafree" --head "$RUNNER_TEMP/head/bin/dafree" \
             --fixture "$RUNNER_TEMP/fx" --runs 5 --threshold-pct 15 --rss-threshold-pct 10 \
-            --gbench-base "$RUNNER_TEMP/base.json" --gbench-head "$RUNNER_TEMP/head.json" \
+            --gbench-base "$RUNNER_TEMP/base-gbench" --gbench-head "$RUNNER_TEMP/head-gbench" \
             --summary "$GITHUB_STEP_SUMMARY"
 
   pr-title:

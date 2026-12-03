@@ -70,6 +70,7 @@ jobs:
           python tools/gen_unicode_fold.py
           git diff --exit-code -- core/src/model/unicode_fold_table.hpp
 
+  # CI and frozen verification share one macOS provisioning slot.
   cpp:
     name: C++ build and unit tests (${{ matrix.os }})
     needs: lint
@@ -78,6 +79,9 @@ jobs:
       matrix:
         os: [ubuntu-24.04, windows-2025, macos-26]
     runs-on: ${{ matrix.os }}
+    concurrency:
+      group: ${{ matrix.os == 'macos-26' && 'macos-arm64-validation' || format('cpp-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
+      queue: max
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -146,6 +150,9 @@ jobs:
           - { os: windows-2025, python: "3.14" }
           - { os: macos-26, python: "3.14" }
     runs-on: ${{ matrix.os }}
+    concurrency:
+      group: ${{ matrix.os == 'macos-26' && 'macos-arm64-validation' || format('python-{0}-{1}-{2}-{3}', github.run_id, github.run_attempt, matrix.os, matrix.python) }}
+      queue: max
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -239,6 +246,9 @@ jobs:
       matrix:
         os: [ubuntu-24.04, windows-2025, macos-26]
     runs-on: ${{ matrix.os }}
+    concurrency:
+      group: ${{ matrix.os == 'macos-26' && 'macos-arm64-validation' || format('coverage-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
+      queue: max
     env:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
     steps:
@@ -381,6 +391,9 @@ jobs:
       matrix:
         os: [ubuntu-24.04, windows-2025, macos-26]
     runs-on: ${{ matrix.os }}
+    concurrency:
+      group: ${{ matrix.os == 'macos-26' && 'macos-arm64-validation' || format('wheels-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
+      queue: max
     steps:
       - uses: actions/checkout@v7
       - uses: ilammy/msvc-dev-cmd@v1
@@ -511,7 +524,7 @@ jobs:
           python-version: "3.14"
       - name: Install build tools
         run: python -m pip install cmake ninja Babel
-      - name: Build and measure both revisions
+      - name: Build both revisions
         run: |
           git worktree add --detach "$RUNNER_TEMP/base-src" "$BASE_SHA"
           for revision in base head; do
@@ -522,14 +535,29 @@ jobs:
               export FETCHCONTENT_BASE_DIR="$RUNNER_TEMP/deps-$revision-native"
               cmake --preset bench -DDAFREE_BUILD_TESTS=OFF
               cmake --build build/bench --target dafree_bench
-              ./build/bench/core/bench/dafree_bench --benchmark_repetitions=5 \
-                --benchmark_out="$RUNNER_TEMP/$revision.json" --benchmark_out_format=json
               if [ -f src/dafree/cli/commands/scan.py ]; then
                 python -m venv "$RUNNER_TEMP/$revision"
                 FETCHCONTENT_BASE_DIR="$RUNNER_TEMP/deps-$revision-python" \
                   "$RUNNER_TEMP/$revision/bin/pip" install .
               fi
             )
+          done
+      - name: Measure both native revisions in alternating rounds
+        run: |
+          mkdir "$RUNNER_TEMP/base-gbench" "$RUNNER_TEMP/head-gbench"
+          for round in {1..5}; do
+            order=(base head)
+            if (( round % 2 == 0 )); then order=(head base); fi
+            for revision in "${order[@]}"; do
+              source_dir="$GITHUB_WORKSPACE"
+              if [ "$revision" = base ]; then source_dir="$RUNNER_TEMP/base-src"; fi
+              (
+                cd "$source_dir"
+                ./build/bench/core/bench/dafree_bench --benchmark_repetitions=1 \
+                  --benchmark_out="$RUNNER_TEMP/$revision-gbench/$round.json" \
+                  --benchmark_out_format=json
+              )
+            done
           done
       - name: Compare benchmarks on the same runner
         run: |
@@ -542,7 +570,7 @@ jobs:
           status=0
           python tools/bench_compare.py "${baseline[@]}" --head "$RUNNER_TEMP/head/bin/dafree" \
             --fixture "$RUNNER_TEMP/fx" --runs 5 --threshold-pct 15 --rss-threshold-pct 10 \
-            --gbench-base "$RUNNER_TEMP/base.json" --gbench-head "$RUNNER_TEMP/head.json" \
+            --gbench-base "$RUNNER_TEMP/base-gbench" --gbench-head "$RUNNER_TEMP/head-gbench" \
             --summary "$summary" || status=$?
           if [ -f "$summary" ]; then cat "$summary" >> "$GITHUB_STEP_SUMMARY"; fi
           exit "$status"
@@ -551,8 +579,8 @@ jobs:
         with:
           name: scanner-benchmarks
           path: |
-            ${{ runner.temp }}/base.json
-            ${{ runner.temp }}/head.json
+            ${{ runner.temp }}/base-gbench/*.json
+            ${{ runner.temp }}/head-gbench/*.json
             ${{ runner.temp }}/bench-summary.md
           retention-days: 14
 
