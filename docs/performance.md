@@ -185,6 +185,12 @@ samples, and falls back to supplied median aggregates. A slowdown strictly above
 the threshold or a missing head benchmark exits 1. Invalid input exits 2. Existing
 summaries and linked output paths are refused. The summary is a Markdown table.
 
+For the PR gate, CI builds both revisions before measuring. It collects one
+Google Benchmark JSON report per revision in each of five paired rounds and
+alternates which revision runs first. Pass the resulting directories using
+the same `--gbench-base` and `--gbench-head` options. Each benchmark must have
+a timing in every round. CI retains the raw reports alongside the comparison.
+
 To also compare the CLI, supply `--base BIN --head BIN --fixture DIR`.
 The comparator warms up both executables, alternates runs on the same fixture,
 and uses the median of five measurements by default. The wall-time threshold

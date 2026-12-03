@@ -55,6 +55,10 @@ repository as above.
 
 ## CI gates after M4-core
 
+CI and release bundle verification share one queue for hosted macOS ARM64 jobs.
+This limits concurrent provisioning requests during runner shortages. Each macOS
+check still runs on `macos-26`. Linux and Windows jobs run independently.
+
 M4-core is complete. Every configured CI event now runs all existing gates:
 lint/types/stubs, full native and Python correctness suites on all three OSes,
 coverage, sanitizers, wide fixtures, installed abi3 wheels, and release performance.

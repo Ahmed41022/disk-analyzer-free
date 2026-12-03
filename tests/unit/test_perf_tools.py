@@ -138,6 +138,46 @@ def test_bench_compare_missing_head_fails(tmp_path: Path) -> None:
     assert "missing" in summary.read_text(encoding="utf-8")
 
 
+@pytest.mark.parametrize("head_time,expected", [(REGRESSION, 1), (ALLOWED_CHANGE, 0)])
+def test_bench_compare_round_reports(tmp_path: Path, head_time: int, expected: int) -> None:
+    """Five separate native runs enforce the same median slowdown limit."""
+    base, head = (tmp_path / name for name in ("base", "head"))
+    base.mkdir()
+    head.mkdir()
+    for index, value in enumerate((100, 100, 100, 100, 1000)):
+        _benchmark(base / f"{index}.json", [value])
+        _benchmark(head / f"{index}.json", [head_time * 1000], unit="us")
+    summary = tmp_path / "summary.md"
+    result = _run(
+        "bench_compare.py",
+        "--gbench-base",
+        str(base),
+        "--gbench-head",
+        str(head),
+        "--summary",
+        str(summary),
+    )
+    assert result.returncode == expected, result.stderr
+    assert "100.000000" in summary.read_text(encoding="utf-8")
+
+
+def test_benchmark_rounds_reject_missing_report(tmp_path: Path) -> None:
+    """A partial benchmark collection cannot satisfy the timing gate."""
+    for index in range(4):
+        _benchmark(tmp_path / f"{index}.json", [100])
+    with pytest.raises(ValueError, match="expected 5 benchmark round reports, found 4"):
+        bench_compare.benchmark_medians(tmp_path)
+
+
+def test_benchmark_rounds_reject_missing_case(tmp_path: Path) -> None:
+    """Each benchmark case needs a timing in every round."""
+    for index in range(4):
+        _benchmark(tmp_path / f"{index}.json", [100])
+    _benchmark(tmp_path / "4.json", [100], name="different")
+    with pytest.raises(ValueError, match="missing timing rounds for different, scan"):
+        bench_compare.benchmark_medians(tmp_path)
+
+
 def test_bench_compare_aggregate_median_and_output_safety(tmp_path: Path) -> None:
     """Aggregate-only reports work, while existing summaries remain untouched."""
     source = tmp_path / "bench.json"
