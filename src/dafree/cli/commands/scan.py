@@ -151,6 +151,17 @@ def _slow_backend(targets: tuple[Path, ...]) -> api.Backend:
     )
 
 
+def run_scan(
+    ctx: click.Context, request: api.ScanRequest, *, backend: api.Backend | None = None
+) -> api.ScanResult:
+    """Run a CLI scan with the shared progress and interrupt handling."""
+    state: CliState = ctx.obj
+    show_progress = state.progress == "always" or (
+        state.progress == "auto" and state.verbosity >= 0 and sys.stderr.isatty()
+    )
+    return _wait(ctx, api.start_scan(request, backend=backend), show_progress)
+
+
 @click.command("scan")
 @click.argument("paths", nargs=-1, required=True, type=click.Path(path_type=Path))
 @click.option("--depth", type=click.IntRange(0, 65535), default=1, show_default=True)
@@ -178,6 +189,7 @@ def _slow_backend(targets: tuple[Path, ...]) -> api.Backend:
     "--owner", type=click.Choice(["off", "lazy", "eager"]), default="lazy", show_default=True
 )
 @click.option("--include-ads", is_flag=True)
+@click.option("--save", type=click.Path(dir_okay=False, path_type=Path), metavar="SNAPSHOT")
 @click.option("--stats-json", type=click.Path(dir_okay=False, path_type=Path), metavar="FILE")
 @click.option("--strict", is_flag=True)
 @click.option("--test-slow-backend", is_flag=True, hidden=True)
@@ -200,6 +212,7 @@ def scan_command(  # noqa: PLR0913 -- Click supplies independent scan options.
     hardlinks: str,
     owner: str,
     include_ads: bool,
+    save: Path | None,
     stats_json: Path | None,
     strict: bool,
     test_slow_backend: bool,
@@ -218,14 +231,12 @@ def scan_command(  # noqa: PLR0913 -- Click supplies independent scan options.
         include_ads=include_ads,
     )
     backend = _slow_backend(paths) if test_slow_backend else None
-    stderr = sys.stderr
-    show_progress = state.progress == "always" or (
-        state.progress == "auto" and state.verbosity >= 0 and stderr.isatty()
-    )
     started = perf_counter_ns()
-    result = _wait(ctx, api.start_scan(request, backend=backend), show_progress)
+    result = run_scan(ctx, request, backend=backend)
     tree = result.tree
     try:
+        if save is not None and not result.summary.cancelled:
+            api.save_snapshot(tree, save, overwrite=False)
         if state.format == "table":
             _table(_rows(tree, depth, sort, asc, files), tree, state)
         else:

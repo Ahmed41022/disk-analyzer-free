@@ -198,11 +198,11 @@ def test_main_window_shortcuts_respect_focus_and_deferred_features(qtbot: QtBot)
         "delete_permanently",
         "copy_path",
         "save_snapshot",
-        "open_snapshot",
         "export",
         "refresh_selection",
     ):
         assert not window.shortcuts.actions[key].isEnabled()
+    assert window.shortcuts.actions["open_snapshot"].isEnabled()
     calls = []
     window.cancel.triggered.connect(lambda: calls.append("cancel"))
     window.cancel.setEnabled(True)

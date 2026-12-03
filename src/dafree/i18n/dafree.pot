@@ -245,6 +245,14 @@ msgid ""
 "are preserved."
 msgstr ""
 
+#, python-brace-format
+msgid "Could not list snapshots: {error}"
+msgstr ""
+
+#, python-brace-format
+msgid "Could not open snapshot: {error}"
+msgstr ""
+
 msgid "Could not open the log folder."
 msgstr ""
 
@@ -288,6 +296,10 @@ msgid "Could not save settings: {error}"
 msgstr ""
 
 #, python-brace-format
+msgid "Could not save snapshot: {error}"
+msgstr ""
+
+#, python-brace-format
 msgid "Could not search: {error}"
 msgstr ""
 
@@ -315,6 +327,9 @@ msgid "Current language: {locale}"
 msgstr ""
 
 msgid "Dark"
+msgstr ""
+
+msgid "Delete"
 msgstr ""
 
 msgid "Delete permanently"
@@ -533,6 +548,9 @@ msgstr ""
 msgid "Hidden"
 msgstr ""
 
+msgid "Host"
+msgstr ""
+
 msgid "I/O error"
 msgstr ""
 
@@ -677,6 +695,9 @@ msgstr ""
 msgid "No volumes available"
 msgstr ""
 
+msgid "Nodes"
+msgstr ""
+
 msgid "Not found"
 msgstr ""
 
@@ -687,6 +708,9 @@ msgid "Open log folder"
 msgstr ""
 
 msgid "Open snapshot"
+msgstr ""
+
+msgid "Open snapshot…"
 msgstr ""
 
 msgid "Orphaned entry"
@@ -821,6 +845,9 @@ msgstr ""
 msgid "Resume"
 msgstr ""
 
+msgid "Root"
+msgstr ""
+
 msgid "Row density"
 msgstr ""
 
@@ -836,6 +863,9 @@ msgstr ""
 msgid "Save snapshot"
 msgstr ""
 
+msgid "Save snapshot…"
+msgstr ""
+
 msgid "Scan"
 msgstr ""
 
@@ -846,6 +876,9 @@ msgid "Scan complete."
 msgstr ""
 
 msgid "Scan controls"
+msgstr ""
+
+msgid "Scan date (UTC)"
 msgstr ""
 
 msgid "Scan error"
@@ -941,7 +974,21 @@ msgstr ""
 msgid "Size is outside the supported range."
 msgstr ""
 
+#, python-brace-format
+msgid "Snapshot saved: {name}"
+msgstr ""
+
+msgid "Snapshot — rescan to act on files"
+msgstr ""
+
+#, python-brace-format
+msgid "Snapshot: {name}"
+msgstr ""
+
 msgid "Snapshots"
+msgstr ""
+
+msgid "Snapshots (*.dafsnap)"
 msgstr ""
 
 msgid "Sparse"
@@ -1166,6 +1213,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "{label}: {note}"
+msgstr ""
+
+#, python-brace-format
+msgid "{label}: {value}"
 msgstr ""
 
 #, python-brace-format

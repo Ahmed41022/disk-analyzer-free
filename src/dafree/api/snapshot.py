@@ -23,9 +23,9 @@ class SnapshotHeader:
     meta: ScanMeta
 
 
-def save_snapshot(tree: Tree, path: str | os.PathLike[str]) -> None:
-    """Atomically write a coherent snapshot to the requested path."""
-    _core.save_snapshot(tree._native, _absolute(path))
+def save_snapshot(tree: Tree, path: str | os.PathLike[str], *, overwrite: bool = True) -> None:
+    """Atomically publish a coherent snapshot with the requested overwrite policy."""
+    _core.save_snapshot(tree._native, _absolute(path), overwrite=overwrite)
 
 
 def load_snapshot(path: str | os.PathLike[str]) -> Tree:

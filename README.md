@@ -92,6 +92,10 @@ Use `dafree top .`, `dafree types .`, and `dafree age .` to review large
 items, extension totals, and file age. See the [CLI reference](docs/cli.md#analysis)
 for filtering and output options.
 
+Save a scan for later with `dafree snapshot save . -o scan.dafsnap`. Use
+`dafree snapshot info scan.dafsnap` to inspect it, or open it in the desktop app
+under **File → Open snapshot**. Snapshot tabs are read-only.
+
 Shared preferences are available now:
 
 ```console

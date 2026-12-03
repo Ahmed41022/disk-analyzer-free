@@ -5,6 +5,7 @@
 import os
 import threading
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from importlib.util import find_spec
 from pathlib import Path
 
@@ -17,7 +18,7 @@ if find_spec("PySide6") is None:
     pytest.skip("PySide6 is not installed", allow_module_level=True)
 
 from PySide6.QtCore import QCoreApplication, QEvent, QLocale, Qt, QTimer
-from PySide6.QtWidgets import QProgressBar
+from PySide6.QtWidgets import QFileDialog, QLabel, QMenu, QProgressBar
 
 from dafree import api
 from dafree.api.testing import MockEntry, MockSpec, TreeBuilder, make_mock_backend
@@ -137,6 +138,112 @@ def test_volume_list_populated(
     with qtbot.waitSignal(window.scanRequested) as requested:
         window.volumes.list.itemActivated.emit(window.volumes.list.item(1))
     assert requested.args == [[volumes[1].mount]]
+
+
+def test_open_snapshot_disables_delete(
+    qtbot: QtBot, make_window: WindowFactory, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Opening a saved scan creates an independent tree with guarded row actions."""
+    live = TreeBuilder.flat(tmp_path / "live", 3)
+    historical = TreeBuilder.flat(tmp_path / "historical", 2)
+    saved = tmp_path / "prior.dafsnap"
+    api.save_snapshot(historical, saved)
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *_args: (str(saved), ""))
+    window = make_window()
+    window._tree_ready(live)
+    window.open_snapshot_action.trigger()
+    qtbot.waitUntil(lambda: window._snapshot_view is not None)
+    page = window._snapshot_view
+    assert page is not None
+    qtbot.waitUntil(lambda: page.table is not None)
+    assert window._latest_tree is live
+    assert window.tabs.tabText(window.tabs.currentIndex()) == "Snapshot: prior.dafsnap"
+    assert page.tree is not None and page.tree.is_snapshot
+    assert page.tree.path(1) == historical.path(1)
+    assert window.snapshot_list.count() == 1
+    explanation = "Snapshot — rescan to act on files"
+    assert explanation in {
+        label.text() for label in window.tabs.currentWidget().findChildren(QLabel)
+    }
+    assert not window.refresh_selection.isEnabled()
+    assert window.refresh_selection.toolTip() == explanation
+    assert not window.save_snapshot_action.isEnabled()
+    qtbot.keyClick(page.table, Qt.Key.Key_Menu)
+    menu = window.findChild(QMenu, "tree.context-menu")
+    assert menu is not None
+    properties, delete = menu.actions()
+    assert properties.isEnabled()
+    assert delete.objectName() == "snapshot.delete"
+    assert not delete.isEnabled()
+    assert delete.toolTip() == explanation
+    menu.close()
+    window.show_tab("tree")
+    assert window.tabs.currentWidget() is window._pages["tree"]
+    assert window._latest_tree is live
+
+
+def test_save_snapshot_publishes_to_managed_list(
+    qtbot: QtBot, make_window: WindowFactory, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    paths = AppPaths(tmp_path / "config", tmp_path, tmp_path / "logs", tmp_path / "saved", False)
+    window = make_window(paths=paths)
+    assert not window.save_snapshot_action.isEnabled()
+    source = tmp_path / "file.txt"
+    source.write_bytes(b"save this scan")
+    window.controller.finished.emit(api.scan(api.ScanRequest([source])))
+    assert window.save_snapshot_action.isEnabled()
+
+    def destination(_window, _title, directory, _file_filter, **_options):
+        assert Path(directory) == paths.snapshots
+        assert paths.snapshots.is_dir()
+        return str(paths.snapshots / "completed"), ""
+
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", destination)
+    window.save_snapshot_action.trigger()
+    qtbot.waitUntil(lambda: window.snapshot_list.count() == 1)
+    item = window.snapshot_list.item(0)
+    assert item.text() == "completed.dafsnap"
+    assert api.load_snapshot(paths.snapshots / item.text()).is_snapshot
+    window.snapshot_list.itemActivated.emit(item)
+    qtbot.waitUntil(lambda: window.tabs.currentWidget().objectName() == "tab.snapshot")
+
+
+def test_cancelled_scan_remains_visible_without_enabling_snapshot_save(
+    make_window: WindowFactory, tmp_path: Path
+) -> None:
+    window = make_window()
+    source = tmp_path / "file.txt"
+    source.write_bytes(b"partial scan result")
+    result = api.scan(api.ScanRequest([source]))
+    partial = replace(result, summary=replace(result.summary, cancelled=True))
+
+    window.controller.finished.emit(partial)
+
+    assert window._latest_tree is partial.tree
+    assert not window.save_snapshot_action.isEnabled()
+
+
+def test_snapshot_list_discovers_files_and_handles_failed_open(
+    qtbot: QtBot, make_window: WindowFactory, tmp_path: Path
+) -> None:
+    paths = AppPaths(tmp_path / "config", tmp_path, tmp_path / "logs", tmp_path / "saved", False)
+    paths.snapshots.mkdir()
+    invalid = paths.snapshots / "invalid.DAFSNAP"
+    invalid.write_bytes(b"unrelated")
+    (paths.snapshots / "folder.dafsnap").mkdir()
+    (paths.snapshots / "notes.txt").write_text("unrelated", encoding="utf-8")
+    window = make_window(paths=paths)
+    live = TreeBuilder.flat(tmp_path / "live", 3)
+    window._tree_ready(live)
+    qtbot.waitUntil(lambda: not window.runner.busy)
+    assert window.snapshot_list.count() == 1
+    item = window.snapshot_list.item(0)
+    assert item.data(Qt.ItemDataRole.UserRole) == invalid
+    window.snapshot_list.itemActivated.emit(item)
+    qtbot.waitUntil(window.open_snapshot_action.isEnabled)
+    assert window._latest_tree is live
+    assert window._snapshot_tab is None
+    assert window.notice_label.text().startswith("Could not open snapshot:")
 
 
 def test_volume_query_does_not_block_or_stack(

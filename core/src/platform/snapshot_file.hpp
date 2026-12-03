@@ -8,6 +8,6 @@
 namespace dafree::platform {
 /// Read a snapshot into bounded storage using the platform's native filename encoding.
 auto read_snapshot_file(std::string_view path, std::size_t max_bytes) -> std::vector<std::byte>;
-/// Exclusively create a temporary sibling, flush it, and atomically replace the selected file.
-void write_snapshot_file(std::string_view path, std::span<const std::byte> bytes);
+/// Flush a temporary sibling and publish it atomically using the selected overwrite policy.
+void write_snapshot_file(std::string_view path, std::span<const std::byte> bytes, bool overwrite);
 } // namespace dafree::platform
