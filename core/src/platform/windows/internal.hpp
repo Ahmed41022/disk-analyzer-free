@@ -23,6 +23,9 @@ class UniqueHandle {
     }
     UniqueHandle(const UniqueHandle &) = delete;
     UniqueHandle &operator=(const UniqueHandle &) = delete;
+    UniqueHandle(UniqueHandle &&other) noexcept
+        : handle_(std::exchange(other.handle_, INVALID_HANDLE_VALUE)) {}
+    UniqueHandle &operator=(UniqueHandle &&) = delete;
     [[nodiscard]] HANDLE get() const noexcept { return handle_; }
 
   private:

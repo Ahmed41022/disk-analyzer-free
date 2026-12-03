@@ -2,6 +2,22 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0099 — 2026-12-03 — Queue hosted macOS validation jobs across workflows
+
+Question: How can CI reduce hosted macOS ARM64 provisioning failures during overlapping branch and main runs?
+
+Choice: Use a shared job concurrency group for the macOS C++, Python, coverage, wheel, and frozen app jobs. Enable GitHub Actions' multi-job queue so pending checks wait for the provisioning slot. Keep `macos-26`, all existing steps and limits, and independent groups for other jobs.
+
+Reasoning: Failed jobs on December 1 and 2 ended without an assigned runner or any executed steps. Sending one request at a time reduces the repository's simultaneous demand on the hosted runner pool. During shortages macOS jobs may take longer to finish. Linux and Windows continue in parallel.
+
+## D-0097 — 2026-12-03 — Pair native PR benchmark measurements
+
+Question: How can the PR gate reduce timing drift when unchanged view benchmarks exceed the relative limit?
+
+Choice: Build both revisions before timing. Run the full native benchmark executable once per revision in each of five paired rounds on the same runner, alternating which revision runs first. Keep the raw report from every round. Require one result per case per round and compare the median of the five timings. Keep the existing interleaved CLI measurements, 15% time limit, 10% relative RSS limit, and 120 MiB absolute RSS ceiling.
+
+Reasoning: Earlier CI measured all baseline samples before compiling and timing the head. Pairing the same workload close together reduces the effect of load drift and build order. Existing single-file benchmark reports still work for manual comparisons.
+
 ## D-0096 — 2026-12-02 — Verify the filesystem used by Windows MFT tests
 
 Question: Where should the MFT capture and integration tests create their fixtures when a runner drive can use ReFS?
@@ -37,6 +53,56 @@ Choice: Include a concrete scope node and its descendants, skip excluded subtree
 Reasoning: Reusing the view evaluator gives both entry points the same comparisons, quoting and owner policy. Keeping exact counts lets the CLI return the correct status even when the limit is zero. Stable ordering and cancellation keep pagination and scope changes predictable.
 
 Verification: All 678 test IDs were retained. Windows passed 669 and Linux passed 666, with the existing platform skips and scroll limits. The saved-snapshot CLI test searches recorded metadata after the fixture's source file is removed. Native suites, lint, formatting, types, generated stubs, localization and strict docs passed.
+
+## D-0092 — 2026-11-29 — Capture action identities during read-only planning
+
+Question: The scan tree does not retain file identities. How should T8.1 build
+safe plans without enlarging every node or resolving path aliases?
+
+Choice: Keep the scan layout and collect the full device and file identity for
+each eligible selection when preparing its plan. Compare the current entry type,
+regular-file size and modification time to the scan. Retain the pinned directory
+anchor's identity and the literal relative path with each planned item. Snapshot
+trees are blocked through the native provenance property introduced in T7.1.
+
+Add narrowly scoped native metadata capture to T8.1 alongside the Python files
+in the plan. POSIX opens ancestors with `openat` and no-follow flags and reads
+metadata relative to those descriptors. Windows opens consecutive components
+relative to directory handles, asks the kernel for the full file ID and canonical
+spelling, and rejects spelling aliases which normalize to a different path. The
+existing scan stat helpers with path-based ancestor resolution are unsuitable for
+this operation. Keep delete and move execution in their designated tasks.
+
+Treat the listed protections component-wise, including folders whose recursive
+selection would enclose a protected path. For macOS apply conservative
+case-insensitive canonical comparison to protect default APFS volumes. Known
+network and removable volumes return `TRASH_UNAVAILABLE` in a trash plan. Some
+removable volumes support trash, but the current metadata cannot prove it.
+Unavailable trash never changes the selected mode.
+
+Keep confirmation tokens in a locked registry. Tokens expire after exactly 600
+seconds on a monotonic clock and must match the original plan object. Empty plans
+cannot be authorized. A move preview requires an existing, safely opened
+destination directory and records its identity. The destination can be outside
+the scan roots, subject to system-path and source-containment rules.
+
+Reasoning: Holding directory references prevents component changes from silently
+redirecting metadata reads through links. The immutable plan binds confirmation
+to the objects inspected during planning. A replacement before planning with
+identical retained scan metadata cannot be detected by the existing scan model.
+Execution must revalidate the captured root and leaf through native no-follow
+operations and use the validated directory context for mutations. Python path
+checks and a standalone metadata read cannot make future path-based mutations
+safe. No new dependencies are required.
+
+Verification: 25 new cases exercise all T8.1 acceptance items, plus selected
+parent protection, no-follow symlink/junction metadata and traversal, scan-time
+size changes, hard links, native IDs, mount flags, and move destination checks.
+The integrated snapshot test saves and loads a real native snapshot and checks
+that neither planner reads its paths. With T7.1 integrated, all 693 collected
+tests ran on both platforms. Windows passed 684 with nine existing skips, and
+Linux passed 681 with 12 existing skips. Both native suites, unchanged scroll
+budgets, stub generation and static checks passed.
 
 ## D-0091 — 2026-11-29 — Define the v1 snapshot wire format
 

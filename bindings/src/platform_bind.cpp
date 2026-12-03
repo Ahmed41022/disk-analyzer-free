@@ -14,7 +14,23 @@ auto volume_enumeration_mutex() -> std::mutex & {
 } // namespace
 
 void bind_platform(nb::module_ &module) {
+    nb::class_<platform::PathCapture>(module, "PathCapture", "Anchored read-only path metadata.")
+        .def_ro("root", &platform::PathCapture::root)
+        .def_ro("entry", &platform::PathCapture::entry)
+        .def_prop_ro("path",
+                     [](const platform::PathCapture &value) { return decode_native(value.path); })
+        .def_ro("crossed_mount", &platform::PathCapture::crossed_mount);
     nb::class_<PlatformNamespace>(module, "platform", "Native platform services.")
+        .def_static(
+            "capture_path_nofollow",
+            [](const nb::str &root, const nb::str &relative) {
+                const auto base = encode_native(root);
+                const auto leaf = encode_native(relative);
+                nb::gil_scoped_release release;
+                return platform::capture_path_nofollow({.root = base, .relative = leaf});
+            },
+            nb::arg("root"), nb::arg("relative"),
+            "Read root and relative leaf metadata without following any path links.")
         .def_static(
             "volumes",
             [] {
