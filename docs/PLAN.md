@@ -1720,11 +1720,12 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
 
 ### M8 — Actions and safety rails
 
-- [ ] **T8.1 — Protected paths and plan building (Python)**
+- [x] **T8.1 — Protected paths and plan building (Python)**
+  - **D-0092:** Retain file and anchor identities using read-only native no-follow capture at plan time. The execution tasks must revalidate those identities through the no-follow native operations.
   - **Files:** C `src/dafree/actions/{__init__.py,plan.py,protect.py}`, `tests/unit/test_plans.py`.
   - **Interface:** §2.15 (`plan_delete`, `plan_move`), `class ProtectedPaths: @classmethod def system_default(cls) -> "ProtectedPaths"; def with_extra(self, paths: Iterable[Path]) -> "ProtectedPaths"; def check(self, p: Path) -> BlockReason | None`.
   - **Behavior:** rules 1, 2, 5, 6 of §2.15; plan registry with expiry (injectable clock).
-  - **Depends on:** T1.13
+  - **Depends on:** T1.13, T7.1 (native snapshot provenance)
   - **Acceptance:** `test_volume_root_blocked`, `test_home_dir_blocked`, `test_system_dirs_blocked_per_os` (table per OS), `test_ancestor_dedup`, `test_outside_scan_roots_blocked`, `test_snapshot_tree_cannot_plan`, `test_token_single_use`, `test_token_expires`.
 
 - [ ] **T8.2 — Delete execution (trash/permanent) with dry-run**

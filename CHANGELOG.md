@@ -44,6 +44,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Added
 
+- Read-only plans for future file actions, with protected paths, no-follow identity capture, and expiring one-use confirmation tokens.
+
 - An isolated offscreen GUI self-test with JSON diagnostics and actual frozen-bundle checks on Linux, Windows, and macOS.
 
 - Complete English, Arabic and German catalogs, RTL/native-dialog checks, and exact localized byte-size display.

@@ -96,6 +96,20 @@ auto read_dir_follow(std::string_view dir) -> DirListing;
 auto stat_nofollow(std::string_view path) -> RawEntry;
 /// Read metadata for the final target of a symbolic link.
 auto stat_follow(std::string_view path) -> RawEntry;
+/// Root and leaf metadata read through anchored, no-follow component opens.
+struct PathCapture {
+    RawEntry root;
+    RawEntry entry;
+    std::string path;
+    bool crossed_mount = false;
+};
+/// Absolute scan-root path and a literal path relative to that root.
+struct PathCaptureRequest {
+    std::string_view root;
+    std::string_view relative;
+};
+/// Capture a relative leaf beneath an absolute directory root, following no path links.
+auto capture_path_nofollow(const PathCaptureRequest &request) -> PathCapture;
 /// Read the volume containing a path when available.
 auto volume_info(std::string_view path) -> std::optional<VolumeInfo>;
 /// List mounted volumes for drive and mount selection.

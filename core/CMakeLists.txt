@@ -35,6 +35,7 @@ endif()
 
 if(UNIX)
   target_sources(dafree_core PRIVATE src/platform/posix/read_dir.cpp
+                                    src/platform/posix/capture.cpp
                                     src/platform/posix/stat.cpp
                                     src/platform/posix/owner.cpp
                                     src/platform/posix/elevation.cpp
@@ -50,6 +51,7 @@ endif()
 
 if(WIN32)
   target_sources(dafree_core PRIVATE src/platform/windows/read_dir_win.cpp
+                                    src/platform/windows/capture.cpp
                                     src/platform/windows/fileid.cpp
                                     src/platform/windows/peak_rss.cpp
                                     src/platform/windows/volume_win.cpp
