@@ -39,7 +39,7 @@ class CliComparison:
 MAX_HEAD_RSS_BYTES = 120 * 1024 * 1024
 
 
-def benchmark_medians(path: Path) -> dict[str, float]:
+def _report_medians(path: Path) -> dict[str, float]:
     """Read repeated iteration samples, falling back to explicit median aggregates."""
     document = json.loads(path.read_text(encoding="utf-8"))
     samples: dict[str, list[float]] = defaultdict(list)
@@ -64,6 +64,23 @@ def benchmark_medians(path: Path) -> dict[str, float]:
     if not result:
         raise ValueError("benchmark JSON has no timing samples")
     return result
+
+
+def benchmark_medians(path: Path, *, runs: int = 5) -> dict[str, float]:
+    """Read one JSON report or combine one timing per case from each round report."""
+    if not path.is_dir():
+        return _report_medians(path)
+    reports = sorted(path.glob("*.json"))
+    if len(reports) != runs:
+        raise ValueError(f"{path}: expected {runs} benchmark round reports, found {len(reports)}")
+    samples: dict[str, list[float]] = defaultdict(list)
+    for report in reports:
+        for name, value in _report_medians(report).items():
+            samples[name].append(value)
+    incomplete = sorted(name for name, values in samples.items() if len(values) != runs)
+    if incomplete:
+        raise ValueError(f"{path}: missing timing rounds for {', '.join(incomplete)}")
+    return {name: median(values) for name, values in samples.items()}
 
 
 def compare(
@@ -240,11 +257,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--base", type=Path, help="base CLI executable (optional for first PR)")
     parser.add_argument("--head", type=Path, help="head CLI executable")
     parser.add_argument("--fixture", type=Path, help="generated scan fixture directory")
-    parser.add_argument("--runs", type=int, default=5, help="measured CLI repetitions")
+    parser.add_argument("--runs", type=int, default=5, help="measured CLI and native rounds")
     parser.add_argument("--threshold-pct", type=float, default=15)
     parser.add_argument("--rss-threshold-pct", type=float, default=10)
-    parser.add_argument("--gbench-base", type=Path, required=True)
-    parser.add_argument("--gbench-head", type=Path, required=True)
+    parser.add_argument(
+        "--gbench-base", type=Path, required=True, help="base JSON report or directory of rounds"
+    )
+    parser.add_argument(
+        "--gbench-head", type=Path, required=True, help="head JSON report or directory of rounds"
+    )
     parser.add_argument("--summary", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.runs < 1 or any(
@@ -257,8 +278,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--head and --fixture must be supplied together; --base requires --head")
     try:
         rows = compare(
-            benchmark_medians(args.gbench_base),
-            benchmark_medians(args.gbench_head),
+            benchmark_medians(args.gbench_base, runs=args.runs),
+            benchmark_medians(args.gbench_head, runs=args.runs),
             args.threshold_pct,
         )
         summary = render_summary(rows)

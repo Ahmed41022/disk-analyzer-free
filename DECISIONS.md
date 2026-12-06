@@ -12,6 +12,21 @@ Inspect matched directory pairs through the requested depth before pruning. Keep
 
 Reasoning: Equal aggregate sizes alone cannot prove that two directory trees are identical. A name-sorted merge and an iterative stack avoid filesystem access, per-entry full paths and recursion. The comparison owns the retained nodes and names in separate arenas and reuses the native paged row storage for view operations.
 
+## D-0099 — 2026-12-03 — Queue hosted macOS validation jobs across workflows
+
+Question: How can CI reduce hosted macOS ARM64 provisioning failures during overlapping branch and main runs?
+
+Choice: Use a shared job concurrency group for the macOS C++, Python, coverage, wheel, and frozen app jobs. Enable GitHub Actions' multi-job queue so pending checks wait for the provisioning slot. Keep `macos-26`, all existing steps and limits, and independent groups for other jobs.
+
+Reasoning: Failed jobs on December 1 and 2 ended without an assigned runner or any executed steps. Sending one request at a time reduces the repository's simultaneous demand on the hosted runner pool. During shortages macOS jobs may take longer to finish. Linux and Windows continue in parallel.
+
+## D-0097 — 2026-12-03 — Pair native PR benchmark measurements
+
+Question: How can the PR gate reduce timing drift when unchanged view benchmarks exceed the relative limit?
+
+Choice: Build both revisions before timing. Run the full native benchmark executable once per revision in each of five paired rounds on the same runner, alternating which revision runs first. Keep the raw report from every round. Require one result per case per round and compare the median of the five timings. Keep the existing interleaved CLI measurements, 15% time limit, 10% relative RSS limit, and 120 MiB absolute RSS ceiling.
+
+Reasoning: Earlier CI measured all baseline samples before compiling and timing the head. Pairing the same workload close together reduces the effect of load drift and build order. Existing single-file benchmark reports still work for manual comparisons.
 
 ## D-0096 — 2026-12-02 — Verify the filesystem used by Windows MFT tests
 
