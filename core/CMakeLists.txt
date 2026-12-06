@@ -38,6 +38,8 @@ endif()
 if(UNIX)
   target_sources(dafree_core PRIVATE src/platform/posix/read_dir.cpp
                                     src/platform/posix/capture.cpp
+                                    src/platform/posix/remove_tree.cpp
+                                    src/platform/posix/trash.cpp
                                     src/platform/posix/content_reader.cpp
                                     src/platform/posix/stat.cpp
                                     src/platform/posix/owner.cpp
@@ -55,6 +57,8 @@ endif()
 if(WIN32)
   target_sources(dafree_core PRIVATE src/platform/windows/read_dir_win.cpp
                                     src/platform/windows/capture.cpp
+                                    src/platform/windows/remove_tree_win.cpp
+                                    src/platform/windows/trash_win.cpp
                                     src/platform/windows/content_reader_win.cpp
                                     src/platform/windows/fileid.cpp
                                     src/platform/windows/peak_rss.cpp
@@ -83,6 +87,7 @@ if(DAFREE_BUILD_TESTS)
                                      tests/test_csv.cpp
                                      tests/test_snapshot.cpp
                                      tests/test_empty.cpp tests/test_diff.cpp tests/test_dupes.cpp
+                                     tests/test_remove_tree.cpp
                                      tests/test_view.cpp
                                      tests/test_treemap.cpp
                                      tests/test_backends.cpp tests/test_exclude.cpp tests/test_engine.cpp)

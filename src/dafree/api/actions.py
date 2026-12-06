@@ -1,10 +1,11 @@
-"""Read-only native metadata capture for explicit file-action plans."""
+"""Native metadata capture and removal for confirmed file-action plans."""
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
 from dafree import _core
-from dafree.api.types import EntryKind
+from dafree.api.types import EntryKind, IssueKind, ScanIssue
 
 
 @dataclass(frozen=True)
@@ -28,6 +29,20 @@ class PathCapture:
     crossed_mount: bool
 
 
+@dataclass(frozen=True)
+class Removal:
+    """A copied report from the native no-follow filesystem operation."""
+
+    removed_files: int
+    removed_dirs: int
+    bytes: int
+    failures: tuple[ScanIssue, ...]
+    skipped_mounts: tuple[str, ...]
+    partial_removals: tuple[str, ...]
+    complete: bool
+    trash_unavailable: bool
+
+
 def capture_path_nofollow(root: Path, relative: str) -> PathCapture:
     """Read a relative path through native no-follow directory component opens.
 
@@ -47,3 +62,46 @@ def capture_path_nofollow(root: Path, relative: str) -> PathCapture:
         )
 
     return PathCapture(copy(result.root), copy(result.entry), result.path, result.crossed_mount)
+
+
+def delete_nofollow(  # noqa: PLR0913
+    root: str,
+    relative: str,
+    anchor: PathIdentity,
+    entry: PathIdentity,
+    *,
+    dry_run: bool,
+    trash: bool,
+) -> Removal:
+    """Recheck both retained identities and perform one native action."""
+
+    def native(value: PathIdentity) -> _core.RemoveIdentity:
+        return _core.RemoveIdentity(
+            _core.EntryKind(value.kind.value), value.dev, *value.ino, value.size, value.mtime
+        )
+
+    data_home = os.environ.get("XDG_DATA_HOME", "") if trash else ""
+    home = str(Path.home()) if trash else ""
+    result = _core.platform.delete_nofollow(
+        root,
+        relative,
+        native(anchor),
+        native(entry),
+        dry_run,
+        trash,
+        home,
+        data_home if Path(data_home).is_absolute() else "",
+    )
+    return Removal(
+        result.removed_files,
+        result.removed_dirs,
+        result.bytes,
+        tuple(
+            ScanIssue(issue.path, IssueKind(issue.kind.value), issue.message)
+            for issue in result.failures
+        ),
+        tuple(result.skipped_mounts),
+        tuple(result.partial_removals),
+        result.complete,
+        result.trash_unavailable,
+    )

@@ -71,6 +71,10 @@ class Tree:
         """Find an absolute or relative native path in the scan."""
         return self._native.find_path(_absolute(path))
 
+    def _record_deleted(self, node_id: int, expected_path: str) -> bool:
+        """Update a live scan after the native action has removed this entry."""
+        return self._native.record_deleted(node_id, expected_path)
+
     def meta(self) -> ScanMeta:
         """Copy scan provenance and retained diagnostics."""
         return _meta(self._native.meta())

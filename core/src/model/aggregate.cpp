@@ -77,6 +77,19 @@ void aggregate(SegVector<Node> &nodes, SegVector<Counts> &counts) {
     }
 }
 
+auto TreeHandle::record_deleted(NodeId id, std::string_view expected_path) -> bool {
+    std::unique_lock lock(mutex_);
+    if (tree_->is_snapshot() || id == kRoot || id >= tree_->size() ||
+        tree_->path_bytes(id) != expected_path)
+        return false;
+    const auto flags = tree_->node(id).flags;
+    if (tree_->parent(id) == kRoot && (flags & kDir) != 0 && (flags & (kSymlink | kReparse)) == 0)
+        return false;
+    // TreeHandle wraps mutable engine-owned storage. Readers share this lock.
+    std::const_pointer_cast<Tree>(tree_)->mark_deleted(id);
+    return true;
+}
+
 void Tree::mark_deleted(NodeId id) {
     if (id == kRoot) {
         throw std::invalid_argument("the synthetic root cannot be deleted");

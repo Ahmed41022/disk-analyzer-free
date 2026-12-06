@@ -149,6 +149,14 @@ void bind_tree(nb::module_ &module) {
             },
             nb::arg("path"), "Find a native path within the scan.")
         .def(
+            "record_deleted",
+            [](const BoundTree &self, NodeId id, const nb::str &input) {
+                const auto path = encode_native(input);
+                nb::gil_scoped_release release;
+                return self.handle->record_deleted(id, path);
+            },
+            nb::arg("id"), nb::arg("path"), "Exclude a deleted live node and update its totals.")
+        .def(
             "meta",
             [](const BoundTree &self) {
                 nb::gil_scoped_release release;

@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from dafree.actions import DeleteMode, execute_delete, plan_delete
 from dafree.api import HardlinkMode, IssueKind, NodeFlags, ScanRequest, scan
 from dafree.api.testing import MockEntry, MockSpec, make_mock_backend
 from dafree.api.types import EntryKind
@@ -275,3 +276,34 @@ def test_mount_point_crossed_when_enabled(mounted_tree: Path) -> None:
     result = scan(ScanRequest([mounted_tree], cross_filesystems=True))
     assert result.summary.bytes == len(b"mounted")
     assert result.tree.find_path(mounted_tree / "mounted" / "inside") is not None
+
+
+@pytest.mark.needs_mounts
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux bind mounts")
+def test_mount_inside_dir_not_crossed(mounted_tree: Path) -> None:
+    selected = mounted_tree / "selected"
+    target = selected / "bind"
+    target.mkdir(parents=True)
+    ordinary = selected / "ordinary"
+    ordinary.write_bytes(b"delete this")
+    sudo, mount, umount = (shutil.which(name) for name in ("sudo", "mount", "umount"))
+    assert sudo and mount and umount
+    source = mounted_tree / "same_volume"
+    source.mkdir()
+    (source / "inside").write_bytes(b"mounted")
+    subprocess.run([sudo, "-n", mount, "--bind", str(source), str(target)], check=True)  # noqa: S603
+    try:
+        tree = scan(ScanRequest([mounted_tree])).tree
+        node = tree.find_path(selected)
+        assert node is not None
+        plan = plan_delete(tree, [node], DeleteMode.PERMANENT)
+        assert len(plan.items) == 1, plan.blocked
+        report = execute_delete(plan, plan.confirm_token, dry_run=False)
+        assert report.skipped_mounts == (str(target),)
+        assert not report.completed
+        assert not ordinary.exists()
+        assert tree.node(node).size == 0
+        assert (source / "inside").read_bytes() == b"mounted"
+        assert (target / "inside").read_bytes() == b"mounted"
+    finally:
+        subprocess.run([sudo, "-n", umount, str(target)], check=True)  # noqa: S603

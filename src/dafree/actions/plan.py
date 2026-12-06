@@ -8,7 +8,7 @@ import os
 import secrets
 import time
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 from threading import Lock
@@ -97,6 +97,7 @@ class DeletePlan(_Plan):
     """Read-only preview of eligible and blocked deletions in one explicit mode."""
 
     mode: DeleteMode
+    _tree: ActionTree = field(repr=False, compare=False)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -364,6 +365,7 @@ def plan_delete(
         lambda plan_id, token, now: DeletePlan(
             id=plan_id,
             mode=mode,
+            _tree=tree,
             items=preview.items,
             blocked=preview.blocked,
             total_size=preview.size,

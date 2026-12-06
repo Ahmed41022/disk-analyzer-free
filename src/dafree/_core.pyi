@@ -425,6 +425,9 @@ class Tree:
     def find_path(self, path: str) -> int | None:
         """Find a native path within the scan."""
 
+    def record_deleted(self, id: int, path: str) -> bool:
+        """Exclude a deleted live node and update its totals."""
+
     def meta(self) -> ScanMeta:
         """Copy scan provenance and diagnostics."""
 
@@ -847,12 +850,52 @@ class PathCapture:
     @property
     def crossed_mount(self) -> bool: ...
 
+class RemoveIdentity:
+    """Identity from an action plan."""
+
+    def __init__(
+        self, kind: EntryKind, dev: int, ino_lo: int, ino_hi: int, size: int, mtime: int | None
+    ) -> None: ...
+
+class RemoveReport:
+    """Outcome of an anchored removal."""
+
+    @property
+    def removed_files(self) -> int: ...
+    @property
+    def removed_dirs(self) -> int: ...
+    @property
+    def bytes(self) -> int: ...
+    @property
+    def failures(self) -> list[ScanIssue]: ...
+    @property
+    def skipped_mounts(self) -> list[str]: ...
+    @property
+    def partial_removals(self) -> list[str]: ...
+    @property
+    def complete(self) -> bool: ...
+    @property
+    def trash_unavailable(self) -> bool: ...
+
 class platform:
     """Native platform services."""
 
     @staticmethod
     def capture_path_nofollow(root: str, relative: str) -> PathCapture:
         """Read root and relative leaf metadata without following any path links."""
+
+    @staticmethod
+    def delete_nofollow(
+        root: str,
+        relative: str,
+        anchor: RemoveIdentity,
+        entry: RemoveIdentity,
+        dry_run: bool,
+        trash: bool,
+        home: str,
+        data_home: str,
+    ) -> RemoveReport:
+        """Revalidate a planned path and act without following links."""
 
     @staticmethod
     def volumes() -> list[VolumeInfo]:

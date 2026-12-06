@@ -1,5 +1,6 @@
-#include "../src/platform/windows/internal.hpp"
+#include "../src/platform/windows/action_path.hpp"
 #include "dafree/platform.hpp"
+#include "dafree/remove.hpp"
 
 #include <doctest/doctest.h>
 
@@ -147,6 +148,61 @@ TEST_CASE("junction_detected_not_followed") {
     const auto followed = dafree::platform::read_dir_follow(detail::to_wtf8(junction));
     REQUIRE(followed.entries.size() == 1);
     CHECK(followed.entries[0].size == 3);
+}
+
+TEST_CASE("remove_tree_leaves_a_junction_target_in_place") {
+    TempDir temp;
+    const auto target = temp.root + L"\\outside";
+    const auto selected = temp.root + L"\\selected";
+    REQUIRE(::CreateDirectoryW(target.c_str(), nullptr));
+    REQUIRE(::CreateDirectoryW(selected.c_str(), nullptr));
+    write_file(target + L"\\keep", "123");
+    make_junction(selected + L"\\junction", target);
+    const auto root = detail::to_wtf8(temp.root);
+    const dafree::platform::PathCaptureRequest request{.root = root, .relative = "selected"};
+    const auto captured = dafree::platform::capture_path_nofollow(request);
+    const auto identity = [](const dafree::RawEntry &entry) -> dafree::platform::RemoveIdentity {
+        return {entry.kind, entry.dev, entry.ino_lo, entry.ino_hi, entry.size, entry.mtime};
+    };
+    const auto report = dafree::platform::remove_tree_nofollow(
+        request, {.root = identity(captured.root), .entry = identity(captured.entry)});
+    CHECK(report.complete);
+    CHECK(report.removed_files == 1);
+    CHECK(report.removed_dirs == 1);
+    CHECK(::GetFileAttributesW(selected.c_str()) == INVALID_FILE_ATTRIBUTES);
+    CHECK(dafree::platform::stat_nofollow(detail::to_wtf8(target + L"\\keep")).size == 3);
+}
+
+TEST_CASE("recycle_bucket_keeps_data_and_original_name_metadata") {
+    TempDir temp;
+    const auto bucket = temp.root + L"\\bucket";
+    const auto original = temp.root + L"\\selected.txt";
+    REQUIRE(::CreateDirectoryW(bucket.c_str(), nullptr));
+    write_file(original, "retained");
+    const auto root = detail::to_wtf8(temp.root);
+    {
+        const auto source =
+            detail::open_action_path({.root = root, .relative = "selected.txt"}, DELETE);
+        const auto bucket_path = detail::to_wtf8(bucket);
+        const auto destination = detail::open_action_path({.root = bucket_path, .relative = {}}, 0);
+        detail::recycle_in_directory(source.leaf.get(), destination.ancestors.back().get(),
+                                     std::wstring_view(original).substr(4), 8);
+    }
+    CHECK(::GetFileAttributesW(original.c_str()) == INVALID_FILE_ATTRIBUTES);
+    const auto items = dafree::platform::read_dir(detail::to_wtf8(bucket));
+    REQUIRE(items.entries.size() == 2);
+    for (const auto &entry : items.entries) {
+        CHECK(entry.name.ends_with(".txt"));
+        if (entry.name.starts_with("$R")) {
+            CHECK(entry.size == 8);
+        } else {
+            CHECK(entry.name.starts_with("$I"));
+            // The index holds three 64-bit fields, a path length, and the UTF-16 path.
+            constexpr auto header_size = 28u;
+            const auto characters = original.size() - 4 + 1;
+            CHECK(entry.size == header_size + characters * sizeof(wchar_t));
+        }
+    }
 }
 
 TEST_CASE("long_path_over_260") {

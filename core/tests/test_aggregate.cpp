@@ -8,6 +8,7 @@
 #include <array>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <random>
 #include <string>
 #include <vector>
@@ -207,6 +208,23 @@ TEST_CASE("mark_deleted_equals_full_reaggregate") {
     CHECK((incremental.node(2).flags & dafree::kExcluded) != 0);
     CHECK(incremental.node(4).size == 12);
     CHECK(incremental.node(6).size == 30);
+}
+
+TEST_CASE("record_deleted_validates_the_selected_live_node") {
+    dafree::TreeBuilder builder({"/root"});
+    builder.add_children(
+        1, std::array{dafree::TreeBuilder::NewNode{"deleted.bin", 0, 12, 8, 0, 0, 0, std::nullopt},
+                      dafree::TreeBuilder::NewNode{"kept.bin", 0, 7, 5, 0, 0, 0, std::nullopt}});
+    auto tree = std::make_shared<dafree::Tree>(std::move(builder).finish({}));
+    dafree::TreeHandle handle(tree);
+    const auto selected = tree->path_bytes(2);
+    CHECK_FALSE(handle.record_deleted(0, tree->path_bytes(0)));
+    CHECK_FALSE(handle.record_deleted(1, tree->path_bytes(1)));
+    CHECK_FALSE(handle.record_deleted(2, tree->path_bytes(3)));
+    CHECK(handle.record_deleted(2, selected));
+    CHECK(handle.record_deleted(2, selected));
+    CHECK((tree->node(2).flags & dafree::kExcluded) != 0);
+    CHECK(tree->node(1).size == 7);
 }
 
 TEST_CASE("aggregate_saturates_and_deletion_restores_totals") {

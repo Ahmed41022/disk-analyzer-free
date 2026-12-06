@@ -1,5 +1,5 @@
+#include "action_path.hpp"
 #include "dafree/platform.hpp"
-#include "fd.hpp"
 
 #include <array>
 #include <cerrno>
@@ -222,5 +222,14 @@ static auto list_directory(std::string_view path, bool follow) -> DirListing {
 
 auto read_dir(std::string_view path) -> DirListing { return list_directory(path, false); }
 auto read_dir_follow(std::string_view path) -> DirListing { return list_directory(path, true); }
+
+auto detail::action_children(int directory, std::string_view display) -> DirListing {
+    auto stream = open_action_directory(directory, ".", display);
+#ifdef __linux__
+    return list_getdents(stream.release(), display);
+#else
+    return list_readdir(stream.release(), display);
+#endif
+}
 
 } // namespace dafree::platform
