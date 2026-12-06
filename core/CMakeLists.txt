@@ -17,7 +17,7 @@ target_sources(dafree_core PRIVATE src/io/json.cpp src/io/csv.cpp src/io/snapsho
 target_sources(dafree_core PRIVATE src/analysis/top.cpp src/analysis/ext_stats.cpp
                                    src/analysis/ext_categories.cpp src/analysis/age.cpp
                                    src/analysis/chart.cpp src/analysis/find.cpp
-                                   src/analysis/empty.cpp)
+                                   src/analysis/empty.cpp src/analysis/diff.cpp)
 target_sources(dafree_core PRIVATE src/analysis/dupes/pipeline.cpp src/analysis/dupes/hashers.cpp
                                    src/analysis/dupes/sha256.cpp src/analysis/dupes/reader.cpp)
 target_include_directories(dafree_core PUBLIC include)
@@ -37,6 +37,7 @@ endif()
 
 if(UNIX)
   target_sources(dafree_core PRIVATE src/platform/posix/read_dir.cpp
+                                    src/platform/posix/capture.cpp
                                     src/platform/posix/content_reader.cpp
                                     src/platform/posix/stat.cpp
                                     src/platform/posix/owner.cpp
@@ -53,6 +54,7 @@ endif()
 
 if(WIN32)
   target_sources(dafree_core PRIVATE src/platform/windows/read_dir_win.cpp
+                                    src/platform/windows/capture.cpp
                                     src/platform/windows/content_reader_win.cpp
                                     src/platform/windows/fileid.cpp
                                     src/platform/windows/peak_rss.cpp
@@ -80,7 +82,7 @@ if(DAFREE_BUILD_TESTS)
                                      tests/test_json.cpp
                                      tests/test_csv.cpp
                                      tests/test_snapshot.cpp
-                                     tests/test_empty.cpp tests/test_dupes.cpp
+                                     tests/test_empty.cpp tests/test_diff.cpp tests/test_dupes.cpp
                                      tests/test_view.cpp
                                      tests/test_treemap.cpp
                                      tests/test_backends.cpp tests/test_exclude.cpp tests/test_engine.cpp)

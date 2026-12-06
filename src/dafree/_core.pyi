@@ -835,8 +835,24 @@ class MockSpec:
 def make_mock_backend(spec: MockSpec) -> Backend:
     """Build an immutable native test backend."""
 
+class PathCapture:
+    """Anchored read-only path metadata."""
+
+    @property
+    def root(self) -> RawEntry: ...
+    @property
+    def entry(self) -> RawEntry: ...
+    @property
+    def path(self) -> str: ...
+    @property
+    def crossed_mount(self) -> bool: ...
+
 class platform:
     """Native platform services."""
+
+    @staticmethod
+    def capture_path_nofollow(root: str, relative: str) -> PathCapture:
+        """Read root and relative leaf metadata without following any path links."""
 
     @staticmethod
     def volumes() -> list[VolumeInfo]:

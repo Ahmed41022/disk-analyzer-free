@@ -2,6 +2,16 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0100 — 2026-12-03 — Preserve path changes under equal-size directories
+
+Question: How should native snapshot comparison handle matching rules, pruning and values outside the signed delta range?
+
+Choice: Pair scan roots by their exact recorded paths. Compare child names using the new scan's operating system metadata. Windows and macOS (including the recorded Darwin name) use the existing native simple fold, and other systems compare recorded bytes. Prefer exact spelling within a folded group, then match the remaining spellings in byte order. Report a renamed or moved path as separate Removed and Added rows.
+
+Inspect matched directory pairs through the requested depth before pruning. Keep any ancestor of a surviving change even when its own signed delta is zero or below the minimum. The depth of a scan root is zero. A one-sided or type-changing subtree is an aggregate row. Matched rows use logical size for Grown and Shrunk. Equal-size allocation, recorded flags and file-count changes retain their old/new values. Reject an unrepresentable signed size delta, and leave the percentage undefined when the old size is zero.
+
+Reasoning: Equal aggregate sizes alone cannot prove that two directory trees are identical. A name-sorted merge and an iterative stack avoid filesystem access, per-entry full paths and recursion. The comparison owns the retained nodes and names in separate arenas and reuses the native paged row storage for view operations.
+
 ## D-0099 — 2026-12-03 — Queue hosted macOS validation jobs across workflows
 
 Question: How can CI reduce hosted macOS ARM64 provisioning failures during overlapping branch and main runs?
@@ -65,6 +75,56 @@ Choice: Include a concrete scope node and its descendants, skip excluded subtree
 Reasoning: Reusing the view evaluator gives both entry points the same comparisons, quoting and owner policy. Keeping exact counts lets the CLI return the correct status even when the limit is zero. Stable ordering and cancellation keep pagination and scope changes predictable.
 
 Verification: All 678 test IDs were retained. Windows passed 669 and Linux passed 666, with the existing platform skips and scroll limits. The saved-snapshot CLI test searches recorded metadata after the fixture's source file is removed. Native suites, lint, formatting, types, generated stubs, localization and strict docs passed.
+
+## D-0092 — 2026-11-29 — Capture action identities during read-only planning
+
+Question: The scan tree does not retain file identities. How should T8.1 build
+safe plans without enlarging every node or resolving path aliases?
+
+Choice: Keep the scan layout and collect the full device and file identity for
+each eligible selection when preparing its plan. Compare the current entry type,
+regular-file size and modification time to the scan. Retain the pinned directory
+anchor's identity and the literal relative path with each planned item. Snapshot
+trees are blocked through the native provenance property introduced in T7.1.
+
+Add narrowly scoped native metadata capture to T8.1 alongside the Python files
+in the plan. POSIX opens ancestors with `openat` and no-follow flags and reads
+metadata relative to those descriptors. Windows opens consecutive components
+relative to directory handles, asks the kernel for the full file ID and canonical
+spelling, and rejects spelling aliases which normalize to a different path. The
+existing scan stat helpers with path-based ancestor resolution are unsuitable for
+this operation. Keep delete and move execution in their designated tasks.
+
+Treat the listed protections component-wise, including folders whose recursive
+selection would enclose a protected path. For macOS apply conservative
+case-insensitive canonical comparison to protect default APFS volumes. Known
+network and removable volumes return `TRASH_UNAVAILABLE` in a trash plan. Some
+removable volumes support trash, but the current metadata cannot prove it.
+Unavailable trash never changes the selected mode.
+
+Keep confirmation tokens in a locked registry. Tokens expire after exactly 600
+seconds on a monotonic clock and must match the original plan object. Empty plans
+cannot be authorized. A move preview requires an existing, safely opened
+destination directory and records its identity. The destination can be outside
+the scan roots, subject to system-path and source-containment rules.
+
+Reasoning: Holding directory references prevents component changes from silently
+redirecting metadata reads through links. The immutable plan binds confirmation
+to the objects inspected during planning. A replacement before planning with
+identical retained scan metadata cannot be detected by the existing scan model.
+Execution must revalidate the captured root and leaf through native no-follow
+operations and use the validated directory context for mutations. Python path
+checks and a standalone metadata read cannot make future path-based mutations
+safe. No new dependencies are required.
+
+Verification: 25 new cases exercise all T8.1 acceptance items, plus selected
+parent protection, no-follow symlink/junction metadata and traversal, scan-time
+size changes, hard links, native IDs, mount flags, and move destination checks.
+The integrated snapshot test saves and loads a real native snapshot and checks
+that neither planner reads its paths. With T7.1 integrated, all 693 collected
+tests ran on both platforms. Windows passed 684 with nine existing skips, and
+Linux passed 681 with 12 existing skips. Both native suites, unchanged scroll
+budgets, stub generation and static checks passed.
 
 ## D-0091 — 2026-11-29 — Define the v1 snapshot wire format
 

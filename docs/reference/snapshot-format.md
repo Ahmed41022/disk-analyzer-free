@@ -30,3 +30,16 @@ The CLI and desktop use `save_snapshot(..., overwrite=False)` to publish a new
 file without replacing an existing path. On POSIX this mode requires a
 destination filesystem that supports hard links. The v1 snapshot layout is
 identical under either overwrite policy.
+
+## Native comparison
+
+A diff compares recorded paths. Scan roots must have identical recorded paths.
+Within a root, Windows and macOS use case-insensitive child matches based on the
+new scan's metadata. Linux compares name bytes. A rename or move appears as a
+removal at the old path and an addition at the new path.
+
+Unchanged parent totals can contain changes that offset each other. The engine
+keeps the ancestor rows needed to show those changes. Added and removed subtrees
+are shown as aggregate rows. The synthetic root is excluded from visible rows,
+and each scan root starts at depth zero. Signed deltas use the recorded logical
+size, and the percentage is omitted for a zero or absent baseline.

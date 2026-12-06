@@ -8,6 +8,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 - Added the native duplicate finder API with staged content hashing, hard-link groups, cancellation, and optional byte verification.
 
+- Added native comparison of saved and current scan results with paged, sortable rows.
+
 - Added `snapshot save`, `snapshot info`, `scan --save`, and read-only desktop snapshot tabs.
 
 - Added Empty reports for verified empty folders and zero-byte files in the desktop app and CLI.
@@ -45,6 +47,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 - Linux wheel compilation with older manylinux headers retains statx mount-root detection through the stable UAPI flag and its supported-attribute mask.
 
 ### Added
+
+- Read-only plans for future file actions, with protected paths, no-follow identity capture, and expiring one-use confirmation tokens.
 
 - An isolated offscreen GUI self-test with JSON diagnostics and actual frozen-bundle checks on Linux, Windows, and macOS.
 
