@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.26)
-project(dafree LANGUAGES CXX)
+project(dafree LANGUAGES C CXX)
 
 option(DAFREE_BUILD_TESTS "Build native tests" ON)
 option(DAFREE_REQUIRE_MSVC "Require MSVC for Windows distribution builds" OFF)

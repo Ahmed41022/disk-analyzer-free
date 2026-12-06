@@ -19,6 +19,8 @@ The [Age tab](docs/reference/age-view.md) compares file sizes and counts across 
 The Charts tab compares folders, extensions and categories with pie and bar charts,
 localized legends and keyboard navigation. Developers can also use the native
 treemap API and the chart-data facade.
+The [duplicate finder API](docs/reference/duplicate-engine.md) finds matching content,
+reports hard links separately, and supports cancellation and byte verification.
 
 ## Screenshots
 

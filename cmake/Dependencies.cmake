@@ -29,6 +29,7 @@ FetchContent_Declare(
   xxhash
   URL https://github.com/Cyan4973/xxHash/archive/refs/tags/v0.8.3.tar.gz
   URL_HASH SHA256=aae608dfe8213dfd05d909a57718ef82f30722c392344583d3f39050c7f29a80
+  SOURCE_SUBDIR cmake_unofficial
   DOWNLOAD_EXTRACT_TIMESTAMP TRUE
 )
 # dafree-dep: name=blake3 license=Apache-2.0 url=https://github.com/BLAKE3-team/BLAKE3
@@ -36,6 +37,7 @@ FetchContent_Declare(
   blake3
   URL https://github.com/BLAKE3-team/BLAKE3/archive/refs/tags/1.8.2.tar.gz
   URL_HASH SHA256=6b51aefe515969785da02e87befafc7fdc7a065cd3458cf1141f29267749e81f
+  SOURCE_SUBDIR c
   DOWNLOAD_EXTRACT_TIMESTAMP TRUE
 )
 # dafree-dep: name=pcre2 license=BSD-3-Clause WITH PCRE2-exception url=https://github.com/PCRE2Project/pcre2
@@ -88,3 +90,13 @@ FetchContent_MakeAvailable(zstd)
 set_property(DIRECTORY "${zstd_SOURCE_DIR}/build/cmake" PROPERTY EXCLUDE_FROM_ALL TRUE)
 set_property(TARGET libzstd_static PROPERTY SYSTEM ON)
 install(FILES "${zstd_SOURCE_DIR}/LICENSE" DESTINATION dafree/licenses RENAME ZSTD.txt)
+
+set(XXHASH_BUILD_XXHSUM OFF CACHE BOOL "" FORCE)
+set(BLAKE3_USE_TBB OFF CACHE BOOL "" FORCE)
+set(BLAKE3_FETCH_TBB OFF CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(xxhash blake3)
+set_property(DIRECTORY "${xxhash_SOURCE_DIR}/cmake_unofficial" PROPERTY EXCLUDE_FROM_ALL TRUE)
+set_property(DIRECTORY "${blake3_SOURCE_DIR}/c" PROPERTY EXCLUDE_FROM_ALL TRUE)
+set_target_properties(xxhash blake3 PROPERTIES POSITION_INDEPENDENT_CODE ON SYSTEM ON)
+install(FILES "${xxhash_SOURCE_DIR}/LICENSE" DESTINATION dafree/licenses RENAME xxHash.txt)
+install(FILES "${blake3_SOURCE_DIR}/LICENSE_A2" DESTINATION dafree/licenses RENAME BLAKE3.txt)

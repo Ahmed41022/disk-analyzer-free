@@ -1129,3 +1129,115 @@ def treemap_layout(
 
 def treemap_render(layout: TreemapLayout, palette: Palette, cushion: bool = True) -> bytes:
     """Render the layout to an RGBA8888 bytes buffer."""
+
+class HashAlgo(enum.Enum):
+    BLAKE3 = 0
+
+    XXH3_128 = 1
+
+    SHA256 = 2
+
+class DupStage(enum.Enum):
+    COLLECT = 0
+
+    SAMPLE = 1
+
+    HASH = 2
+
+    VERIFY = 3
+
+    DONE = 4
+
+class DupOptions:
+    def __init__(self) -> None: ...
+    @property
+    def min_size(self) -> int: ...
+    @min_size.setter
+    def min_size(self, arg: int, /) -> None: ...
+    @property
+    def max_size(self) -> int | None: ...
+    @max_size.setter
+    def max_size(self, arg: int | None, /) -> None: ...
+    @property
+    def algo(self) -> HashAlgo: ...
+    @algo.setter
+    def algo(self, arg: HashAlgo, /) -> None: ...
+    @property
+    def partial_bytes(self) -> int: ...
+    @partial_bytes.setter
+    def partial_bytes(self, arg: int, /) -> None: ...
+    @property
+    def include_hidden(self) -> bool: ...
+    @include_hidden.setter
+    def include_hidden(self, arg: bool, /) -> None: ...
+    @property
+    def same_volume_only(self) -> bool: ...
+    @same_volume_only.setter
+    def same_volume_only(self, arg: bool, /) -> None: ...
+    @property
+    def verify_bytes(self) -> bool: ...
+    @verify_bytes.setter
+    def verify_bytes(self, arg: bool, /) -> None: ...
+    @property
+    def io_threads(self) -> int: ...
+    @io_threads.setter
+    def io_threads(self, arg: int, /) -> None: ...
+    @property
+    def filter(self) -> FilterSpec | None: ...
+    @filter.setter
+    def filter(self, arg: FilterSpec | None, /) -> None: ...
+
+class DupProgress:
+    @property
+    def stage(self) -> DupStage: ...
+    @property
+    def processed(self) -> int: ...
+    @property
+    def total(self) -> int: ...
+    @property
+    def files_hashed(self) -> int: ...
+    @property
+    def bytes_read(self) -> int: ...
+
+class DupGroup:
+    @property
+    def size(self) -> int: ...
+    @property
+    def hash(self) -> bytes: ...
+    @property
+    def files(self) -> list[int]: ...
+
+class DupReport:
+    @property
+    def groups(self) -> list[DupGroup]: ...
+    @property
+    def hardlink_groups(self) -> list[list[int]]: ...
+    @property
+    def wasted_bytes(self) -> int: ...
+    @property
+    def files_hashed(self) -> int: ...
+    @property
+    def bytes_read(self) -> int: ...
+    @property
+    def skipped(self) -> list[tuple[int, IssueKind]]: ...
+    @property
+    def cancelled(self) -> bool: ...
+
+class DupJob:
+    def progress(self) -> DupProgress:
+        """Return a progress snapshot."""
+
+    def wait(self, timeout_ms: int) -> bool:
+        """Wait for completion with the GIL released."""
+
+    def take_result(self) -> DupReport:
+        """Consume a finished report once."""
+
+    def cancel(self) -> None:
+        """Request cancellation."""
+
+def start_find_duplicates(tree: Tree, scope: int, options: DupOptions) -> DupJob:
+    """Launch a native content search."""
+
+def hash_file(path: str, algorithm: HashAlgo) -> bytes:
+    """Hash all bytes of a regular file."""
