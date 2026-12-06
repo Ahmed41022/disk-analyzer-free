@@ -6,6 +6,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Changed
 
+- Added native comparison of saved and current scan results with paged, sortable rows.
+
 - Added `snapshot save`, `snapshot info`, `scan --save`, and read-only desktop snapshot tabs.
 
 - Added Empty reports for verified empty folders and zero-byte files in the desktop app and CLI.

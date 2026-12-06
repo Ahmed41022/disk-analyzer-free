@@ -1704,7 +1704,7 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
   - **Depends on:** T7.1, T4.6
   - **Acceptance:** CLI `test_snapshot_save_and_info`; GUI `test_open_snapshot_disables_delete`.
 
-- [ ] **T7.3 — Diff (C++)**
+- [x] **T7.3 — Diff (C++)**
   - **Files:** C `core/include/dafree/diff.hpp`, `core/src/analysis/diff.cpp`, `core/tests/test_diff.cpp`.
   - **Interface:** `struct DiffOptions { std::optional<std::uint16_t> max_depth; bool prune_unchanged = true; std::uint64_t min_abs_delta = 0; }; enum class DiffStatus { Added, Removed, Grown, Shrunk, Unchanged }; class DiffTree; class DiffView /* rows(start,count), expand, collapse, set_sort, set_status_filter */; DiffTree diff(const Tree& old, const Tree& now, const DiffOptions&);`
   - **Behavior:** §2.13.

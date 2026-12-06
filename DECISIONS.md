@@ -2,6 +2,17 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0100 — 2026-12-03 — Preserve path changes under equal-size directories
+
+Question: How should native snapshot comparison handle matching rules, pruning and values outside the signed delta range?
+
+Choice: Pair scan roots by their exact recorded paths. Compare child names using the new scan's operating system metadata. Windows and macOS (including the recorded Darwin name) use the existing native simple fold, and other systems compare recorded bytes. Prefer exact spelling within a folded group, then match the remaining spellings in byte order. Report a renamed or moved path as separate Removed and Added rows.
+
+Inspect matched directory pairs through the requested depth before pruning. Keep any ancestor of a surviving change even when its own signed delta is zero or below the minimum. The depth of a scan root is zero. A one-sided or type-changing subtree is an aggregate row. Matched rows use logical size for Grown and Shrunk. Equal-size allocation, recorded flags and file-count changes retain their old/new values. Reject an unrepresentable signed size delta, and leave the percentage undefined when the old size is zero.
+
+Reasoning: Equal aggregate sizes alone cannot prove that two directory trees are identical. A name-sorted merge and an iterative stack avoid filesystem access, per-entry full paths and recursion. The comparison owns the retained nodes and names in separate arenas and reuses the native paged row storage for view operations.
+
+
 ## D-0096 — 2026-12-02 — Verify the filesystem used by Windows MFT tests
 
 Question: Where should the MFT capture and integration tests create their fixtures when a runner drive can use ReFS?

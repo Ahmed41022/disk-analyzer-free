@@ -17,7 +17,7 @@ target_sources(dafree_core PRIVATE src/io/json.cpp src/io/csv.cpp src/io/snapsho
 target_sources(dafree_core PRIVATE src/analysis/top.cpp src/analysis/ext_stats.cpp
                                    src/analysis/ext_categories.cpp src/analysis/age.cpp
                                    src/analysis/chart.cpp src/analysis/find.cpp
-                                   src/analysis/empty.cpp)
+                                   src/analysis/empty.cpp src/analysis/diff.cpp)
 target_include_directories(dafree_core PUBLIC include)
 target_compile_features(dafree_core PUBLIC cxx_std_20)
 find_package(Threads REQUIRED)
@@ -76,7 +76,7 @@ if(DAFREE_BUILD_TESTS)
                                      tests/test_json.cpp
                                      tests/test_csv.cpp
                                      tests/test_snapshot.cpp
-                                     tests/test_empty.cpp
+                                     tests/test_empty.cpp tests/test_diff.cpp
                                      tests/test_view.cpp
                                      tests/test_treemap.cpp
                                      tests/test_backends.cpp tests/test_exclude.cpp tests/test_engine.cpp)
