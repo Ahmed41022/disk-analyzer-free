@@ -84,6 +84,21 @@ and NDJSON produce one object. CSV records the roots as a JSON array in one
 field. The table applies the selected units to byte totals. See the
 [snapshot format reference](reference/snapshot-format.md) for file details.
 
+## Compare scans
+
+```console
+dafree --format table diff old.dafsnap new.dafsnap
+dafree --format csv diff old.dafsnap new.dafsnap --only grown
+dafree diff old.dafsnap --live
+```
+
+Pass two saved scans, or use `--live` to rescan the targets recorded in the
+baseline snapshot with its recorded scan options. Filter to one status with `--only added`, `removed`, `grown`,
+`shrunk`, or `unchanged`. Reports include recorded paths, old and new logical
+size, signed byte and percentage changes, and status. Machine formats report
+the deltas as numbers. A zero baseline produces a null percentage in JSON and a blank in CSV.
+Renames and moves appear as a removal and an addition.
+
 ## Analysis
 
 ```console

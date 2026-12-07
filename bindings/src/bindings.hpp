@@ -23,6 +23,7 @@ void bind_io(nb::module_ &module);
 void bind_analysis(nb::module_ &module);
 void bind_treemap(nb::module_ &module);
 void bind_dupes(nb::module_ &module);
+void bind_diff(nb::module_ &module);
 
 struct BoundTree {
     std::shared_ptr<TreeHandle> handle;

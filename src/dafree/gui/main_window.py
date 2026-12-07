@@ -42,6 +42,7 @@ from dafree.gui.shortcuts import ShortcutRegistry, shortcut_specs
 from dafree.gui.theme.palette import ThemeController
 from dafree.gui.views.age_tab import AgeTab
 from dafree.gui.views.charts_tab import ChartsTab
+from dafree.gui.views.compare_tab import CompareTab
 from dafree.gui.views.empty_tab import EmptyTab
 from dafree.gui.views.find_tab import FindTab
 from dafree.gui.views.issues_tab import IssuesTab
@@ -62,7 +63,16 @@ _MAX_ISSUES = 1000
 _MAX_RECENT = 10
 
 type ResultTab = (
-    TreeTab | TreemapTab | ChartsTab | TopTab | TypesTab | AgeTab | FindTab | EmptyTab | IssuesTab
+    TreeTab
+    | TreemapTab
+    | ChartsTab
+    | TopTab
+    | TypesTab
+    | AgeTab
+    | FindTab
+    | EmptyTab
+    | CompareTab
+    | IssuesTab
 )
 
 
@@ -329,6 +339,9 @@ class MainWindow(QMainWindow):
         empty = self._pages.get("empty")
         if isinstance(empty, EmptyTab):
             empty.refresh_settings()
+        compare = self._pages.get("compare")
+        if isinstance(compare, CompareTab):
+            compare.model.refresh_settings()
         self.total_label.setText(
             _("Total: {size}").format(
                 size=_format_size(
@@ -407,7 +420,18 @@ class MainWindow(QMainWindow):
             self._tab_keys.append(key)
             self.tabs.setTabEnabled(
                 index,
-                key in ("tree", "treemap", "charts", "top", "types", "age", "empty", "issues"),
+                key
+                in (
+                    "tree",
+                    "treemap",
+                    "charts",
+                    "top",
+                    "types",
+                    "age",
+                    "empty",
+                    "compare",
+                    "issues",
+                ),
             )
         self.tabs.currentChanged.connect(self._activate_tab)
         self._activate_tab(0)
@@ -453,13 +477,21 @@ class MainWindow(QMainWindow):
             )
             analysis.findRequested.connect(self.show_find)
             return analysis
-        if key in ("find", "empty"):
+        result: FindTab | EmptyTab | CompareTab | IssuesTab
+        if key == "compare":
+            directory = self._paths.snapshots if self._paths is not None else None
+            compare = CompareTab(
+                self._settings, self.runner, self.tabs, snapshot_directory=directory
+            )
+            compare.set_current(self._completed_tree)
+            result = compare
+        elif key in ("find", "empty"):
             report = (FindTab if key == "find" else EmptyTab)(
                 self._settings, self.runner, self.tabs
             )
             report.nodeSelected.connect(self._result_selected)
             report.contextMenuRequested.connect(self.contextMenuRequested.emit)
-            result: FindTab | EmptyTab | IssuesTab = report
+            result = report
         else:
             result = IssuesTab(self.tabs, runner=self.runner)
         return result
@@ -477,6 +509,7 @@ class MainWindow(QMainWindow):
             "age",
             "find",
             "empty",
+            "compare",
             "issues",
         ):
             return
@@ -662,6 +695,11 @@ class MainWindow(QMainWindow):
     def _snapshot_active(self) -> bool:
         return self._snapshot_tab is not None and self.tabs.currentWidget() is self._snapshot_tab
 
+    def _sync_compare_source(self) -> None:
+        page = self._pages.get("compare")
+        if isinstance(page, CompareTab):
+            page.set_current(self._completed_tree)
+
     def _sync_snapshot_actions(self) -> None:
         idle = not self._closing and self._snapshot_job is None
         active = self._snapshot_active()
@@ -836,6 +874,7 @@ class MainWindow(QMainWindow):
         self._latest_tree = None
         self._completed_tree = None
         self._sync_snapshot_actions()
+        self._sync_compare_source()
         self._total_bytes = 0
         self._issues.clear()
         self._issue_total = 0
@@ -917,6 +956,7 @@ class MainWindow(QMainWindow):
         metadata = result.tree.meta()
         self._completed_tree = None if result.summary.cancelled else result.tree
         self._sync_snapshot_actions()
+        self._sync_compare_source()
         self._issues = list(metadata.issues.first)
         self._issue_total = metadata.issues.total
         self._tree_ready(result.tree)
@@ -968,6 +1008,9 @@ class MainWindow(QMainWindow):
                 self.isMaximized(),
             )
             save_settings(self._settings, self._paths)
+        compare = self._pages.get("compare")
+        if isinstance(compare, CompareTab):
+            compare.clear()
         self._theme.close()
         event.accept()
         self.closed.emit()

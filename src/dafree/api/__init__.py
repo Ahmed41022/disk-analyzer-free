@@ -35,6 +35,7 @@ from dafree.api.analysis import (
     start_find_duplicates,
     top_n,
 )
+from dafree.api.diff import DiffRow, DiffSortKey, DiffStatus, DiffTree, DiffView, compare_trees
 from dafree.api.errors import (
     Cancelled,
     CorruptSnapshot,
@@ -220,6 +221,11 @@ __all__ = [
     "CmpOp",
     "CorruptSnapshot",
     "DafreeError",
+    "DiffRow",
+    "DiffSortKey",
+    "DiffStatus",
+    "DiffTree",
+    "DiffView",
     "DupGroup",
     "DupJob",
     "DupOptions",
@@ -280,6 +286,7 @@ __all__ = [
     "__version__",
     "age_histogram",
     "chart_data",
+    "compare_trees",
     "default_age_buckets",
     "ext_breakdown",
     "find",

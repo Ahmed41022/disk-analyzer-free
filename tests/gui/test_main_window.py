@@ -26,6 +26,7 @@ from dafree.api.types import ScanIssue
 from dafree.gui import main_window as module
 from dafree.gui.main_window import MainWindow
 from dafree.gui.views import tree_tab as tree_module
+from dafree.gui.views.compare_tab import CompareTab
 from dafree.gui.views.issues_tab import IssuesTab
 from dafree.gui.views.tree_tab import TreeTab
 from dafree.i18n import current_locale, setup
@@ -454,3 +455,32 @@ def test_initial_unit_preferences_match_status_and_table(
     expected = api.format_size(2048, settings.units, settings.unit_style)
     assert window.total_label.text() == "Total: " + expected
     assert page.table.tree_model.index(0, 1).data() == expected
+
+
+def test_compare_uses_latest_completed_scan(
+    make_window: WindowFactory, qtbot: QtBot, tmp_path: Path
+) -> None:
+    source = tmp_path / "source"
+    source.mkdir()
+    file = source / "content"
+    file.write_bytes(b"a")
+    baseline = tmp_path / "baseline.dafsnap"
+    api.save_snapshot(api.scan(api.ScanRequest([source])).tree, baseline)
+    file.write_bytes(b"abc")
+
+    window = make_window()
+    window.show_tab("compare")
+    page = window.tabs.currentWidget()
+    assert isinstance(page, CompareTab)
+    page.set_baseline(baseline)
+    assert not page.use_current.isEnabled()
+
+    window.start_scan(api.ScanRequest([source]))
+    qtbot.waitUntil(page.use_current.isEnabled, timeout=10_000)
+    page.use_current.setChecked(True)
+    with qtbot.waitSignal(page.ready, timeout=10_000):
+        qtbot.mouseClick(page.compare_button, Qt.MouseButton.LeftButton)
+    root = page.model.row(0)
+    assert root is not None
+    assert root.status is api.DiffStatus.GROWN
+    assert root.delta == 2

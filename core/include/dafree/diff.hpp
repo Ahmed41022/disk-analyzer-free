@@ -56,6 +56,12 @@ class DiffBuilder;
 /// An immutable comparison arena independent of the lifetimes of both source trees.
 class DiffTree {
   public:
+    DiffTree(const DiffTree &) = delete;
+    auto operator=(const DiffTree &) -> DiffTree & = delete;
+    DiffTree(DiffTree &&) noexcept = default;
+    auto operator=(DiffTree &&) noexcept -> DiffTree & = default;
+    ~DiffTree() = default;
+
     /// Return the number of nodes, including the synthetic root.
     [[nodiscard]] auto size() const noexcept -> std::uint32_t;
     /// Return a comparison node by ID.

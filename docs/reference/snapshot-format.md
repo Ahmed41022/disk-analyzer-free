@@ -33,8 +33,14 @@ identical under either overwrite policy.
 
 ## Native comparison
 
-A diff compares recorded paths. Scan roots must have identical recorded paths.
-Within a root, Windows and macOS use case-insensitive child matches based on the
+Use the desktop **Compare** tab to load a baseline snapshot and compare it with
+a second snapshot or the latest completed scan. Expand rows with a double-click
+or the arrow keys. Sort by any column, filter by status, or enter a minimum
+absolute size change and run the comparison again. Ancestor rows retain context
+for matching descendants. On the command line, use [`dafree diff`](../cli.md#compare-scans).
+
+A diff pairs scan roots by their exact recorded paths. Within a matched root,
+Windows and macOS use case-insensitive child matches based on the
 new scan's metadata. Linux compares name bytes. A rename or move appears as a
 removal at the old path and an addition at the new path.
 

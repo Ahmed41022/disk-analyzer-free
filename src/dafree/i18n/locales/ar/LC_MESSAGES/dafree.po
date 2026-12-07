@@ -1270,3 +1270,78 @@ msgstr "اللقطات (*.dafsnap)"
 
 msgid "{label}: {value}"
 msgstr "{label}: {value}"
+
+msgid "Added"
+msgstr "مضاف"
+
+msgid "All statuses"
+msgstr "كل الحالات"
+
+msgid "Baseline"
+msgstr "اللقطة المرجعية"
+
+msgid "Choose a baseline and a comparison scan."
+msgstr "اختر لقطة مرجعية وفحصًا للمقارنة."
+
+msgid "Choose baseline snapshot"
+msgstr "اختيار اللقطة المرجعية"
+
+msgid "Choose comparison snapshot"
+msgstr "اختيار لقطة المقارنة"
+
+msgid "Choose snapshot…"
+msgstr "اختيار لقطة…"
+
+msgid "Compare with"
+msgstr "المقارنة مع"
+
+msgid "Comparing scans…"
+msgstr "تجري مقارنة الفحوص…"
+
+msgid "Could not compare scans: {error}"
+msgstr "تعذرت مقارنة الفحوص: {error}"
+
+msgid "Enter a valid size for the minimum change."
+msgstr "أدخل حجمًا صالحًا للحد الأدنى للتغيير."
+
+msgid "Grown"
+msgstr "زاد الحجم"
+
+msgid "Minimum size change"
+msgstr "الحد الأدنى لتغير الحجم"
+
+msgid "New size"
+msgstr "الحجم الجديد"
+
+msgid "No matching changes."
+msgstr "لا توجد تغييرات مطابقة."
+
+msgid "No minimum"
+msgstr "بلا حد أدنى"
+
+msgid "Old size"
+msgstr "الحجم السابق"
+
+msgid "Percent change"
+msgstr "نسبة التغيير"
+
+msgid "Removed"
+msgstr "مزال"
+
+msgid "Shrunk"
+msgstr "انخفض الحجم"
+
+msgid "Size change"
+msgstr "تغير الحجم"
+
+msgid "Snapshot comparison"
+msgstr "مقارنة اللقطات"
+
+msgid "Status"
+msgstr "الحالة"
+
+msgid "Unchanged"
+msgstr "بلا تغيير"
+
+msgid "Use current scan"
+msgstr "استخدام الفحص الحالي"
