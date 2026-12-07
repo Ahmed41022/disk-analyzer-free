@@ -7,6 +7,7 @@ import io
 import json
 import os
 import sys
+from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING, Literal
 
 import click
@@ -42,15 +43,15 @@ def use_color(format_: OutputFormat, no_color: bool) -> bool:
 def write_analysis(
     state: CliState,
     columns: tuple[tuple[str, str], ...],
-    rows: list[dict[str, str | int]],
+    rows: Iterable[Mapping[str, str | int | float | None]],
 ) -> None:
     """Render aggregate rows in the selected CLI format."""
     if state.format == "json":
-        click.echo(json.dumps(rows, ensure_ascii=True))
+        click.echo(json.dumps([dict(row) for row in rows], ensure_ascii=True))
         return
     if state.format == "ndjson":
         for row in rows:
-            click.echo(json.dumps(row, ensure_ascii=True))
+            click.echo(json.dumps(dict(row), ensure_ascii=True))
         return
     if state.format == "csv":
         keys = [key for key, _ in columns]

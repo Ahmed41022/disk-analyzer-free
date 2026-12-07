@@ -2,6 +2,14 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0102 — 2026-12-07 — Compare recorded scans in the CLI and desktop
+
+Question: How should the command select a live comparison and how should the desktop handle large diffs?
+
+Choice: The CLI takes two snapshot files or one baseline with `--live`, which rescans its recorded targets with its saved options on the local platform. `--only` selects matching report rows. The desktop allows a second snapshot or the latest completed scan, performs the comparison in the task runner, and pages the native hierarchy. Its status filter keeps ancestor context. The minimum change is an absolute byte threshold, with the existing size parser accepting explicit units.
+
+Reasoning: The same native path matcher supports both entry points. Paging limits Python row objects, and separate signs and arrows make direction visible without relying on color. The CLI leaves sizes and deltas numeric in machine reports.
+
 ## D-0101 — 2026-12-07 — Execute confirmed deletes with relative filesystem operations
 
 Question: How should permanent deletion and recoverable trash preserve no-follow guarantees and keep the live scan accurate?

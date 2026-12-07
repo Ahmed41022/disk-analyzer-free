@@ -1713,7 +1713,7 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
   - **Depends on:** T7.1, T4.1
   - **Acceptance:** doctest `identical_all_unchanged`, `child_deltas_sum_to_parent` (random), `added_removed_detected`, `case_insensitive_for_windows_meta`.
 
-- [ ] **T7.4 — Compare view and `diff` CLI**
+- [x] **T7.4 — Compare view and `diff` CLI**
   - **Files:** C `src/dafree/cli/commands/diff.py`, `src/dafree/gui/models/diff_model.py`, `src/dafree/gui/views/compare_tab.py`.
   - **Behavior:** pick old (snapshot) and new (snapshot or current scan); tree table columns Name, Old size, New size, Δ size (sign + arrow + colour, never colour alone), Δ %, Status; filters by status and minimum delta; sortable. CLI table/json/csv with `--only`.
   - **Depends on:** T7.3, T4.5

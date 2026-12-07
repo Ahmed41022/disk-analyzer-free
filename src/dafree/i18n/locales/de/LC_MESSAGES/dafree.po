@@ -1271,3 +1271,78 @@ msgstr "Momentaufnahmen (*.dafsnap)"
 
 msgid "{label}: {value}"
 msgstr "{label}: {value}"
+
+msgid "Added"
+msgstr "Hinzugefügt"
+
+msgid "All statuses"
+msgstr "Alle Status"
+
+msgid "Baseline"
+msgstr "Ausgangsstand"
+
+msgid "Choose a baseline and a comparison scan."
+msgstr "Wählen Sie einen Ausgangsstand und einen Vergleichsscan aus."
+
+msgid "Choose baseline snapshot"
+msgstr "Ausgangssnapshot auswählen"
+
+msgid "Choose comparison snapshot"
+msgstr "Vergleichssnapshot auswählen"
+
+msgid "Choose snapshot…"
+msgstr "Snapshot auswählen…"
+
+msgid "Compare with"
+msgstr "Vergleichen mit"
+
+msgid "Comparing scans…"
+msgstr "Scans werden verglichen…"
+
+msgid "Could not compare scans: {error}"
+msgstr "Scans konnten nicht verglichen werden: {error}"
+
+msgid "Enter a valid size for the minimum change."
+msgstr "Geben Sie eine gültige Größe für die Mindeständerung ein."
+
+msgid "Grown"
+msgstr "Vergrößert"
+
+msgid "Minimum size change"
+msgstr "Mindestgrößenänderung"
+
+msgid "New size"
+msgstr "Neue Größe"
+
+msgid "No matching changes."
+msgstr "Keine passenden Änderungen."
+
+msgid "No minimum"
+msgstr "Kein Mindestwert"
+
+msgid "Old size"
+msgstr "Alte Größe"
+
+msgid "Percent change"
+msgstr "Prozentuale Änderung"
+
+msgid "Removed"
+msgstr "Entfernt"
+
+msgid "Shrunk"
+msgstr "Verkleinert"
+
+msgid "Size change"
+msgstr "Größenänderung"
+
+msgid "Snapshot comparison"
+msgstr "Snapshotvergleich"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Unchanged"
+msgstr "Unverändert"
+
+msgid "Use current scan"
+msgstr "Aktuellen Scan verwenden"

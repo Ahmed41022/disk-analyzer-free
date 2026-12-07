@@ -1284,3 +1284,71 @@ def start_find_duplicates(tree: Tree, scope: int, options: DupOptions) -> DupJob
 
 def hash_file(path: str, algorithm: HashAlgo) -> bytes:
     """Hash all bytes of a regular file."""
+
+class DiffStatus(enum.Enum):
+    ADDED = 0
+
+    REMOVED = 1
+
+    GROWN = 2
+
+    SHRUNK = 3
+
+    UNCHANGED = 4
+
+class DiffSortKey(enum.Enum):
+    NAME = 0
+
+    OLD_SIZE = 1
+
+    NEW_SIZE = 2
+
+    DELTA = 3
+
+    DELTA_PERCENT = 4
+
+    STATUS = 5
+
+class DiffRow:
+    """Copied comparison row."""
+
+    @property
+    def id(self) -> int: ...
+    @property
+    def depth(self) -> int: ...
+    @property
+    def has_children(self) -> bool: ...
+    @property
+    def expanded(self) -> bool: ...
+    @property
+    def name(self) -> str: ...
+    @property
+    def old_size(self) -> int: ...
+    @property
+    def new_size(self) -> int: ...
+    @property
+    def delta(self) -> int: ...
+    @property
+    def delta_percent(self) -> float | None: ...
+    @property
+    def status(self) -> DiffStatus: ...
+
+class DiffTree:
+    """Immutable comparison of recorded paths."""
+
+    def children(self, id: int) -> tuple[int, int]: ...
+    def row(self, id: int) -> DiffRow: ...
+
+class DiffView:
+    """Paged hierarchy of comparison rows."""
+
+    def __init__(self, tree: DiffTree) -> None: ...
+    def row_count(self) -> int: ...
+    def rows(self, start: int, count: int) -> list[DiffRow]: ...
+    def expand(self, id: int) -> int: ...
+    def collapse(self, id: int) -> int: ...
+    def set_sort(self, key: DiffSortKey, descending: bool = False) -> None: ...
+    def set_status_filter(self, status: DiffStatus | None) -> None: ...
+
+def compare_trees(old: Tree, now: Tree, prune_unchanged: bool, min_abs_delta: int) -> DiffTree:
+    """Compare two trees without reading current file contents."""

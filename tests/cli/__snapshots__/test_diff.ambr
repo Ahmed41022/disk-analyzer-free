@@ -1,0 +1,13 @@
+# serializer version: 1
+# name: test_diff_grown_only
+  list([
+    dict({
+      'delta': 2,
+      'delta_percent': 200.0,
+      'new_size': 3,
+      'old_size': 1,
+      'path': 'grown.txt',
+      'status': 'grown',
+    }),
+  ])
+# ---

@@ -1265,3 +1265,78 @@ msgstr "Snapshots (*.dafsnap)"
 
 msgid "{label}: {value}"
 msgstr "{label}: {value}"
+
+msgid "Added"
+msgstr "Added"
+
+msgid "All statuses"
+msgstr "All statuses"
+
+msgid "Baseline"
+msgstr "Baseline"
+
+msgid "Choose a baseline and a comparison scan."
+msgstr "Choose a baseline and a comparison scan."
+
+msgid "Choose baseline snapshot"
+msgstr "Choose baseline snapshot"
+
+msgid "Choose comparison snapshot"
+msgstr "Choose comparison snapshot"
+
+msgid "Choose snapshot…"
+msgstr "Choose snapshot…"
+
+msgid "Compare with"
+msgstr "Compare with"
+
+msgid "Comparing scans…"
+msgstr "Comparing scans…"
+
+msgid "Could not compare scans: {error}"
+msgstr "Could not compare scans: {error}"
+
+msgid "Enter a valid size for the minimum change."
+msgstr "Enter a valid size for the minimum change."
+
+msgid "Grown"
+msgstr "Grown"
+
+msgid "Minimum size change"
+msgstr "Minimum size change"
+
+msgid "New size"
+msgstr "New size"
+
+msgid "No matching changes."
+msgstr "No matching changes."
+
+msgid "No minimum"
+msgstr "No minimum"
+
+msgid "Old size"
+msgstr "Old size"
+
+msgid "Percent change"
+msgstr "Percent change"
+
+msgid "Removed"
+msgstr "Removed"
+
+msgid "Shrunk"
+msgstr "Shrunk"
+
+msgid "Size change"
+msgstr "Size change"
+
+msgid "Snapshot comparison"
+msgstr "Snapshot comparison"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Unchanged"
+msgstr "Unchanged"
+
+msgid "Use current scan"
+msgstr "Use current scan"
