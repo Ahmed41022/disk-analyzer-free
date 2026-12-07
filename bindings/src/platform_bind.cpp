@@ -1,5 +1,5 @@
 #include "bindings.hpp"
-#include "dafree/remove.hpp"
+#include "dafree/move.hpp"
 
 #include <mutex>
 #include <nanobind/stl/optional.h>
@@ -41,6 +41,10 @@ void bind_platform(nb::module_ &module) {
                      })
         .def_ro("complete", &platform::RemoveReport::complete)
         .def_ro("trash_unavailable", &platform::RemoveReport::trash_unavailable);
+    nb::class_<platform::MoveReport, platform::RemoveReport>(module, "MoveReport",
+                                                             "Outcome of an anchored move.")
+        .def_ro("conflict", &platform::MoveReport::conflict)
+        .def_ro("destination_written", &platform::MoveReport::destination_written);
     nb::class_<PlatformNamespace>(module, "platform", "Native platform services.")
         .def_static(
             "capture_path_nofollow",
@@ -75,6 +79,28 @@ void bind_platform(nb::module_ &module) {
             nb::arg("root"), nb::arg("relative"), nb::arg("anchor"), nb::arg("entry"),
             nb::arg("dry_run"), nb::arg("trash"), nb::arg("home"), nb::arg("data_home"),
             "Revalidate a planned path and act without following links.")
+        .def_static(
+            "move_nofollow",
+            // NOLINTBEGIN(bugprone-easily-swappable-parameters)
+            [](const nb::str &root, const nb::str &relative, const platform::RemoveIdentity &anchor,
+               const platform::RemoveIdentity &entry, const nb::str &target,
+               const platform::RemoveIdentity &target_identity, bool dry_run, bool overwrite,
+               bool verify) {
+                // NOLINTEND(bugprone-easily-swappable-parameters)
+                const auto base = encode_native(root);
+                const auto leaf = encode_native(relative);
+                const auto destination = encode_native(target);
+                const platform::PathCaptureRequest request{.root = base, .relative = leaf};
+                const platform::MoveTarget path{.directory = destination,
+                                                .identity = target_identity};
+                const platform::MoveOptions options{
+                    .source = {anchor, entry, dry_run}, .overwrite = overwrite, .verify = verify};
+                nb::gil_scoped_release release;
+                return platform::move_tree_nofollow(request, path, options);
+            },
+            nb::arg("root"), nb::arg("relative"), nb::arg("anchor"), nb::arg("entry"),
+            nb::arg("target"), nb::arg("target_identity"), nb::arg("dry_run"), nb::arg("overwrite"),
+            nb::arg("verify"), "Move a confirmed entry through no-follow filesystem handles.")
         .def_static(
             "volumes",
             [] {

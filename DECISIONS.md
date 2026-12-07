@@ -2,6 +2,22 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0104 — 2026-12-08 — Guard metadata during cross-volume moves
+
+Question: How should a cross-volume move handle extended metadata that the original copy did not transfer?
+
+Choice: Copy and verify POSIX extended attributes through the opened entries or a descriptor-relative no-follow symlink lookup. Retain a digest for source removal checks and refuse cross-volume copies when one entry exceeds 64 MiB of extended attribute names and values. On Windows, query streams on the opened source handles and refuse cross-volume copies with named streams or unverifiable stream information. Same-volume renames retain the source object and its streams. Check the Windows destination's ACL capability in the cross-volume dry run as well.
+
+Reasoning: Publication must preserve the data it verifies. An unsupported metadata operation must leave the original available. The Windows copy still requires private destination permissions, and named stream copying needs its own verified implementation.
+
+## D-0103 — 2026-12-07 — Verify cross-volume moves before removing sources
+
+Question: How should file moves honor no-follow operations during copy, publication, and source removal?
+
+Choice: Use native relative renames on the same volume. Across volumes, copy into a private destination workspace, keep link targets as link data, and verify each regular file's size and optional BLAKE3 digest. Preserve modification times and the read-only bit. Confirm that copied source entries retain their recorded identities before deleting them. Publish by relative rename. Windows uses an owner-only destination workspace and requires filesystem ACL support for this path. The newly copied entries retain those private permissions. If removing the source fails after publication, report the verified copy and preserve the remaining source entries for recovery. The live scan removes entries confirmed moved or deleted. Destination refresh belongs to T8.6.
+
+Reasoning: The copy and cleanup keep the original safe while publication is pending. A source record prevents the cleanup from deleting children that appeared or changed after copying. Linux tests use two real filesystems inside a test directory. Native fixtures exercise the copy and guarded removal on operating systems where a second test volume may be unavailable.
+
 ## D-0102 — 2026-12-07 — Compare recorded scans in the CLI and desktop
 
 Question: How should the command select a live comparison and how should the desktop handle large diffs?

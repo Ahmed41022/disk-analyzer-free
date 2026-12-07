@@ -847,7 +847,7 @@ Rules (each has a dedicated test):
 6. Trash is the default. The native backend moves the entry into a same-volume Trash or Recycle Bin and preserves recovery metadata where the format supports it. An unavailable trash reports `TRASH_UNAVAILABLE`. Permanent removal requires its own explicit plan and confirmation.
 7. `dry_run=True` consumes the plan confirmation, runs no-follow identity and traversal checks, and reports the projected outcome without modifying the filesystem or live tree.
 8. After execution, the live tree excludes the entries confirmed removed and re-aggregates their ancestors. A partially removed folder remains visible with its surviving entries. View updates are integrated in T8.5.
-9. Move: same volume ⇒ `os.rename`; cross-volume ⇒ copy (1 MiB buffers, preserve mtime and read-only bit) + verify size (+ BLAKE3 via `_core.hash_file` when `verify`) + delete source; on failure the partial destination is removed. Destination conflicts ⇒ skipped unless `overwrite=True` (never default).
+9. Moves use native no-follow operations on the confirmed source and destination. Use a relative rename on the same volume. For a cross-volume move, copy in 1 MiB blocks, preserve modification time and the read-only bit, validate file sizes, and verify BLAKE3 hashes by default. Publish the complete copy before deleting the verified source. Conflicts preserve both entries unless execution explicitly requests overwrite.
 
 ### 2.16 Export formats
 
@@ -1736,11 +1736,12 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
   - **Depends on:** T8.1
   - **Acceptance (3 OSes):** `test_symlink_to_outside_dir_deletes_link_only` (target files' hashes unchanged), `test_junction_deleted_target_survives` (Windows), `test_dir_containing_symlink_not_followed`, `test_changed_since_scan_skipped`, `test_dry_run_changes_nothing` (full fixture hash before/after), `test_trash_moves_file` (Linux: `XDG_DATA_HOME` pointed at a temp dir; macOS: test-owned home Trash, Windows: test-owned Recycle Bin directory and recovery record), `test_permanent_requires_permanent_mode`, `test_mount_inside_dir_not_crossed` (Linux, `needs_mounts`), `test_tree_reaggregated_after_delete`; doctest `remove_tree_does_not_follow_symlinks`.
 
-- [ ] **T8.3 — Move**
+- [x] **T8.3 — Move**
   - **Files:** C `src/dafree/actions/move.py`, `tests/integration/test_move.py`.
-  - **Behavior:** rule 9 of §2.15; copy uses `shutil.copyfileobj` with 1 MiB buffer per file + `os.utime` + read-only bit; directories copied by our own iterative walker that never follows links (`os.scandir` + `follow_symlinks=False`; symlinks recreated as symlinks); verify size (+ `_core.hash_file` BLAKE3 when `verify`); source removed only after successful verify (via `remove_tree_nofollow`); partial destination removed on failure.
+  - **Behavior:** rule 9 of §2.15. Copy into a temporary directory on the destination volume and recreate supported links without entering them. Use the native removal guard to check source identities and timestamps again. Discard the temporary copy before publication on failure. Report any verified destination that remains after incomplete source removal.
+  - **D-0104:** Copy and verify POSIX extended attributes. Refuse cross-volume Windows moves with named data streams or unverifiable stream information.
   - **Depends on:** T8.1, T8.2
-  - **Acceptance:** `test_move_same_volume_renames`, `test_move_cross_volume_copies_and_verifies` (Linux tmpfs with `needs_mounts`; elsewhere simulated by injecting an `FsOps` protocol whose `same_volume` returns False), `test_move_conflict_skipped_without_overwrite`, `test_move_dry_run_noop`, `test_move_symlink_recreated_not_followed`.
+  - **Acceptance:** `test_move_same_volume_renames`, `test_move_cross_volume_copies_and_verifies` (Linux tmpfs with `needs_mounts`; macOS and Windows native fixtures exercise the same verified copy and removal path in test-owned directories), `test_move_conflict_skipped_without_overwrite`, `test_move_dry_run_noop`, `test_move_symlink_recreated_not_followed`.
 
 - [ ] **T8.4 — CLI `delete` and `mv`**
   - **Files:** C `src/dafree/cli/commands/{delete.py,mv.py}`, `tests/cli/test_delete_mv.py`.

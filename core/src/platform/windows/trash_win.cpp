@@ -1,40 +1,17 @@
 #include "../remove_internal.hpp"
 #include "action_path.hpp"
 
-#include <sddl.h>
 #include <winternl.h>
 
 #include <bit>
 #include <cstddef>
 #include <cstring>
 #include <limits>
-#include <memory>
 #include <random>
 #include <utility>
 
 namespace dafree::platform {
 namespace {
-
-auto user_sid() -> std::wstring {
-    HANDLE token = nullptr;
-    if (!::OpenProcessToken(::GetCurrentProcess(), TOKEN_QUERY, &token))
-        detail::fail("", ::GetLastError());
-    const detail::UniqueHandle owner(token);
-    DWORD length = 0;
-    if (::GetTokenInformation(owner.get(), TokenUser, nullptr, 0, &length) ||
-        ::GetLastError() != ERROR_INSUFFICIENT_BUFFER)
-        detail::fail("", ::GetLastError());
-    std::vector<std::byte> storage(length);
-    if (!::GetTokenInformation(owner.get(), TokenUser, storage.data(), length, &length))
-        detail::fail("", ::GetLastError());
-    const auto *user = reinterpret_cast<const TOKEN_USER *>(storage.data());
-    wchar_t *sid = nullptr;
-    if (!::ConvertSidToStringSidW(user->User.Sid, &sid))
-        detail::fail("", ::GetLastError());
-    const auto free = [](wchar_t *value) { ::LocalFree(value); };
-    const std::unique_ptr<wchar_t, decltype(free)> text(sid, free);
-    return std::wstring(text.get());
-}
 
 struct RecycleDirectory {
     detail::UniqueHandle root;
@@ -51,7 +28,7 @@ auto open_recycle_directory(const detail::ActionPath &source, std::wstring_view 
     auto root = detail::open_action_component(volume, L"$Recycle.Bin", true);
     if (detail::action_metadata(root.get()).kind != EntryKind::Dir)
         detail::fail(source.capture.path, ERROR_CANT_ACCESS_FILE);
-    auto bucket = detail::open_action_component(root.get(), user_sid(), true,
+    auto bucket = detail::open_action_component(root.get(), detail::action_user_sid(), true,
                                                 FILE_ADD_FILE | FILE_ADD_SUBDIRECTORY);
     const auto identity = detail::action_metadata(bucket.get());
     if (identity.kind != EntryKind::Dir || identity.dev != source.capture.entry.dev)
@@ -101,7 +78,10 @@ auto recycle_name(std::wstring_view original) -> std::wstring {
     return name;
 }
 
-void rename_into(HANDLE source, HANDLE directory, std::wstring_view name) {
+} // namespace
+
+auto detail::rename_action_entry(HANDLE source, HANDLE directory, std::wstring_view name,
+                                 bool overwrite) -> DWORD {
     // FileRenameInformation uses the target directory handle and a single relative name.
     struct RenameInformation {
         BOOLEAN replace;
@@ -119,12 +99,13 @@ void rename_into(HANDLE source, HANDLE directory, std::wstring_view name) {
     const auto error =
         std::bit_cast<ConvertStatus>(::GetProcAddress(library, "RtlNtStatusToDosError"));
     if (!rename || !error)
-        detail::fail("", ERROR_CALL_NOT_IMPLEMENTED);
+        return ERROR_CALL_NOT_IMPLEMENTED;
     const auto bytes = name.size() * sizeof(wchar_t);
     constexpr auto prefix = offsetof(RenameInformation, name);
     if (bytes > std::numeric_limits<ULONG>::max() - sizeof(RenameInformation))
-        detail::fail("", ERROR_FILENAME_EXCED_RANGE);
-    const RenameInformation header{FALSE, directory, static_cast<ULONG>(bytes), {L'\0'}};
+        return ERROR_FILENAME_EXCED_RANGE;
+    const RenameInformation header{
+        static_cast<BOOLEAN>(overwrite), directory, static_cast<ULONG>(bytes), {L'\0'}};
     std::vector<std::byte> buffer(sizeof(RenameInformation) + bytes);
     std::memcpy(buffer.data(), &header, prefix);
     std::memcpy(buffer.data() + prefix, name.data(), bytes);
@@ -132,11 +113,8 @@ void rename_into(HANDLE source, HANDLE directory, std::wstring_view name) {
     constexpr auto rename_information = static_cast<FILE_INFORMATION_CLASS>(10);
     const auto result = rename(source, &status, buffer.data(), static_cast<ULONG>(buffer.size()),
                                rename_information);
-    if (result < 0)
-        detail::fail("", error(result));
+    return result < 0 ? error(result) : ERROR_SUCCESS;
 }
-
-} // namespace
 
 void detail::recycle_in_directory(HANDLE source, HANDLE destination, std::wstring_view original,
                                   std::uint64_t bytes) {
@@ -156,7 +134,9 @@ void detail::recycle_in_directory(HANDLE source, HANDLE destination, std::wstrin
             fail("", ERROR_WRITE_FAULT);
         if (!::FlushFileBuffers(metadata.get()))
             fail("", ::GetLastError());
-        rename_into(source, destination, L"$R" + suffix);
+        const auto status = rename_action_entry(source, destination, L"$R" + suffix);
+        if (status != ERROR_SUCCESS)
+            fail("", status);
     } catch (...) {
         dispose_action_entry(metadata.get(), "");
         throw;

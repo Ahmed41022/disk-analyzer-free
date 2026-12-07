@@ -1,5 +1,6 @@
 #include "action_path.hpp"
 
+#include <sddl.h>
 #include <winioctl.h>
 #include <winternl.h>
 
@@ -8,6 +9,7 @@
 #include <cstddef>
 #include <cstring>
 #include <limits>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -22,7 +24,7 @@ constexpr ULONG kNonDirectory = 0x00000040;
 constexpr ULONG kCaseInsensitive = 0x40;
 
 auto open_relative(HANDLE parent, std::wstring_view name, bool directory, DWORD extra_access,
-                   bool create) -> detail::UniqueHandle {
+                   bool create, PSECURITY_DESCRIPTOR security = nullptr) -> detail::UniqueHandle {
     const auto library = ::GetModuleHandleW(L"ntdll.dll");
     const auto open =
         std::bit_cast<decltype(&::NtCreateFile)>(::GetProcAddress(library, "NtCreateFile"));
@@ -41,6 +43,7 @@ auto open_relative(HANDLE parent, std::wstring_view name, bool directory, DWORD 
     attributes.Length = sizeof(attributes);
     attributes.RootDirectory = parent;
     attributes.ObjectName = &text;
+    attributes.SecurityDescriptor = security;
     // The DOS device anchor is case insensitive. Leaf components come from
     // the scan and retain their exact spelling, including on case-sensitive dirs.
     attributes.Attributes = parent == nullptr ? kCaseInsensitive : 0;
@@ -53,7 +56,7 @@ auto open_relative(HANDLE parent, std::wstring_view name, bool directory, DWORD 
              &attributes, &status, nullptr, create ? FILE_ATTRIBUTE_NORMAL : 0,
              create ? 0 : FILE_SHARE_READ | FILE_SHARE_WRITE, create ? kCreateNew : kOpenExisting,
              kOpenReparsePoint | kSynchronousIo | (directory ? kDirectory : 0) |
-                 (create ? kNonDirectory : 0),
+                 (create && !directory ? kNonDirectory : 0),
              nullptr, 0);
     if (result < 0)
         detail::fail("", error(result));
@@ -89,8 +92,35 @@ auto detail::open_action_component(HANDLE parent, std::wstring_view name, bool d
     return open_relative(parent, name, directory, extra_access, false);
 }
 
-auto detail::create_action_file(HANDLE parent, std::wstring_view name) -> UniqueHandle {
-    return open_relative(parent, name, false, DELETE | FILE_WRITE_DATA, true);
+auto detail::create_action_file(HANDLE parent, std::wstring_view name, DWORD access)
+    -> UniqueHandle {
+    return open_relative(parent, name, false, DELETE | FILE_WRITE_DATA | access, true);
+}
+
+auto detail::create_action_directory(HANDLE parent, std::wstring_view name, DWORD access,
+                                     PSECURITY_DESCRIPTOR security) -> UniqueHandle {
+    return open_relative(parent, name, true, DELETE | access, true, security);
+}
+
+auto detail::action_user_sid() -> std::wstring {
+    HANDLE token = nullptr;
+    if (!::OpenProcessToken(::GetCurrentProcess(), TOKEN_QUERY, &token))
+        detail::fail("", ::GetLastError());
+    const detail::UniqueHandle owner(token);
+    DWORD length = 0;
+    if (::GetTokenInformation(owner.get(), TokenUser, nullptr, 0, &length) ||
+        ::GetLastError() != ERROR_INSUFFICIENT_BUFFER)
+        detail::fail("", ::GetLastError());
+    std::vector<std::byte> storage(length);
+    if (!::GetTokenInformation(owner.get(), TokenUser, storage.data(), length, &length))
+        detail::fail("", ::GetLastError());
+    const auto *user = reinterpret_cast<const TOKEN_USER *>(storage.data());
+    wchar_t *sid = nullptr;
+    if (!::ConvertSidToStringSidW(user->User.Sid, &sid))
+        detail::fail("", ::GetLastError());
+    const auto free = [](wchar_t *value) { ::LocalFree(value); };
+    const std::unique_ptr<wchar_t, decltype(free)> text(sid, free);
+    return std::wstring(text.get());
 }
 
 auto detail::action_metadata(HANDLE handle) -> RawEntry {
@@ -155,15 +185,16 @@ auto final_path(HANDLE handle) -> std::string {
     return detail::to_wtf8(name);
 }
 
-auto descend(HANDLE parent, const std::wstring &name) -> detail::UniqueHandle {
-    auto next = detail::open_action_component(parent, name, true);
+auto descend(HANDLE parent, const std::wstring &name, DWORD access = 0) -> detail::UniqueHandle {
+    auto next = detail::open_action_component(parent, name, true, access);
     if (detail::action_metadata(next.get()).kind != EntryKind::Dir)
         detail::fail("", ERROR_CANT_ACCESS_FILE);
     return next;
 }
 } // namespace
 
-auto detail::open_action_path(const PathCaptureRequest &request, DWORD leaf_access) -> ActionPath {
+auto detail::open_action_path(const PathCaptureRequest &request, DWORD leaf_access,
+                              DWORD anchor_access) -> ActionPath {
     const auto &[root, relative] = request;
     if (root.find('\0') != std::string_view::npos || root.starts_with("\\\\.\\") ||
         !(root.starts_with("\\\\") ||
@@ -192,12 +223,15 @@ auto detail::open_action_path(const PathCaptureRequest &request, DWORD leaf_acce
     const auto anchor = L"\\??\\" + native.substr(4, end - 4);
     std::vector<detail::UniqueHandle> handles;
     handles.reserve(root_parts.size() + relative_parts.size() + 1);
-    auto volume = open_action_component(nullptr, anchor, true);
+    const DWORD volume_access = root_parts.empty() ? anchor_access : 0;
+    auto volume = open_action_component(nullptr, anchor, true, volume_access);
     if (action_metadata(volume.get()).kind != EntryKind::Dir)
         detail::fail(root, ERROR_CANT_ACCESS_FILE);
     handles.push_back(std::move(volume));
-    for (const auto &name : root_parts)
-        handles.push_back(descend(handles.back().get(), name));
+    for (const auto &name : root_parts) {
+        const DWORD access = &name == &root_parts.back() ? anchor_access : 0;
+        handles.push_back(descend(handles.back().get(), name, access));
+    }
     PathCapture result;
     result.root = action_metadata(handles.back().get());
     if (relative_parts.empty()) {

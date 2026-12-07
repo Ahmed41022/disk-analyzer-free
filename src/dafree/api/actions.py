@@ -64,6 +64,12 @@ def capture_path_nofollow(root: Path, relative: str) -> PathCapture:
     return PathCapture(copy(result.root), copy(result.entry), result.path, result.crossed_mount)
 
 
+def _native_identity(value: PathIdentity) -> _core.RemoveIdentity:
+    return _core.RemoveIdentity(
+        _core.EntryKind(value.kind.value), value.dev, *value.ino, value.size, value.mtime
+    )
+
+
 def delete_nofollow(  # noqa: PLR0913
     root: str,
     relative: str,
@@ -75,23 +81,22 @@ def delete_nofollow(  # noqa: PLR0913
 ) -> Removal:
     """Recheck both retained identities and perform one native action."""
 
-    def native(value: PathIdentity) -> _core.RemoveIdentity:
-        return _core.RemoveIdentity(
-            _core.EntryKind(value.kind.value), value.dev, *value.ino, value.size, value.mtime
-        )
-
     data_home = os.environ.get("XDG_DATA_HOME", "") if trash else ""
     home = str(Path.home()) if trash else ""
     result = _core.platform.delete_nofollow(
         root,
         relative,
-        native(anchor),
-        native(entry),
+        _native_identity(anchor),
+        _native_identity(entry),
         dry_run,
         trash,
         home,
         data_home if Path(data_home).is_absolute() else "",
     )
+    return _removal(result)
+
+
+def _removal(result: _core.RemoveReport) -> Removal:
     return Removal(
         result.removed_files,
         result.removed_dirs,
@@ -105,3 +110,39 @@ def delete_nofollow(  # noqa: PLR0913
         result.complete,
         result.trash_unavailable,
     )
+
+
+@dataclass(frozen=True)
+class MoveOutcome:
+    """The source and destination effects of one native move."""
+
+    removal: Removal
+    conflict: bool
+    destination_written: bool
+
+
+def move_nofollow(  # noqa: PLR0913 -- Distinct identities and execution options.
+    root: str,
+    relative: str,
+    anchor: PathIdentity,
+    entry: PathIdentity,
+    *,
+    destination: Path,
+    destination_identity: PathIdentity,
+    dry_run: bool,
+    overwrite: bool,
+    verify: bool,
+) -> MoveOutcome:
+    """Move one entry through its captured source and destination anchors."""
+    result = _core.platform.move_nofollow(
+        root,
+        relative,
+        _native_identity(anchor),
+        _native_identity(entry),
+        str(destination),
+        _native_identity(destination_identity),
+        dry_run,
+        overwrite,
+        verify,
+    )
+    return MoveOutcome(_removal(result), result.conflict, result.destination_written)
