@@ -39,6 +39,9 @@ if(UNIX)
   target_sources(dafree_core PRIVATE src/platform/posix/read_dir.cpp
                                     src/platform/posix/capture.cpp
                                     src/platform/posix/remove_tree.cpp
+                                    src/platform/posix/move.cpp
+                                    src/platform/posix/move_copy.cpp
+                                    src/platform/posix/action_workspace.cpp
                                     src/platform/posix/trash.cpp
                                     src/platform/posix/content_reader.cpp
                                     src/platform/posix/stat.cpp
@@ -58,6 +61,8 @@ if(WIN32)
   target_sources(dafree_core PRIVATE src/platform/windows/read_dir_win.cpp
                                     src/platform/windows/capture.cpp
                                     src/platform/windows/remove_tree_win.cpp
+                                    src/platform/windows/move_win.cpp
+                                    src/platform/windows/move_copy_win.cpp
                                     src/platform/windows/trash_win.cpp
                                     src/platform/windows/content_reader_win.cpp
                                     src/platform/windows/fileid.cpp

@@ -25,6 +25,7 @@ class BlockReason(Enum):
     CHANGED_SINCE_SCAN = "changed_since_scan"
     MISSING = "missing"
     TRASH_UNAVAILABLE = "trash_unavailable"
+    DESTINATION_EXISTS = "destination_exists"
     IS_MOUNT_POINT = "is_mount_point"
     INSIDE_MOUNT_POINT = "inside_mount_point"
     IS_SNAPSHOT = "is_snapshot"

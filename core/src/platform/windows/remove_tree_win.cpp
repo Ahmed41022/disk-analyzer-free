@@ -35,8 +35,10 @@ auto open_frame(detail::UniqueHandle directory, std::string_view display, Remove
 }
 
 auto dispose_entry(HANDLE handle, const RawEntry &entry, std::string_view display, bool dry_run,
-                   RemoveReport &report) -> bool {
+                   RemoveReport &report, const detail::RemovalGuard &guard) -> bool {
     try {
+        if (guard)
+            guard(handle, entry, display, detail::RemovalPhase::BeforeUnlink);
         if (!dry_run) {
             report.partial_removals.emplace_back(display);
             try {
@@ -55,7 +57,8 @@ auto dispose_entry(HANDLE handle, const RawEntry &entry, std::string_view displa
 }
 
 auto remove_descendants(detail::UniqueHandle directory, std::uint64_t device, std::string path,
-                        bool dry_run, RemoveReport &report) -> bool {
+                        bool dry_run, RemoveReport &report, const detail::RemovalGuard &guard)
+    -> bool {
     std::vector<DirectoryFrame> frames;
     frames.push_back(open_frame(std::move(directory), path, report));
     while (!frames.empty()) {
@@ -82,9 +85,11 @@ auto remove_descendants(detail::UniqueHandle directory, std::uint64_t device, st
                 if (!detail::same_remove_identity(entry, expected, true))
                     throw IoError(display, IssueKind::Changed, "action entry identity changed");
                 if (entry.kind == EntryKind::Dir) {
+                    if (guard)
+                        guard(child.get(), entry, display, detail::RemovalPhase::BeforeChildren);
                     frames.push_back(open_frame(std::move(child), display, report));
                     path = display;
-                } else if (!dispose_entry(child.get(), entry, display, dry_run, report)) {
+                } else if (!dispose_entry(child.get(), entry, display, dry_run, report, guard)) {
                     frame.kept_child = true;
                 }
             } catch (const IoError &error) {
@@ -96,8 +101,8 @@ auto remove_descendants(detail::UniqueHandle directory, std::uint64_t device, st
 
         RawEntry entry;
         entry.kind = EntryKind::Dir;
-        const bool removed =
-            !frame.kept_child && dispose_entry(frame.directory.get(), entry, path, dry_run, report);
+        const bool removed = !frame.kept_child && dispose_entry(frame.directory.get(), entry, path,
+                                                                dry_run, report, guard);
         if (removed && !dry_run)
             detail::collapse_removed_subtree(report, frame.removal_start);
         frames.pop_back();
@@ -123,17 +128,32 @@ void detail::dispose_action_entry(HANDLE handle, std::string_view display) {
         fail(display, ::GetLastError());
 }
 
+auto detail::duplicate_action_handle(HANDLE handle, std::string_view display) -> UniqueHandle {
+    const auto process = ::GetCurrentProcess();
+    HANDLE copy = INVALID_HANDLE_VALUE;
+    if (!::DuplicateHandle(process, handle, process, &copy, 0, FALSE, DUPLICATE_SAME_ACCESS))
+        fail(display, ::GetLastError());
+    return UniqueHandle(copy);
+}
+
+auto detail::dispose_action_tree(HANDLE handle, const RawEntry &entry, std::string_view path,
+                                 RemoveReport &report, const RemovalGuard &guard) -> bool {
+    if (entry.kind != EntryKind::Dir)
+        return dispose_entry(handle, entry, path, false, report, guard);
+    if (guard)
+        guard(handle, entry, path, detail::RemovalPhase::BeforeChildren);
+    return remove_descendants(duplicate_action_handle(handle, path), entry.dev, std::string(path),
+                              false, report, guard);
+}
+
 auto detail::check_trash_contents(HANDLE handle, const RawEntry &entry, std::string_view path,
                                   RemoveReport &report) -> bool {
     if (entry.kind != EntryKind::Dir) {
         count_removed(report, entry);
         return true;
     }
-    const auto process = ::GetCurrentProcess();
-    HANDLE copy = INVALID_HANDLE_VALUE;
-    if (!::DuplicateHandle(process, handle, process, &copy, 0, FALSE, DUPLICATE_SAME_ACCESS))
-        fail(path, ::GetLastError());
-    return remove_descendants(UniqueHandle(copy), entry.dev, std::string(path), true, report);
+    return remove_descendants(duplicate_action_handle(handle, path), entry.dev, std::string(path),
+                              true, report, {});
 }
 
 auto remove_tree_nofollow(const PathCaptureRequest &request, const RemoveOptions &options)
@@ -157,9 +177,9 @@ auto remove_tree_nofollow(const PathCaptureRequest &request, const RemoveOptions
             throw IoError(captured.path, IssueKind::Changed, "action entry identity changed");
         report.complete = captured.entry.kind == EntryKind::Dir
                               ? remove_descendants(std::move(location.leaf), captured.entry.dev,
-                                                   captured.path, options.dry_run, report)
+                                                   captured.path, options.dry_run, report, {})
                               : dispose_entry(location.leaf.get(), captured.entry, captured.path,
-                                              options.dry_run, report);
+                                              options.dry_run, report, {});
     } catch (const IoError &error) {
         detail::append_remove_failure(report, error, request.relative);
     }

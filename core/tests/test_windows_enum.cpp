@@ -1,4 +1,5 @@
 #include "../src/platform/windows/action_path.hpp"
+#include "../src/platform/windows/move_copy_win.hpp"
 #include "dafree/platform.hpp"
 #include "dafree/remove.hpp"
 
@@ -63,6 +64,30 @@ void write_file(const std::wstring &path, std::string_view bytes) {
     REQUIRE(
         ::WriteFile(file.get(), bytes.data(), static_cast<DWORD>(bytes.size()), &written, nullptr));
     REQUIRE(written == bytes.size());
+}
+
+void write_stream(const std::wstring &path, std::wstring_view stream, std::string_view bytes) {
+    const auto name = path + L":" + std::wstring(stream) + L":$DATA";
+    detail::UniqueHandle file(::CreateFileW(name.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
+                                            FILE_ATTRIBUTE_NORMAL, nullptr));
+    REQUIRE(file.get() != INVALID_HANDLE_VALUE);
+    DWORD written = 0;
+    REQUIRE(
+        ::WriteFile(file.get(), bytes.data(), static_cast<DWORD>(bytes.size()), &written, nullptr));
+    REQUIRE(written == bytes.size());
+}
+
+auto read_stream(const std::wstring &path, std::wstring_view stream) -> std::string {
+    const auto name = path + L":" + std::wstring(stream) + L":$DATA";
+    constexpr DWORD sharing = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE;
+    detail::UniqueHandle file(::CreateFileW(name.c_str(), GENERIC_READ, sharing, nullptr,
+                                            OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr));
+    REQUIRE(file.get() != INVALID_HANDLE_VALUE);
+    std::array<char, 128> buffer{};
+    DWORD read = 0;
+    REQUIRE(
+        ::ReadFile(file.get(), buffer.data(), static_cast<DWORD>(buffer.size()), &read, nullptr));
+    return {buffer.data(), read};
 }
 
 const dafree::RawEntry *find(const dafree::DirListing &listing, std::string_view name) {
@@ -267,4 +292,100 @@ TEST_CASE("windows_cloud_tags_remain_unopened_files") {
         CHECK(entry.kind == dafree::EntryKind::File);
         CHECK(entry.cloud);
     }
+}
+
+TEST_CASE("verified_move_copies_a_windows_tree_before_removing_source") {
+    const TempDir temp;
+    const auto origin = temp.root + L"\\source";
+    const auto selected = origin + L"\\selected";
+    const auto dest = temp.root + L"\\dest";
+    const auto keep = temp.root + L"\\keep";
+    REQUIRE(::CreateDirectoryW(origin.c_str(), nullptr));
+    REQUIRE(::CreateDirectoryW(selected.c_str(), nullptr));
+    REQUIRE(::CreateDirectoryW(dest.c_str(), nullptr));
+    REQUIRE(::CreateDirectoryW(keep.c_str(), nullptr));
+    write_file(selected + L"\\data.bin", "source data");
+    write_file(keep + L"\\outside.txt", "untouched");
+    make_junction(selected + L"\\link", keep);
+
+    const auto source_root = detail::to_wtf8(origin);
+    const auto target_root = detail::to_wtf8(dest);
+    const auto source = detail::open_action_path({.root = source_root, .relative = "selected"},
+                                                 DELETE | FILE_LIST_DIRECTORY);
+    const auto target = detail::open_action_path({.root = target_root, .relative = {}}, 0,
+                                                 FILE_ADD_FILE | FILE_ADD_SUBDIRECTORY);
+    dafree::platform::MoveReport report;
+    detail::move_across_volumes(source, target.ancestors.back().get(), L"selected",
+                                target_root + "\\selected", {}, report);
+    for (const auto &issue : report.failures)
+        INFO(issue.path << ": " << issue.message);
+    REQUIRE(report.complete);
+    CHECK(report.destination_written);
+    CHECK(report.removed_files == 2);
+    CHECK(report.removed_dirs == 1);
+    const auto moved = dafree::platform::read_dir(target_root + "\\selected");
+    const auto *file = find(moved, "data.bin");
+    REQUIRE(file != nullptr);
+    CHECK(file->size == 11);
+    const auto *link = find(moved, "link");
+    REQUIRE(link != nullptr);
+    CHECK(link->kind == dafree::EntryKind::Junction);
+    CHECK(::GetFileAttributesW(selected.c_str()) == INVALID_FILE_ATTRIBUTES);
+    CHECK(::GetFileAttributesW((keep + L"\\outside.txt").c_str()) != INVALID_FILE_ATTRIBUTES);
+}
+
+TEST_CASE("cross_volume_move_refuses_named_streams_on_files_and_directories") {
+    TempDir temp;
+    const auto origin = temp.root + L"\\source";
+    const auto selected = origin + L"\\selected";
+    const auto dest = temp.root + L"\\dest";
+    REQUIRE(::CreateDirectoryW(origin.c_str(), nullptr));
+    REQUIRE(::CreateDirectoryW(selected.c_str(), nullptr));
+    REQUIRE(::CreateDirectoryW(dest.c_str(), nullptr));
+    const auto file = selected + L"\\payload.bin";
+    write_file(file, "main bytes");
+    write_stream(file, L"metadata", "file stream bytes");
+    write_stream(selected, L"directory-metadata", "directory stream bytes");
+
+    const auto source_root = detail::to_wtf8(origin);
+    const auto target_root = detail::to_wtf8(dest);
+    const auto source = detail::open_action_path({.root = source_root, .relative = "selected"},
+                                                 DELETE | FILE_LIST_DIRECTORY);
+    const auto target = detail::open_action_path({.root = target_root, .relative = {}}, 0,
+                                                 FILE_ADD_FILE | FILE_ADD_SUBDIRECTORY);
+    dafree::platform::MoveReport report;
+    CHECK_THROWS_AS(detail::move_across_volumes(source, target.ancestors.back().get(), L"selected",
+                                                target_root + "\\selected", {}, report),
+                    dafree::IoError);
+    CHECK(::GetFileAttributesW(selected.c_str()) != INVALID_FILE_ATTRIBUTES);
+    CHECK(::GetFileAttributesW((dest + L"\\selected").c_str()) == INVALID_FILE_ATTRIBUTES);
+    CHECK(read_stream(file, L"metadata") == "file stream bytes");
+    CHECK(read_stream(selected, L"directory-metadata") == "directory stream bytes");
+}
+
+TEST_CASE("cross_volume_move_refuses_named_streams_on_files") {
+    TempDir temp;
+    const auto origin = temp.root + L"\\source";
+    const auto selected = origin + L"\\selected";
+    const auto dest = temp.root + L"\\dest";
+    REQUIRE(::CreateDirectoryW(origin.c_str(), nullptr));
+    REQUIRE(::CreateDirectoryW(selected.c_str(), nullptr));
+    REQUIRE(::CreateDirectoryW(dest.c_str(), nullptr));
+    const auto file = selected + L"\\payload.bin";
+    write_file(file, "main bytes");
+    write_stream(file, L"metadata", "file stream bytes");
+
+    const auto source_root = detail::to_wtf8(origin);
+    const auto target_root = detail::to_wtf8(dest);
+    const auto source = detail::open_action_path({.root = source_root, .relative = "selected"},
+                                                 DELETE | FILE_LIST_DIRECTORY);
+    const auto target = detail::open_action_path({.root = target_root, .relative = {}}, 0,
+                                                 FILE_ADD_FILE | FILE_ADD_SUBDIRECTORY);
+    dafree::platform::MoveReport report;
+    CHECK_THROWS_AS(detail::move_across_volumes(source, target.ancestors.back().get(), L"selected",
+                                                target_root + "\\selected", {}, report),
+                    dafree::IoError);
+    CHECK(::GetFileAttributesW(file.c_str()) != INVALID_FILE_ATTRIBUTES);
+    CHECK(::GetFileAttributesW((dest + L"\\selected").c_str()) == INVALID_FILE_ATTRIBUTES);
+    CHECK(read_stream(file, L"metadata") == "file stream bytes");
 }

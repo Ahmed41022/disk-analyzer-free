@@ -50,6 +50,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Added
 
+- Confirmed native moves with dry runs and destination conflict checks. Cross-volume copies verify POSIX extended attributes and preserve the original on Windows when named data streams prevent a safe copy.
+
 - Confirmed native deletion with Trash or Recycle Bin by default, explicit permanent removal, dry-run reports, and live scan totals updated after removal.
 
 - Read-only plans for future file actions, with protected paths, no-follow identity capture, and expiring one-use confirmation tokens.
