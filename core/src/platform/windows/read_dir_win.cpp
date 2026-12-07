@@ -1,4 +1,4 @@
-#include "internal.hpp"
+#include "action_path.hpp"
 
 #include <array>
 #include <cstddef>
@@ -51,7 +51,8 @@ static void append_records(DirListing &listing, const std::array<std::byte, 64 *
             entry.dev = serial;
             DWORD tag = 0;
             std::wstring path;
-            if ((record->FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0) {
+            if (!directory.empty() &&
+                (record->FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0) {
                 path = directory + L"\\" + std::wstring(name);
             }
             if constexpr (std::is_same_v<Record, FILE_ID_EXTD_DIR_INFO>) {
@@ -63,7 +64,16 @@ static void append_records(DirListing &listing, const std::array<std::byte, 64 *
                 if (!path.empty())
                     tag = reparse_tag(path);
             }
-            detail::set_attributes(entry, record->FileAttributes, tag, path);
+            if (directory.empty()) {
+                // Action callers classify reparse points on their opened handles.
+                entry.kind = (record->FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0
+                                 ? EntryKind::OtherReparse
+                             : (record->FileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0
+                                 ? EntryKind::Dir
+                                 : EntryKind::File;
+            } else {
+                detail::set_attributes(entry, record->FileAttributes, tag, path);
+            }
             listing.entries.push_back(std::move(entry));
         }
         if (record->NextEntryOffset == 0)
@@ -75,18 +85,14 @@ static void append_records(DirListing &listing, const std::array<std::byte, 64 *
     }
 }
 
-static DirListing list_directory(std::string_view path, bool follow) {
-    const auto native = detail::native_path(path);
-    auto handle = open_metadata(native, FILE_LIST_DIRECTORY | FILE_READ_ATTRIBUTES, follow);
-    if (handle.get() == INVALID_HANDLE_VALUE)
-        detail::fail(path, ::GetLastError());
+static DirListing list_handle(HANDLE handle, std::string_view path, const std::wstring &native) {
     FILE_ATTRIBUTE_TAG_INFO attributes{};
-    if (!::GetFileInformationByHandleEx(handle.get(), FileAttributeTagInfo, &attributes,
+    if (!::GetFileInformationByHandleEx(handle, FileAttributeTagInfo, &attributes,
                                         sizeof(attributes)))
         detail::fail(path, ::GetLastError());
     if ((attributes.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0)
         throw IoError(std::string(path), IssueKind::Io, "directory is a reparse point");
-    const auto serial = detail::volume_serial(handle.get(), path);
+    const auto serial = detail::volume_serial(handle, path);
     alignas(8) std::array<std::byte, 64 * 1024> buffer{};
     DirListing listing;
     bool extended = true, first = true;
@@ -94,7 +100,7 @@ static DirListing list_directory(std::string_view path, bool follow) {
         const auto info = extended
                               ? (first ? FileIdExtdDirectoryRestartInfo : FileIdExtdDirectoryInfo)
                               : (first ? FileIdBothDirectoryRestartInfo : FileIdBothDirectoryInfo);
-        if (!::GetFileInformationByHandleEx(handle.get(), info, buffer.data(),
+        if (!::GetFileInformationByHandleEx(handle, info, buffer.data(),
                                             static_cast<DWORD>(buffer.size()))) {
             const DWORD code = ::GetLastError();
             if (code == ERROR_NO_MORE_FILES)
@@ -119,6 +125,18 @@ static DirListing list_directory(std::string_view path, bool follow) {
         first = false;
     }
     return listing;
+}
+
+static DirListing list_directory(std::string_view path, bool follow) {
+    const auto native = detail::native_path(path);
+    auto handle = open_metadata(native, FILE_LIST_DIRECTORY | FILE_READ_ATTRIBUTES, follow);
+    if (handle.get() == INVALID_HANDLE_VALUE)
+        detail::fail(path, ::GetLastError());
+    return list_handle(handle.get(), path, native);
+}
+
+auto detail::action_children(HANDLE directory, std::string_view display) -> DirListing {
+    return list_handle(directory, display, {});
 }
 
 DirListing read_dir(std::string_view path) { return list_directory(path, false); }

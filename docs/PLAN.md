@@ -174,7 +174,7 @@ Pinned versions (verified on PyPI 2026-10-30; agent uses latest compatible patch
 | `bindings/`            | C++      | nanobind module `_core`; conversion of paths/strings; GIL management; NumPy views.                                                        | all core                 |
 | `src/dafree/api/`      | Python   | Typed facade over `_core` (dataclasses, enums, exceptions); no other module imports `_core` directly.                                     | `_core`                  |
 | `src/dafree/query/`    | Python   | Query language lexer/parser → `FilterSpec` (consumed by C++).                                                                             | api                      |
-| `src/dafree/actions/`  | Python   | Delete/move plans, protected paths, confirmation tokens, trash via Send2Trash; permanent delete calls C++ `remove_tree_nofollow`.         | api                      |
+| `src/dafree/actions/`  | Python   | Delete/move plans, protected paths, confirmation tokens, progress and reports for native no-follow actions.         | api                      |
 | `src/dafree/report/`   | Python   | HTML (Jinja-free templating) and PDF (`QPdfWriter`, offscreen Qt).                                                                        | api, i18n (PDF: PySide6) |
 | `src/dafree/schedule/` | Python   | Specs, cron, OS scheduler backends, alerts, notifications.                                                                                | api, report              |
 | `src/dafree/cli/`      | Python   | click commands, output formatting, exit codes.                                                                                            | all non-GUI Python       |
@@ -581,13 +581,14 @@ std::optional<std::pair<OwnerKey, std::string>> owner_of(std::string_view path);
 std::optional<std::string> name_for_uid(std::uint32_t uid);
 bool is_elevated();
 void relaunch_elevated(std::span<const std::string> args);        // Windows: ShellExecuteExW "runas"; else throws Unsupported
-RemoveReport remove_tree_nofollow(std::string_view path, const RemoveOptions&); // §2.15 rule 4
+RemoveReport remove_tree_nofollow(const PathCaptureRequest&, const RemoveOptions&); // §2.15
+RemoveReport trash_tree_nofollow(const PathCaptureRequest&, const RemoveOptions&, const TrashLocations&);
 bool show_properties(std::string_view path);                      // Windows SHObjectProperties; others → false
 std::string to_verbatim(std::string_view path);                   // Windows \\?\ conversion (pure; compiled everywhere for tests)
 }
 ```
 
-Reveal/open in file manager and trash are done in Python (`QDesktopServices`, platform commands, Send2Trash) because they need no per-file performance.
+Python implements reveal and open in the file manager. Native code performs confirmed trash and permanent removal through relative handles.
 
 Detection details:
 
@@ -840,12 +841,12 @@ Rules (each has a dedicated test):
 
 1. Nothing executes without a plan and its exact `confirm_token` (`secrets.token_hex(8)`); tokens expire after 10 minutes and are single-use. Snapshot-backed trees cannot produce plans (`IS_SNAPSHOT`).
 2. If a folder and something inside it are both selected, only the folder stays (`ANCESTOR_SELECTED`).
-3. Immediately before acting on each item, re-`lstat` (`os.lstat`, no following): missing ⇒ `MISSING`; `(dev, ino)` or type changed, or for files size/mtime changed ⇒ `CHANGED_SINCE_SCAN` (skipped, reported).
+3. Immediately before acting, open the retained scan anchor and the selected entry using native no-follow operations. A missing entry reports `MISSING`. A changed anchor, entry identity, type, or regular-file size or modification time reports `CHANGED_SINCE_SCAN`.
 4. Links are removed as links, never traversed. Permanent recursive deletion uses C++ `platform::remove_tree_nofollow`: POSIX iterative post-order with `openat(O_NOFOLLOW|O_DIRECTORY)` / `unlinkat` / `unlinkat(AT_REMOVEDIR)`; Windows handle-based with `FILE_FLAG_OPEN_REPARSE_POINT|FILE_FLAG_BACKUP_SEMANTICS` and `FileDispositionInfoEx` (POSIX semantics + ignore read-only); never crosses mount points (that subtree reported `INSIDE_MOUNT_POINT`). `shutil.rmtree` is **forbidden** in the codebase (ruff banned-api rule).
 5. Protected paths (never deletable): volume roots (`C:\`, `/`), the user's home directory itself, `%WINDIR%`, `%ProgramFiles%`, `%ProgramFiles(x86)%`, `%ProgramData%`, `/System`, `/usr`, `/bin`, `/sbin`, `/etc`, `/lib*`, `/boot`, `/Library`, `/Applications` (the folder itself), the app's own install/portable directory, and anything outside the scan roots.
-6. Trash mode uses Send2Trash; if the volume has no trash (network share, some removable media), items are `TRASH_UNAVAILABLE` and the UI must offer permanent deletion as a separate explicit choice.
-7. `dry_run=True` performs every check including the re-stat and returns the report without modifying anything.
-8. After execution the tree is updated (`mark_deleted` ⇒ `kExcluded` + incremental re-aggregation); views refresh.
+6. Trash is the default. The native backend moves the entry into a same-volume Trash or Recycle Bin and preserves recovery metadata where the format supports it. An unavailable trash reports `TRASH_UNAVAILABLE`. Permanent removal requires its own explicit plan and confirmation.
+7. `dry_run=True` consumes the plan confirmation, runs no-follow identity and traversal checks, and reports the projected outcome without modifying the filesystem or live tree.
+8. After execution, the live tree excludes the entries confirmed removed and re-aggregates their ancestors. A partially removed folder remains visible with its surviving entries. View updates are integrated in T8.5.
 9. Move: same volume ⇒ `os.rename`; cross-volume ⇒ copy (1 MiB buffers, preserve mtime and read-only bit) + verify size (+ BLAKE3 via `_core.hash_file` when `verify`) + delete source; on failure the partial destination is removed. Destination conflicts ⇒ skipped unless `overwrite=True` (never default).
 
 ### 2.16 Export formats
@@ -1728,12 +1729,12 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
   - **Depends on:** T1.13, T7.1 (native snapshot provenance)
   - **Acceptance:** `test_volume_root_blocked`, `test_home_dir_blocked`, `test_system_dirs_blocked_per_os` (table per OS), `test_ancestor_dedup`, `test_outside_scan_roots_blocked`, `test_snapshot_tree_cannot_plan`, `test_token_single_use`, `test_token_expires`.
 
-- [ ] **T8.2 — Delete execution (trash/permanent) with dry-run**
+- [x] **T8.2 — Delete execution (trash/permanent) with dry-run**
   - **Files:** C `src/dafree/actions/delete.py`, `core/src/platform/posix/remove_tree.cpp`, `core/src/platform/windows/remove_tree_win.cpp`, `core/tests/test_remove_tree.cpp`, `tests/integration/test_delete.py`.
-  - **Interface:** `execute_delete` (§2.15); C++ `RemoveReport remove_tree_nofollow(std::string_view path, const RemoveOptions& {bool cross_mounts = false; std::uint64_t expected_dev;})` → `{removed_files, removed_dirs, bytes, failures[], skipped_mounts[]}`.
+  - **Interface:** `execute_delete` (§2.15). Native `RemoveOptions` retains the expected scan-anchor and entry identities and the dry-run flag. `RemoveReport` carries counts, failures, skipped mounts, and any removed subtrees from an incomplete operation.
   - **Behavior:** rules 3, 4, 6, 7, 8 of §2.15.
   - **Depends on:** T8.1
-  - **Acceptance (3 OSes):** `test_symlink_to_outside_dir_deletes_link_only` (target files' hashes unchanged), `test_junction_deleted_target_survives` (Windows), `test_dir_containing_symlink_not_followed`, `test_changed_since_scan_skipped`, `test_dry_run_changes_nothing` (full fixture hash before/after), `test_trash_moves_file` (Linux: `XDG_DATA_HOME` pointed at a temp dir; macOS/Windows: real trash, then cleaned up), `test_permanent_requires_permanent_mode`, `test_mount_inside_dir_not_crossed` (Linux, `needs_mounts`), `test_tree_reaggregated_after_delete`; doctest `remove_tree_does_not_follow_symlinks`.
+  - **Acceptance (3 OSes):** `test_symlink_to_outside_dir_deletes_link_only` (target files' hashes unchanged), `test_junction_deleted_target_survives` (Windows), `test_dir_containing_symlink_not_followed`, `test_changed_since_scan_skipped`, `test_dry_run_changes_nothing` (full fixture hash before/after), `test_trash_moves_file` (Linux: `XDG_DATA_HOME` pointed at a temp dir; macOS: test-owned home Trash, Windows: test-owned Recycle Bin directory and recovery record), `test_permanent_requires_permanent_mode`, `test_mount_inside_dir_not_crossed` (Linux, `needs_mounts`), `test_tree_reaggregated_after_delete`; doctest `remove_tree_does_not_follow_symlinks`.
 
 - [ ] **T8.3 — Move**
   - **Files:** C `src/dafree/actions/move.py`, `tests/integration/test_move.py`.

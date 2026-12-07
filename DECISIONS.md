@@ -2,6 +2,16 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0101 — 2026-12-07 — Execute confirmed deletes with relative filesystem operations
+
+Question: How should permanent deletion and recoverable trash preserve no-follow guarantees and keep the live scan accurate?
+
+Choice: Reopen the planned anchor and leaf through native relative operations. Recheck their identities before acting. On POSIX, use an exclusive rename into a private staging directory and recheck the staged identity before unlinking. If a failure leaves an entry staged and its old name is occupied, keep the entry and report where it can be recovered. Windows uses delete disposition on the opened entry handle. Skip nested mounts. Permanent deletion can remove ordinary siblings while keeping a mounted subtree. Update live scan totals for the removed entries even when their containing selection is incomplete.
+
+Use same-volume trash locations and exclusive renames. On Linux write the freedesktop recovery record. On macOS use the user's Trash directory for the applicable volume. On Windows use the current user's existing Recycle Bin directory on a fixed local drive and write the paired version-2 record. An unavailable trash preserves the source. Tests use only test-created directories, including a temporary home on macOS and a test-owned bin on Windows.
+
+Reasoning: Acting through the same directory descriptors or handles as the identity checks limits path-replacement races. Trash cannot be implemented with a pathname-only helper under the approved file-action safety model. Dry runs check the operation without creating staging or trash entries. A separate confirmed permanent plan is available when a volume cannot recycle an entry.
+
 ## D-0100 — 2026-12-03 — Preserve path changes under equal-size directories
 
 Question: How should native snapshot comparison handle matching rules, pruning and values outside the signed delta range?

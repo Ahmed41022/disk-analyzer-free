@@ -518,6 +518,8 @@ class TreeHandle {
         std::shared_lock lock(mutex_);
         return std::forward<Function>(function)(*tree_);
     }
+    /// Exclude a deleted live node if its ID still identifies the scanned path.
+    [[nodiscard]] auto record_deleted(NodeId id, std::string_view expected_path) -> bool;
 
   private:
     friend void resolve_owners(TreeHandle &, std::span<const NodeId>, FsBackend &);

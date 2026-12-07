@@ -1,4 +1,4 @@
-#include "internal.hpp"
+#include "action_path.hpp"
 
 #include <winioctl.h>
 #include <winternl.h>
@@ -17,9 +17,12 @@ constexpr ULONG kOpenReparsePoint = 0x00200000;
 constexpr ULONG kSynchronousIo = 0x00000020;
 constexpr ULONG kDirectory = 0x00000001;
 constexpr ULONG kOpenExisting = 1;
+constexpr ULONG kCreateNew = 2;
+constexpr ULONG kNonDirectory = 0x00000040;
 constexpr ULONG kCaseInsensitive = 0x40;
 
-auto open_relative(HANDLE parent, std::wstring_view name, bool directory) -> HANDLE {
+auto open_relative(HANDLE parent, std::wstring_view name, bool directory, DWORD extra_access,
+                   bool create) -> detail::UniqueHandle {
     const auto library = ::GetModuleHandleW(L"ntdll.dll");
     const auto open =
         std::bit_cast<decltype(&::NtCreateFile)>(::GetProcAddress(library, "NtCreateFile"));
@@ -45,12 +48,16 @@ auto open_relative(HANDLE parent, std::wstring_view name, bool directory) -> HAN
     HANDLE handle = INVALID_HANDLE_VALUE;
     // Omitting SHARE_DELETE pins ancestor names while their directory handles are held.
     const auto result =
-        open(&handle, FILE_READ_ATTRIBUTES | SYNCHRONIZE | (directory ? FILE_TRAVERSE : 0),
-             &attributes, &status, nullptr, 0, FILE_SHARE_READ | FILE_SHARE_WRITE, kOpenExisting,
-             kOpenReparsePoint | kSynchronousIo | (directory ? kDirectory : 0), nullptr, 0);
+        open(&handle,
+             FILE_READ_ATTRIBUTES | SYNCHRONIZE | (directory ? FILE_TRAVERSE : 0) | extra_access,
+             &attributes, &status, nullptr, create ? FILE_ATTRIBUTE_NORMAL : 0,
+             create ? 0 : FILE_SHARE_READ | FILE_SHARE_WRITE, create ? kCreateNew : kOpenExisting,
+             kOpenReparsePoint | kSynchronousIo | (directory ? kDirectory : 0) |
+                 (create ? kNonDirectory : 0),
+             nullptr, 0);
     if (result < 0)
         detail::fail("", error(result));
-    return handle;
+    return detail::UniqueHandle(handle);
 }
 
 auto is_volume_link(HANDLE handle) -> bool {
@@ -75,8 +82,18 @@ auto is_volume_link(HANDLE handle) -> bool {
     std::memcpy(target.data(), buffer.data() + kPathBuffer + offset, length);
     return target.starts_with(L"\\??\\Volume{");
 }
+} // namespace
 
-auto metadata(HANDLE handle) -> RawEntry {
+auto detail::open_action_component(HANDLE parent, std::wstring_view name, bool directory,
+                                   DWORD extra_access) -> UniqueHandle {
+    return open_relative(parent, name, directory, extra_access, false);
+}
+
+auto detail::create_action_file(HANDLE parent, std::wstring_view name) -> UniqueHandle {
+    return open_relative(parent, name, false, DELETE | FILE_WRITE_DATA, true);
+}
+
+auto detail::action_metadata(HANDLE handle) -> RawEntry {
     FILE_BASIC_INFO basic{};
     FILE_STANDARD_INFO standard{};
     FILE_ATTRIBUTE_TAG_INFO tag{};
@@ -107,6 +124,7 @@ auto metadata(HANDLE handle) -> RawEntry {
     return entry;
 }
 
+namespace {
 auto parts(std::wstring_view path) -> std::vector<std::wstring> {
     std::vector<std::wstring> result;
     std::size_t begin = 0;
@@ -138,14 +156,14 @@ auto final_path(HANDLE handle) -> std::string {
 }
 
 auto descend(HANDLE parent, const std::wstring &name) -> detail::UniqueHandle {
-    detail::UniqueHandle next(open_relative(parent, name, true));
-    if (metadata(next.get()).kind != EntryKind::Dir)
+    auto next = detail::open_action_component(parent, name, true);
+    if (detail::action_metadata(next.get()).kind != EntryKind::Dir)
         detail::fail("", ERROR_CANT_ACCESS_FILE);
     return next;
 }
 } // namespace
 
-auto capture_path_nofollow(const PathCaptureRequest &request) -> PathCapture {
+auto detail::open_action_path(const PathCaptureRequest &request, DWORD leaf_access) -> ActionPath {
     const auto &[root, relative] = request;
     if (root.find('\0') != std::string_view::npos || root.starts_with("\\\\.\\") ||
         !(root.starts_with("\\\\") ||
@@ -174,31 +192,36 @@ auto capture_path_nofollow(const PathCaptureRequest &request) -> PathCapture {
     const auto anchor = L"\\??\\" + native.substr(4, end - 4);
     std::vector<detail::UniqueHandle> handles;
     handles.reserve(root_parts.size() + relative_parts.size() + 1);
-    detail::UniqueHandle volume(open_relative(nullptr, anchor, true));
-    if (metadata(volume.get()).kind != EntryKind::Dir)
+    auto volume = open_action_component(nullptr, anchor, true);
+    if (action_metadata(volume.get()).kind != EntryKind::Dir)
         detail::fail(root, ERROR_CANT_ACCESS_FILE);
     handles.push_back(std::move(volume));
     for (const auto &name : root_parts)
         handles.push_back(descend(handles.back().get(), name));
     PathCapture result;
-    result.root = metadata(handles.back().get());
+    result.root = action_metadata(handles.back().get());
     if (relative_parts.empty()) {
         result.entry = result.root;
         result.path = final_path(handles.back().get());
-        return result;
+        return {std::move(handles), UniqueHandle(INVALID_HANDLE_VALUE), std::move(result)};
     }
     for (std::size_t index = 0; index + 1 < relative_parts.size(); ++index) {
         handles.push_back(descend(handles.back().get(), relative_parts[index]));
-        if (metadata(handles.back().get()).dev != result.root.dev) {
+        if (action_metadata(handles.back().get()).dev != result.root.dev) {
             result.crossed_mount = true;
-            return result;
+            return {std::move(handles), UniqueHandle(INVALID_HANDLE_VALUE), std::move(result)};
         }
     }
-    detail::UniqueHandle leaf(open_relative(handles.back().get(), relative_parts.back(), false));
-    result.entry = metadata(leaf.get());
+    auto leaf =
+        open_action_component(handles.back().get(), relative_parts.back(), false, leaf_access);
+    result.entry = action_metadata(leaf.get());
     result.path = final_path(leaf.get());
     if (result.entry.dev != result.root.dev)
         result.entry.kind = EntryKind::MountPoint;
-    return result;
+    return {std::move(handles), std::move(leaf), std::move(result)};
+}
+
+auto capture_path_nofollow(const PathCaptureRequest &request) -> PathCapture {
+    return detail::open_action_path(request, 0).capture;
 }
 } // namespace dafree::platform
