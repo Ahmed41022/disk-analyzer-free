@@ -26,6 +26,8 @@ struct DupOptions {
     bool include_hidden = false, same_volume_only = false, verify_bytes = false;
     unsigned io_threads = 0;
     std::optional<FilterSpec> filter;
+    /// Limit content I/O to these in-scope node IDs when supplied.
+    std::optional<std::vector<NodeId>> candidates;
 };
 
 /// One content group of distinct files. XXH3 occupies the first 16 hash bytes.

@@ -139,7 +139,10 @@ auto uses_owner(const FilterSpec &spec) -> bool {
 
 class Selection {
   public:
-    Selection(const DupOptions &options, Work &work) : options_(options), work_(work) {
+    Selection(const DupOptions &options, Work &work)
+        : options_(options), work_(work),
+          barrier_(options.include_hidden ? kBarrier
+                                          : static_cast<std::uint16_t>(kBarrier | kHidden)) {
         if (options.filter) {
             filter_ = std::make_unique<detail::FilterProgram>(*options.filter);
             scratch_.emplace();
@@ -155,11 +158,13 @@ class Selection {
             uses_owner(*options_.filter))
             throw Unsupported("duplicate owner filters require an owner-enabled scan");
 
-        const auto barrier =
-            options_.include_hidden ? kBarrier : static_cast<std::uint16_t>(kBarrier | kHidden);
         for (auto id = scope; id != kRoot; id = tree.node(id).parent)
-            if ((tree.node(id).flags & barrier) != 0)
+            if ((tree.node(id).flags & barrier_) != 0)
                 return;
+        if (options_.candidates) {
+            collect_candidates(tree, scope, *options_.candidates);
+            return;
+        }
 
         std::vector<std::pair<NodeId, NodeId>> ranges{{scope, scope + 1}};
         while (!ranges.empty()) {
@@ -171,19 +176,12 @@ class Selection {
             }
             const auto id = first++;
             const auto &node = tree.node(id);
-            if ((node.flags & barrier) != 0)
+            if ((node.flags & barrier_) != 0)
                 continue;
             if ((node.flags & kDir) != 0)
                 ranges.push_back(tree.children(id));
-            else if (node.size >= options_.min_size &&
-                     (!options_.max_size || node.size <= *options_.max_size)) {
-                const auto match = scratch_ ? filter_->matches(tree, id, *scratch_, true)
-                                            : detail::FilterMatch::Yes;
-                if (match == detail::FilterMatch::Yes)
-                    files_.push_back(id);
-                else if (match == detail::FilterMatch::PendingOwner)
-                    pending_.push_back(id);
-            }
+            else
+                consider_file(tree, id);
         }
     }
 
@@ -217,8 +215,42 @@ class Selection {
     }
 
   private:
+    void collect_candidates(const Tree &tree, NodeId scope, std::vector<NodeId> ids) {
+        std::sort(ids.begin(), ids.end());
+        ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
+        for (const auto id : ids) {
+            work_.check();
+            if (id >= tree.size())
+                throw std::out_of_range("invalid duplicate candidate");
+            if ((tree.node(id).flags & kDir) != 0)
+                continue;
+            for (auto ancestor = id; (tree.node(ancestor).flags & barrier_) == 0;
+                 ancestor = tree.node(ancestor).parent) {
+                if (ancestor == scope) {
+                    consider_file(tree, id);
+                    break;
+                }
+                if (ancestor == kRoot)
+                    break;
+            }
+        }
+    }
+
+    void consider_file(const Tree &tree, NodeId id) {
+        const auto size = tree.node(id).size;
+        if (size < options_.min_size || (options_.max_size && size > *options_.max_size))
+            return;
+        const auto match =
+            scratch_ ? filter_->matches(tree, id, *scratch_, true) : detail::FilterMatch::Yes;
+        if (match == detail::FilterMatch::Yes)
+            files_.push_back(id);
+        else if (match == detail::FilterMatch::PendingOwner)
+            pending_.push_back(id);
+    }
+
     const DupOptions &options_;
     Work &work_;
+    std::uint16_t barrier_;
     std::unique_ptr<detail::FilterProgram> filter_;
     std::optional<detail::FilterProgram::Scratch> scratch_;
     std::vector<NodeId> files_, pending_;

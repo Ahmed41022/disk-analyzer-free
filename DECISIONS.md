@@ -2,6 +2,14 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0105 — 2026-12-08 — Recheck selected duplicate groups before Trash
+
+Question: How should duplicate reports support automatic selection and safe deletion while respecting the local reader's provenance rules?
+
+Choice: Resolve keep rules against the originating scan tree. Age rules use modification time and folder rules retain every matching member. The desktop freezes the confirmed selection and checks the exact affected group members with the native byte comparator. A selected file must match an unselected member of its original group. Use the same protected Trash plan before and after confirmation. The CLI's `--snapshot` option rescans the recorded targets before reading content.
+
+Reasoning: A snapshot contains recorded paths and metadata. Rescanning gives the local reader current scan evidence. Explicit candidate IDs hold verification to the selected groups, and freezing the plan keeps confirmed paths tied to the final action.
+
 ## D-0102 — 2026-12-07 — Compare recorded scans in the CLI and desktop
 
 Question: How should the command select a live comparison and how should the desktop handle large diffs?

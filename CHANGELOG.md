@@ -6,6 +6,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Changed
 
+- Added the Duplicates desktop tab and `dupes` command, with grouped results, keep rules, and byte verification before moving selected copies to Trash.
+
 - Added the native duplicate finder API with staged content hashing, hard-link groups, cancellation, and optional byte verification.
 
 - Added the Compare tab and `diff` command for snapshot comparisons and comparisons with a current scan.
