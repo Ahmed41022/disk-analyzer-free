@@ -140,6 +140,21 @@ only native paths separated by NUL bytes. `--limit 0` reports no rows while
 still checking for matches. `--fail-if-found` returns exit code 5 if any entry
 matches, regardless of the output limit.
 
+## Duplicates
+
+```console
+dafree --format table dupes ~/Pictures --min-size 1MiB --verify
+dafree --format json dupes . --algo sha256 --query "ext:iso" --fail-if-found
+dafree dupes --snapshot scan.dafsnap
+```
+
+`dupes` groups distinct files by content and orders groups by extra bytes. The
+minimum defaults to 1 MiB. Choose `blake3`, `xxh3`, or `sha256` with `--algo`,
+and use `--verify` for a byte-for-byte comparison. JSON reports each group's
+`size`, `wasted_bytes`, and `paths`. `--fail-if-found` returns status 5 when at
+least one group is found. `--snapshot` rescans the recorded targets on the local
+platform before inspecting file contents.
+
 ## Empty
 
 ```console

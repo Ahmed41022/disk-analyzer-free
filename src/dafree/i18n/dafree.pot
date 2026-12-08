@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2000-01-01 00:00+0000\n"
+"POT-Creation-Date: 2026-12-08 17:24+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -123,6 +123,9 @@ msgstr ""
 msgid "Apply age buckets"
 msgstr ""
 
+msgid "Apply keep rule"
+msgstr ""
+
 msgid "Arabic"
 msgstr ""
 
@@ -165,6 +168,12 @@ msgstr ""
 msgid "Cancellation requested…"
 msgstr ""
 
+msgid "Cancelled before moving files to Trash."
+msgstr ""
+
+msgid "Cancelling duplicate operation…"
+msgstr ""
+
 #, python-brace-format
 msgid "Cannot access preferences: {error}"
 msgstr ""
@@ -205,6 +214,9 @@ msgstr ""
 msgid "Choose a baseline and a comparison scan."
 msgstr ""
 
+msgid "Choose a completed live scan."
+msgstr ""
+
 msgid "Choose a target to scan."
 msgstr ""
 
@@ -217,6 +229,12 @@ msgstr ""
 msgid "Choose comparison snapshot"
 msgstr ""
 
+msgid "Choose folder to keep files from"
+msgstr ""
+
+msgid "Choose folder…"
+msgstr ""
+
 msgid "Choose scan folder"
 msgstr ""
 
@@ -227,6 +245,9 @@ msgid "Cloud placeholder"
 msgstr ""
 
 msgid "Code"
+msgstr ""
+
+msgid "Collecting candidates"
 msgstr ""
 
 msgid "Combined scan"
@@ -242,6 +263,9 @@ msgid "Compare"
 msgstr ""
 
 msgid "Compare with"
+msgstr ""
+
+msgid "Comparing samples"
 msgstr ""
 
 msgid "Comparing scans…"
@@ -366,6 +390,9 @@ msgstr ""
 msgid "Delete permanently"
 msgstr ""
 
+msgid "Delete selected to Trash…"
+msgstr ""
+
 msgid "Delete to Trash"
 msgstr ""
 
@@ -385,6 +412,28 @@ msgid "Duplicate I/O threads"
 msgstr ""
 
 msgid "Duplicate filter"
+msgstr ""
+
+msgid "Duplicate group and file"
+msgstr ""
+
+msgid "Duplicate groups"
+msgstr ""
+
+msgid "Duplicate hash algorithm"
+msgstr ""
+
+msgid "Duplicate operation cancelled."
+msgstr ""
+
+#, python-brace-format
+msgid "Duplicate operation failed: {error}"
+msgstr ""
+
+msgid "Duplicate search cancelled."
+msgstr ""
+
+msgid "Duplicate search query"
 msgstr ""
 
 msgid "Duplicates"
@@ -520,7 +569,13 @@ msgstr ""
 msgid "Find"
 msgstr ""
 
+msgid "Find duplicates"
+msgstr ""
+
 msgid "Find query"
+msgstr ""
+
+msgid "Finishing"
 msgstr ""
 
 msgid "Finishing scan…"
@@ -552,6 +607,10 @@ msgstr ""
 msgid "Follow symbolic links"
 msgstr ""
 
+#, python-brace-format
+msgid "Found {groups} duplicate groups. Reclaimable space is {wasted} bytes."
+msgstr ""
+
 msgid "Full path"
 msgstr ""
 
@@ -577,6 +636,9 @@ msgid "Hard links"
 msgstr ""
 
 msgid "Hash algorithm"
+msgstr ""
+
+msgid "Hashing files"
 msgstr ""
 
 msgid "Help"
@@ -618,6 +680,10 @@ msgid "Invalid Unicode escape."
 msgstr ""
 
 #, python-brace-format
+msgid "Invalid duplicate search options: {error}"
+msgstr ""
+
+#, python-brace-format
 msgid "Invalid glob: {detail}."
 msgstr ""
 
@@ -644,7 +710,38 @@ msgstr ""
 msgid "Issues: {count}"
 msgstr ""
 
+msgid "Keep at least one file in every duplicate group."
+msgstr ""
+
 msgid "Keep duplicate groups on the same volume"
+msgstr ""
+
+msgid "Keep files in folder"
+msgstr ""
+
+msgid "Keep files outside folder"
+msgstr ""
+
+msgid "Keep longest path"
+msgstr ""
+
+msgid "Keep newest"
+msgstr ""
+
+msgid "Keep oldest"
+msgstr ""
+
+msgid "Keep rule"
+msgstr ""
+
+msgid "Keep rule applied. Review selected files before deleting."
+msgstr ""
+
+#, python-brace-format
+msgid "Keep rule could not be applied: {error}"
+msgstr ""
+
+msgid "Keep shortest path"
 msgstr ""
 
 msgid "Kilobytes"
@@ -699,10 +796,19 @@ msgstr ""
 msgid "Message"
 msgstr ""
 
+msgid "Minimum duplicate size"
+msgstr ""
+
 msgid "Minimum size (bytes or size with unit)"
 msgstr ""
 
 msgid "Minimum size change"
+msgstr ""
+
+msgid "Minimum size in bytes"
+msgstr ""
+
+msgid "Minimum size:"
 msgstr ""
 
 msgid "Mode"
@@ -714,6 +820,25 @@ msgstr ""
 msgid "Mount point"
 msgstr ""
 
+msgid "Move duplicates to Trash?"
+msgstr ""
+
+msgid "Move to Trash"
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"Moved {count} files. Some paths were blocked or skipped.\n"
+"{details}"
+msgstr ""
+
+#, python-brace-format
+msgid "Moved {count} selected files to Trash. Find duplicates again to refresh."
+msgstr ""
+
+msgid "Moving verified files to Trash… This step cannot be cancelled."
+msgstr ""
+
 msgid "Name"
 msgstr ""
 
@@ -721,6 +846,9 @@ msgid "New scan"
 msgstr ""
 
 msgid "New size"
+msgstr ""
+
+msgid "No"
 msgstr ""
 
 msgid "No data for this selection."
@@ -763,6 +891,9 @@ msgid "Open snapshot"
 msgstr ""
 
 msgid "Open snapshot…"
+msgstr ""
+
+msgid "Options changed. Find duplicates again."
 msgstr ""
 
 msgid "Orphaned entry"
@@ -834,6 +965,9 @@ msgstr ""
 msgid "Preparing largest items…"
 msgstr ""
 
+msgid "Preparing protected delete plan and verifying selected groups…"
+msgstr ""
+
 msgid "Preparing scan…"
 msgstr ""
 
@@ -852,6 +986,10 @@ msgstr ""
 msgid "Properties"
 msgstr ""
 
+#, python-brace-format
+msgid "Protected delete plan blocked selected paths: {reasons}"
+msgstr ""
+
 msgid "Query nesting exceeds the limit."
 msgstr ""
 
@@ -867,7 +1005,16 @@ msgstr ""
 msgid "Ready"
 msgstr ""
 
+msgid "Ready to find duplicates in this completed scan."
+msgstr ""
+
+msgid "Ready to find duplicates in this scope."
+msgstr ""
+
 msgid "Recent scans"
+msgstr ""
+
+msgid "Rechecking verified groups before moving files to Trash…"
 msgstr ""
 
 msgid "Refresh"
@@ -984,6 +1131,9 @@ msgstr ""
 msgid "Search by name or use filters such as size>1GB ext:iso."
 msgstr ""
 
+msgid "Search options expired. The Trash action was cancelled."
+msgstr ""
+
 msgid "Search results"
 msgstr ""
 
@@ -1093,6 +1243,15 @@ msgstr ""
 msgid "The new report may be incomplete: {error}"
 msgstr ""
 
+msgid "The protected plan no longer matches the selected files."
+msgstr ""
+
+msgid "The scan changed. The Trash action was cancelled."
+msgstr ""
+
+msgid "The selected files changed. The Trash action was cancelled."
+msgstr ""
+
 msgid "Theme"
 msgstr ""
 
@@ -1187,7 +1346,21 @@ msgstr ""
 msgid "Validate and save a setting."
 msgstr ""
 
+msgid "Verification changed after confirmation. The Trash action was cancelled."
+msgstr ""
+
+msgid "Verification found a changed group or keeper. Nothing was deleted."
+msgstr ""
+
+msgid ""
+"Verified duplicates will be moved to Trash. Review the protected plan "
+"paths below."
+msgstr ""
+
 msgid "Verify matching bytes"
+msgstr ""
+
+msgid "Verifying matching bytes"
 msgstr ""
 
 msgid "Videos"
@@ -1200,6 +1373,9 @@ msgid "Volumes"
 msgstr ""
 
 msgid "Walk"
+msgstr ""
+
+msgid "Wasted bytes"
 msgstr ""
 
 msgid "XXH3 128"
@@ -1243,6 +1419,9 @@ msgstr ""
 msgid "one character"
 msgstr ""
 
+msgid "plan did not include every selected path"
+msgstr ""
+
 msgid "positive dimensions"
 msgstr ""
 
@@ -1258,6 +1437,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "{chart}: {slice}"
+msgstr ""
+
+#, python-brace-format
+msgid "{count} files · {wasted} bytes wasted"
 msgstr ""
 
 #, python-brace-format
@@ -1336,6 +1519,10 @@ msgid "{name}, {size}, {path}"
 msgstr ""
 
 #, python-brace-format
+msgid "{processed} of {total}"
+msgstr ""
+
+#, python-brace-format
 msgid "{rate} files/s"
 msgstr ""
 
@@ -1344,7 +1531,15 @@ msgid "{size} ({ratio} of logical size)"
 msgstr ""
 
 #, python-brace-format
+msgid "{stage}: {counts}"
+msgstr ""
+
+#, python-brace-format
 msgid "{start}–{end}"
+msgstr ""
+
+#, python-brace-format
+msgid "…and {count} more paths"
 msgstr ""
 
 #, python-brace-format
