@@ -235,8 +235,10 @@ void write_record(int file, std::string_view record, std::string_view display) {
 }
 #endif
 
-void inspect_contents(int parent, const RawEntry &root, const std::string &display,
-                      RemoveReport &report) {
+} // namespace
+
+void detail::inspect_action_contents(int parent, const RawEntry &root, const std::string &display,
+                                     RemoveReport &report) {
     detail::count_removed(report, root);
     if (root.kind != EntryKind::Dir)
         return;
@@ -286,6 +288,8 @@ void inspect_contents(int parent, const RawEntry &root, const std::string &displ
         }
     }
 }
+
+namespace {
 
 void move_to_trash(const detail::ActionPath &source, const TrashDestination &destination) {
     const auto &path = source.capture.path;
@@ -377,7 +381,7 @@ auto trash_tree_nofollow(const PathCaptureRequest &request, const RemoveOptions 
             throw IoError(captured.path, IssueKind::Changed, "action entry identity changed");
 
         detail::require_action_directory_write(source.parent.get(), captured.path);
-        inspect_contents(source.parent.get(), captured.entry, captured.path, report);
+        detail::inspect_action_contents(source.parent.get(), captured.entry, captured.path, report);
         if (report.failures.empty() && report.skipped_mounts.empty()) {
             std::optional<TrashDestination> destination;
             try {

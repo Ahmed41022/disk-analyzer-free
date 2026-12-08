@@ -1,5 +1,6 @@
 """Walk real temporary filesystems and compare independent expected totals."""
 
+import errno
 import os
 import shutil
 import subprocess
@@ -10,7 +11,14 @@ from pathlib import Path
 
 import pytest
 
-from dafree.actions import DeleteMode, execute_delete, plan_delete
+from dafree.actions import (
+    DeleteMode,
+    ProtectedPaths,
+    execute_delete,
+    execute_move,
+    plan_delete,
+    plan_move,
+)
 from dafree.api import HardlinkMode, IssueKind, NodeFlags, ScanRequest, scan
 from dafree.api.testing import MockEntry, MockSpec, make_mock_backend
 from dafree.api.types import EntryKind
@@ -307,3 +315,85 @@ def test_mount_inside_dir_not_crossed(mounted_tree: Path) -> None:
         assert (target / "inside").read_bytes() == b"mounted"
     finally:
         subprocess.run([sudo, "-n", umount, str(target)], check=True)  # noqa: S603
+
+
+@pytest.mark.needs_mounts
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux tmpfs")
+def test_move_cross_volume_copies_and_verifies(mounted_tree: Path) -> None:
+    source = mounted_tree / "source"
+    selected = source / "selected"
+    selected.mkdir(parents=True)
+    payload = b"payload to verify" * 50_000
+    data = selected / "file.bin"
+    data.write_bytes(payload)
+    data.chmod(0o400)
+    initial_mtime = data.stat().st_mtime_ns
+    keep = source / "outside"
+    keep.write_bytes(b"keep")
+    (selected / "link").symlink_to(keep)
+    destination = mounted_tree / "mounted" / "dest"
+    destination.mkdir()
+    tree = scan(ScanRequest([source])).tree
+    node = tree.find_path(selected)
+    assert node is not None
+    plan = plan_move(tree, [node], destination, ProtectedPaths.system_default())
+    assert len(plan.items) == 1, plan.blocked
+
+    report = execute_move(plan, plan.confirm_token, dry_run=False)
+
+    assert report.completed == plan.items, report.failures
+    assert not selected.exists()
+    published = destination / "selected"
+    acted = published / "file.bin"
+    assert acted.read_bytes() == payload
+    assert acted.stat().st_mtime_ns == initial_mtime
+    owner_write = 0o200
+    assert acted.stat().st_mode & owner_write == 0
+    assert (published / "link").is_symlink()
+    assert (published / "link").readlink() == keep
+    assert keep.read_bytes() == b"keep"
+
+
+@pytest.mark.needs_mounts
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux tmpfs")
+def test_move_cross_volume_preserves_xattrs_or_keeps_source(mounted_tree: Path) -> None:
+    source = mounted_tree / "source"
+    selected = source / "selected"
+    selected.mkdir(parents=True)
+    data = selected / "data"
+    data.write_bytes(b"content")
+    attribute, value = "user.dafree_fixture", b"metadata\x00"
+    os.setxattr(data, attribute, value)
+    os.setxattr(selected, attribute, b"")
+    destination = mounted_tree / "mounted" / "dest"
+    destination.mkdir()
+    probe = destination / "probe"
+    probe.touch()
+    supports_xattrs = True
+    try:
+        os.setxattr(probe, attribute, value)
+    except OSError as error:
+        if error.errno != errno.ENOTSUP:
+            raise
+        supports_xattrs = False
+
+    tree = scan(ScanRequest([source])).tree
+    node = tree.find_path(selected)
+    assert node is not None
+    plan = plan_move(tree, [node], destination, ProtectedPaths.system_default())
+    assert len(plan.items) == 1, plan.blocked
+    report = execute_move(plan, plan.confirm_token, dry_run=False)
+
+    published = destination / "selected"
+    if supports_xattrs:
+        assert report.completed == plan.items, report.failures
+        assert not selected.exists()
+        assert (published / "data").read_bytes() == b"content"
+        assert os.getxattr(published / "data", attribute) == value
+        assert os.getxattr(published, attribute) == b""
+    else:
+        assert not report.completed and report.failures
+        assert not published.exists()
+        assert data.read_bytes() == b"content"
+        assert os.getxattr(data, attribute) == value
+        assert os.getxattr(selected, attribute) == b""

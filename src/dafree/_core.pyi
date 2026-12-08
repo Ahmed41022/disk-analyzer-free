@@ -877,6 +877,14 @@ class RemoveReport:
     @property
     def trash_unavailable(self) -> bool: ...
 
+class MoveReport(RemoveReport):
+    """Outcome of an anchored move."""
+
+    @property
+    def conflict(self) -> bool: ...
+    @property
+    def destination_written(self) -> bool: ...
+
 class platform:
     """Native platform services."""
 
@@ -896,6 +904,20 @@ class platform:
         data_home: str,
     ) -> RemoveReport:
         """Revalidate a planned path and act without following links."""
+
+    @staticmethod
+    def move_nofollow(
+        root: str,
+        relative: str,
+        anchor: RemoveIdentity,
+        entry: RemoveIdentity,
+        target: str,
+        target_identity: RemoveIdentity,
+        dry_run: bool,
+        overwrite: bool,
+        verify: bool,
+    ) -> MoveReport:
+        """Move a confirmed entry through no-follow filesystem handles."""
 
     @staticmethod
     def volumes() -> list[VolumeInfo]:

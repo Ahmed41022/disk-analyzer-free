@@ -56,6 +56,17 @@ auto detail::action_entry(int dirfd, const char *name, std::string_view display)
     return entry;
 }
 
+auto detail::action_entry_if_present(int parent, const std::string &name, std::string_view display)
+    -> std::optional<RawEntry> {
+    RawEntry entry;
+    const int code = stat_entry_at(parent, name.c_str(), false, entry);
+    if (code == ENOENT)
+        return std::nullopt;
+    if (code != 0)
+        throw IoError(std::string(display), issue_kind(code), std::strerror(code));
+    return entry;
+}
+
 void detail::require_action_directory_write(int directory, std::string_view display) {
     if (::faccessat(directory, ".", W_OK | X_OK, AT_EACCESS) != 0) {
         const int code = errno;

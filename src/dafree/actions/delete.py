@@ -3,7 +3,14 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from dafree.actions.plan import _REGISTRY, DeleteMode, DeletePlan, PlanItem, PlanRegistry
+from dafree.actions.plan import (
+    _REGISTRY,
+    ActionTree,
+    DeleteMode,
+    DeletePlan,
+    PlanItem,
+    PlanRegistry,
+)
 from dafree.actions.protect import BlockReason
 from dafree.api.actions import PathIdentity, Removal, delete_nofollow
 from dafree.api.tree import Tree
@@ -24,7 +31,7 @@ class ActionReport:
     """The results of an action, or what it would do during a dry run."""
 
     dry_run: bool
-    mode: DeleteMode
+    mode: DeleteMode | None
     completed: tuple[PlanItem, ...]
     blocked: tuple[tuple[str, BlockReason], ...]
     removed_files: int
@@ -32,6 +39,7 @@ class ActionReport:
     bytes: int
     failures: tuple[ScanIssue, ...]
     skipped_mounts: tuple[str, ...]
+    destinations_written: tuple[str, ...] = ()
 
 
 def _blocked_reason(outcome: Removal) -> BlockReason | None:
@@ -46,6 +54,17 @@ def _blocked_reason(outcome: Removal) -> BlockReason | None:
         if kind is IssueKind.CHANGED:
             return BlockReason.CHANGED_SINCE_SCAN
     return None
+
+
+def _update_tree(tree: ActionTree, item: PlanItem, outcome: Removal) -> None:
+    if not isinstance(tree, Tree):
+        return
+    if outcome.complete:
+        tree._record_deleted(item.node, item.path)
+    for path in outcome.partial_removals:
+        node = tree.find_path(path)
+        if node is not None:
+            tree._record_deleted(node, tree.path(node))
 
 
 def execute_delete(
@@ -77,13 +96,8 @@ def execute_delete(
         )
         if outcome.complete:
             completed.append(item)
-        if not dry_run and isinstance(plan._tree, Tree):
-            if outcome.complete:
-                plan._tree._record_deleted(item.node, item.path)
-            for path in outcome.partial_removals:
-                node = plan._tree.find_path(path)
-                if node is not None:
-                    plan._tree._record_deleted(node, plan._tree.path(node))
+        if not dry_run:
+            _update_tree(plan._tree, item, outcome)
         reason = _blocked_reason(outcome)
         if reason is not None:
             blocked.append((item.path, reason))
