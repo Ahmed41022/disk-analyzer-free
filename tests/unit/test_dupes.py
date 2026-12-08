@@ -100,3 +100,27 @@ def test_snapshot_requires_explicit_content_reader(tmp_path: Path) -> None:
     job = api.start_find_duplicates(snapshot, options=api.DupOptions(min_size=0))
     with pytest.raises(api.Unsupported, match="explicit content reader"):
         job.take_result()
+
+
+def test_byte_verification_reads_only_selected_in_scope_candidates(tmp_path: Path) -> None:
+    scope = tmp_path / "selected"
+    scope.mkdir()
+    for path in (scope / "a", scope / "b", scope / "unselected", tmp_path / "outside"):
+        path.write_bytes(b"identical")
+    tree = api.scan(api.ScanRequest([tmp_path])).tree
+    scope_id = tree.find_path(scope)
+    desired = (tree.find_path(scope / "a"), tree.find_path(scope / "b"))
+    first, second = desired
+    outside = tree.find_path(tmp_path / "outside")
+    assert scope_id is not None and first is not None and second is not None and outside is not None
+
+    report = api.start_find_duplicates(
+        tree,
+        scope_id,
+        api.DupOptions(min_size=0, candidates=(first, second, first, outside), verify_bytes=True),
+    ).take_result()
+
+    assert report.files_hashed == len(desired)
+    assert not report.skipped
+    [group] = report.groups
+    assert set(group.files) == {first, second}

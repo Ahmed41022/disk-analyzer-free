@@ -28,7 +28,8 @@ void bind_dupes(nb::module_ &module) {
         .def_rw("same_volume_only", &DupOptions::same_volume_only)
         .def_rw("verify_bytes", &DupOptions::verify_bytes)
         .def_rw("io_threads", &DupOptions::io_threads)
-        .def_rw("filter", &DupOptions::filter);
+        .def_rw("filter", &DupOptions::filter)
+        .def_rw("candidates", &DupOptions::candidates);
     nb::class_<DupProgress>(module, "DupProgress", nb::is_final())
         .def_ro("stage", &DupProgress::stage)
         .def_ro("processed", &DupProgress::processed)

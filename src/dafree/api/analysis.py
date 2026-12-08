@@ -323,6 +323,7 @@ class DupOptions:
     verify_bytes: bool = False
     io_threads: int = 0
     filter: FilterSpec | None = None
+    candidates: tuple[int, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -412,6 +413,8 @@ def start_find_duplicates(tree: Tree, scope: int = 0, options: DupOptions = _DUP
     native.verify_bytes = options.verify_bytes
     native.io_threads = options.io_threads
     native.filter = _native_filter(options.filter) if options.filter is not None else None
+    if options.candidates is not None:
+        native.candidates = [tree._id(node) for node in options.candidates]
     return DupJob(_core.start_find_duplicates(tree._native, tree._id(scope), native))
 
 

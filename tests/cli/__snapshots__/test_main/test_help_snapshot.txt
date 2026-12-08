@@ -23,6 +23,7 @@ Commands:
   completion  Write the completion script for SHELL to stdout.
   config      Read and update shared preferences.
   diff        Compare OLD with NEW, or use --live to rescan OLD's targets.
+  dupes       Find duplicate files in PATH or on a fresh scan of saved...
   empty       List empty folders and zero-byte files.
   find        Search PATH for entries matching QUERY.
   gui         Launch the desktop interface.

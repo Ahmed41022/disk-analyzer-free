@@ -43,6 +43,7 @@ from dafree.gui.theme.palette import ThemeController
 from dafree.gui.views.age_tab import AgeTab
 from dafree.gui.views.charts_tab import ChartsTab
 from dafree.gui.views.compare_tab import CompareTab
+from dafree.gui.views.dupes_tab import DuplicatesTab
 from dafree.gui.views.empty_tab import EmptyTab
 from dafree.gui.views.find_tab import FindTab
 from dafree.gui.views.issues_tab import IssuesTab
@@ -71,6 +72,7 @@ type ResultTab = (
     | AgeTab
     | FindTab
     | EmptyTab
+    | DuplicatesTab
     | CompareTab
     | IssuesTab
 )
@@ -339,6 +341,9 @@ class MainWindow(QMainWindow):
         empty = self._pages.get("empty")
         if isinstance(empty, EmptyTab):
             empty.refresh_settings()
+        duplicates = self._pages.get("duplicates")
+        if isinstance(duplicates, DuplicatesTab):
+            duplicates.refresh_settings()
         compare = self._pages.get("compare")
         if isinstance(compare, CompareTab):
             compare.model.refresh_settings()
@@ -477,7 +482,7 @@ class MainWindow(QMainWindow):
             )
             analysis.findRequested.connect(self.show_find)
             return analysis
-        result: FindTab | EmptyTab | CompareTab | IssuesTab
+        result: FindTab | EmptyTab | DuplicatesTab | CompareTab | IssuesTab
         if key == "compare":
             directory = self._paths.snapshots if self._paths is not None else None
             compare = CompareTab(
@@ -492,6 +497,10 @@ class MainWindow(QMainWindow):
             report.nodeSelected.connect(self._result_selected)
             report.contextMenuRequested.connect(self.contextMenuRequested.emit)
             result = report
+        elif key == "duplicates":
+            duplicates = DuplicatesTab(self._settings, self.runner, self.tabs)
+            duplicates.nodeSelected.connect(self._result_selected)
+            result = duplicates
         else:
             result = IssuesTab(self.tabs, runner=self.runner)
         return result
@@ -508,6 +517,7 @@ class MainWindow(QMainWindow):
             "types",
             "age",
             "find",
+            "duplicates",
             "empty",
             "compare",
             "issues",
@@ -524,6 +534,8 @@ class MainWindow(QMainWindow):
             if old is not None:
                 old.deleteLater()
         selected = self._pages[key]
+        if isinstance(selected, DuplicatesTab):
+            selected.set_tree(self._completed_tree)
         if (
             isinstance(
                 selected,
@@ -873,6 +885,9 @@ class MainWindow(QMainWindow):
     def _started(self, request: api.ScanRequest) -> None:
         self._latest_tree = None
         self._completed_tree = None
+        duplicates_index = self._tab_keys.index("duplicates")
+        self.tabs.setTabEnabled(duplicates_index, False)
+        self.shortcuts.actions[f"switch_tab_{duplicates_index + 1}"].setEnabled(False)
         self._sync_snapshot_actions()
         self._sync_compare_source()
         self._total_bytes = 0
@@ -911,6 +926,9 @@ class MainWindow(QMainWindow):
         empty = self._pages.get("empty")
         if isinstance(empty, EmptyTab):
             empty.clear()
+        duplicates = self._pages.get("duplicates")
+        if isinstance(duplicates, DuplicatesTab):
+            duplicates.clear()
         self._clear_find()
         issues_page = self._pages.get("issues")
         if isinstance(issues_page, IssuesTab):
@@ -941,6 +959,15 @@ class MainWindow(QMainWindow):
 
     def _tree_ready(self, tree: api.Tree) -> None:
         self._latest_tree = tree
+        usable_for_duplicates = self._completed_tree is tree and not tree.is_snapshot
+        duplicates_index = self._tab_keys.index("duplicates")
+        self.tabs.setTabEnabled(duplicates_index, usable_for_duplicates)
+        self.shortcuts.actions[f"switch_tab_{duplicates_index + 1}"].setEnabled(
+            usable_for_duplicates
+        )
+        duplicates = self._pages.get("duplicates")
+        if isinstance(duplicates, DuplicatesTab):
+            duplicates.set_tree(tree if usable_for_duplicates else None)
         find = self._pages.get("find")
         if isinstance(find, FindTab) and find.tree is not None and find.tree is not tree:
             find.clear()
@@ -994,6 +1021,9 @@ class MainWindow(QMainWindow):
             self._closing = True
             self.controller.cancel()
             self._clear_find()
+            duplicates = self._pages.get("duplicates")
+            if isinstance(duplicates, DuplicatesTab):
+                duplicates.cancel()
             self.setEnabled(False)
             self._close_timer.start()
             event.ignore()

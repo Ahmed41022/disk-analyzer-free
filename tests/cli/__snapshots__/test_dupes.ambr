@@ -1,0 +1,14 @@
+# serializer version: 1
+# name: test_dupes_small_fixture
+  list([
+    dict({
+      'paths': list([
+        'a.bin',
+        'b.bin',
+        'c.bin',
+      ]),
+      'size': 3,
+      'wasted_bytes': 6,
+    }),
+  ])
+# ---
