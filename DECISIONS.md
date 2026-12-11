@@ -2,6 +2,14 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0103 — 2026-12-11 — Rerun jobs that never received a hosted runner
+
+Question: How should CI handle hosted macOS ARM64 jobs that still end without a runner after the shared queue from D-0099?
+
+Choice: Add a `workflow_run` workflow for CI and release bundle verification. When a same-repository run fails, inspect each failed, cancelled or timed-out job except the `ci-success` gate. If every one carries GitHub's "not acquired by Runner" annotation, rerun the failed jobs. Stop after the third attempt. Leave any other failure untouched. Keep `macos-26`, the shared queue, every gate and every threshold.
+
+Reasoning: The scheduled runs on December 8, 9 and 10 failed on unchanged `main` because macOS legs were cancelled before any step ran, while every executed job passed. A manual rerun of the December 8 run passed. Retrying only runs whose failures are all provisioning failures removes that noise without hiding test, build or lint failures.
+
 ## D-0102 — 2026-12-07 — Compare recorded scans in the CLI and desktop
 
 Question: How should the command select a live comparison and how should the desktop handle large diffs?
