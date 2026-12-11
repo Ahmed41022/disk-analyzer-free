@@ -1,0 +1,77 @@
+name: Retry unassigned runners
+
+# Hosted macOS ARM64 jobs sometimes end without ever getting a runner ("The job
+# was not acquired by Runner of type hosted even after multiple attempts"). No
+# step runs, so the failure says nothing about the code. Rerun such a run's
+# failed jobs, at most twice, but only when every failed job other than the
+# aggregate gate is one of those provisioning failures. See D-0103.
+on:
+  workflow_run:
+    workflows: [CI, Release bundle verification]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+
+concurrency:
+  group: runner-retry-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  retry:
+    name: Rerun provisioning failures
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.run_attempt < 3 &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Classify failed jobs and rerun
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          GATE_JOBS: ci-success
+        run: |
+          set -euo pipefail
+          jobs=$(gh api "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100")
+          provisioning=()
+          other=()
+          while IFS=$'\t' read -r id name; do
+            [ -n "$id" ] || continue
+            if [[ " $GATE_JOBS " == *" $name "* ]]; then
+              continue
+            fi
+            if gh api "repos/$REPO/check-runs/$id/annotations" --jq '.[].message' \
+                | grep -q 'was not acquired by Runner'; then
+              provisioning+=("$name")
+            else
+              other+=("$name")
+            fi
+          done < <(jq -r '.jobs[]
+            | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out")
+            | [.id, .name] | @tsv' <<<"$jobs")
+
+          if [ "${#other[@]}" -gt 0 ]; then
+            printf 'Not retrying; these jobs failed for other reasons:\n'
+            printf '  %s\n' "${other[@]}"
+            exit 0
+          fi
+          if [ "${#provisioning[@]}" -eq 0 ]; then
+            echo "No provisioning failures found; nothing to retry."
+            exit 0
+          fi
+          printf 'Rerunning attempt %s after runner provisioning failures:\n' "$ATTEMPT"
+          printf '  %s\n' "${provisioning[@]}"
+          if [ "${DRY_RUN:-}" = "1" ]; then
+            exit 0
+          fi
+          gh api -X POST "repos/$REPO/actions/runs/$RUN_ID/rerun-failed-jobs"
+          echo "::notice::Reran run $RUN_ID after ${#provisioning[@]} runner provisioning failure(s)"

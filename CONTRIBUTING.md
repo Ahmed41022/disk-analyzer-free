@@ -58,6 +58,9 @@ repository as above.
 CI and release bundle verification share one queue for hosted macOS ARM64 jobs.
 This limits concurrent provisioning requests during runner shortages. Each macOS
 check still runs on `macos-26`. Linux and Windows jobs run independently.
+When a run fails only because GitHub never assigned a runner to some jobs, the
+"Retry unassigned runners" workflow reruns its failed jobs, up to two times.
+Any other failure is left for review.
 
 M4-core is complete. Every configured CI event now runs all existing gates:
 lint/types/stubs, full native and Python correctness suites on all three OSes,
