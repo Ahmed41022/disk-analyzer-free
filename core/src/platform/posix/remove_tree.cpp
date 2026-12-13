@@ -1,11 +1,10 @@
 #include "../remove_internal.hpp"
 #include "action_path.hpp"
+#include "action_workspace.hpp"
 
 #include <cerrno>
 #include <cstring>
 #include <fcntl.h>
-#include <random>
-#include <sys/stat.h>
 #include <unistd.h>
 #include <utility>
 
@@ -41,50 +40,15 @@ void check_current(const RawEntry &actual, const RawEntry &expected, std::string
 
 class RemovalDirectory {
   public:
-    RemovalDirectory(int parent, std::string_view display) : parent_(parent), directory_(-1) {
-        std::random_device random;
-        constexpr unsigned int retries = 16;
-        for (unsigned int attempt = 0; attempt < retries; ++attempt) {
-            name_ = ".dafree-remove-" + std::to_string(random());
-            if (::mkdirat(parent_, name_.c_str(), S_IRWXU) == 0) {
-                try {
-                    directory_.reset(
-                        detail::open_action_directory(parent_, name_, display).release());
-                    struct stat metadata{};
-                    if (::fstat(directory_.get(), &metadata) != 0) {
-                        const int code = errno;
-                        throw IoError(std::string(display), issue_kind(code), std::strerror(code));
-                    }
-                    if (metadata.st_uid != ::geteuid() ||
-                        (metadata.st_mode & (S_IRWXG | S_IRWXO)) != 0)
-                        throw IoError(std::string(display), IssueKind::Changed,
-                                      "removal directory is no longer private");
-                    const auto root = display.substr(0, display.rfind('/'));
-                    recovery_ = append_path(append_path(root, name_), "entry");
-                } catch (...) {
-                    cleanup();
-                    throw;
-                }
-                return;
-            }
-            if (errno != EEXIST) {
-                const int code = errno;
-                throw IoError(std::string(display), issue_kind(code), std::strerror(code));
-            }
-        }
-        throw IoError(std::string(display), IssueKind::Io,
-                      "cannot create a private removal directory");
-    }
+    RemovalDirectory(int parent, std::string_view display)
+        : workspace_(parent, display),
+          recovery_(append_path(
+              append_path(display.substr(0, display.rfind('/')), workspace_.name()), "entry")) {}
 
-    ~RemovalDirectory() { cleanup(); }
-    RemovalDirectory(const RemovalDirectory &) = delete;
-    auto operator=(const RemovalDirectory &) -> RemovalDirectory & = delete;
-    RemovalDirectory(RemovalDirectory &&) = delete;
-    auto operator=(RemovalDirectory &&) -> RemovalDirectory & = delete;
-
-    void remove(int parent, const RawEntry &expected, std::string_view display) const {
+    void remove(int parent, const RawEntry &expected, std::string_view display,
+                const detail::RemovalGuard &guard) const {
         constexpr const char *staged_name = "entry";
-        const int directory = directory_.get();
+        const int directory = workspace_.get();
         if (detail::rename_action_entry(parent, expected.name.c_str(), directory, staged_name) !=
             0) {
             const int code = errno;
@@ -95,6 +59,8 @@ class RemovalDirectory {
             // replaced before the rename, revalidation stops before anything is destroyed.
             const auto current = detail::action_entry(directory, staged_name, display);
             check_current(current, expected, display);
+            if (guard)
+                guard(directory, current, display, detail::RemovalPhase::BeforeUnlink);
             const int flags = current.kind == EntryKind::Dir ? AT_REMOVEDIR : 0;
             if (::unlinkat(directory, staged_name, flags) != 0) {
                 const int code = errno;
@@ -111,21 +77,14 @@ class RemovalDirectory {
     }
 
   private:
-    void cleanup() const noexcept {
-        struct stat opened{}, named{};
-        if (::fstat(directory_.get(), &opened) == 0 && opened.st_uid == ::geteuid() &&
-            ::fstatat(parent_, name_.c_str(), &named, AT_SYMLINK_NOFOLLOW) == 0 &&
-            opened.st_dev == named.st_dev && opened.st_ino == named.st_ino)
-            ::unlinkat(parent_, name_.c_str(), AT_REMOVEDIR);
-    }
-
-    int parent_;
-    detail::UniqueFd directory_;
-    std::string name_, recovery_;
+    detail::ActionWorkspace workspace_;
+    std::string recovery_;
 };
 
-auto open_frame(int parent, RawEntry entry, std::string_view display, RemoveReport &report)
-    -> DirectoryFrame {
+auto open_frame(int parent, RawEntry entry, std::string_view display, RemoveReport &report,
+                const detail::RemovalGuard &guard) -> DirectoryFrame {
+    if (guard)
+        guard(parent, entry, display, detail::RemovalPhase::BeforeChildren);
     auto directory = detail::open_action_directory(parent, entry.name, display);
     check_current(detail::action_entry(directory.get(), ".", display), entry, display);
     auto contents = detail::action_children(directory.get(), display);
@@ -142,15 +101,18 @@ auto open_frame(int parent, RawEntry entry, std::string_view display, RemoveRepo
 }
 
 auto remove_entry(int parent, const RawEntry &expected, std::string_view display,
-                  const RemovalDirectory *staging, RemoveReport &report) -> bool {
+                  const RemovalDirectory *staging, RemoveReport &report,
+                  const detail::RemovalGuard &guard) -> bool {
     try {
+        if (guard && expected.kind != EntryKind::Dir)
+            guard(parent, expected, display, detail::RemovalPhase::BeforeUnlink);
         detail::require_action_directory_write(parent, display);
         const auto current = detail::action_entry(parent, expected.name.c_str(), display);
         check_current(current, expected, display);
         if (staging != nullptr) {
             report.partial_removals.emplace_back(display);
             try {
-                staging->remove(parent, expected, display);
+                staging->remove(parent, expected, display, guard);
             } catch (...) {
                 report.partial_removals.pop_back();
                 throw;
@@ -165,9 +127,10 @@ auto remove_entry(int parent, const RawEntry &expected, std::string_view display
 }
 
 auto remove_descendants(int parent, const RawEntry &root, std::string path,
-                        const RemovalDirectory *staging, RemoveReport &report) -> bool {
+                        const RemovalDirectory *staging, RemoveReport &report,
+                        const detail::RemovalGuard &guard) -> bool {
     std::vector<DirectoryFrame> frames;
-    frames.push_back(open_frame(parent, root, path, report));
+    frames.push_back(open_frame(parent, root, path, report, guard));
     while (!frames.empty()) {
         auto &frame = frames.back();
         path.resize(frame.path_length);
@@ -185,13 +148,15 @@ auto remove_descendants(int parent, const RawEntry &root, std::string path,
             }
             if (child.kind == EntryKind::Dir) {
                 try {
-                    frames.push_back(open_frame(frame.directory.get(), child, display, report));
+                    frames.push_back(
+                        open_frame(frame.directory.get(), child, display, report, guard));
                     path = display;
                 } catch (const IoError &error) {
                     detail::append_remove_failure(report, error, display);
                     frame.kept_child = true;
                 }
-            } else if (!remove_entry(frame.directory.get(), child, display, staging, report)) {
+            } else if (!remove_entry(frame.directory.get(), child, display, staging, report,
+                                     guard)) {
                 frame.kept_child = true;
             }
             continue;
@@ -200,7 +165,7 @@ auto remove_descendants(int parent, const RawEntry &root, std::string path,
         const int directory =
             frames.size() == 1 ? parent : frames[frames.size() - 2].directory.get();
         const bool removed =
-            !frame.kept_child && remove_entry(directory, frame.entry, path, staging, report);
+            !frame.kept_child && remove_entry(directory, frame.entry, path, staging, report, guard);
         if (removed && staging != nullptr)
             detail::collapse_removed_subtree(report, frame.removal_start);
         frames.pop_back();
@@ -213,6 +178,15 @@ auto remove_descendants(int parent, const RawEntry &root, std::string path,
 }
 
 } // namespace
+
+auto detail::dispose_action_tree(int parent, const RawEntry &entry, const std::string &path,
+                                 RemoveReport &report, const RemovalGuard &guard) -> bool {
+    require_action_directory_write(parent, path);
+    RemovalDirectory staging(parent, path);
+    return entry.kind == EntryKind::Dir
+               ? remove_descendants(parent, entry, path, &staging, report, guard)
+               : remove_entry(parent, entry, path, &staging, report, guard);
+}
 
 auto remove_tree_nofollow(const PathCaptureRequest &request, const RemoveOptions &options)
     -> RemoveReport {
@@ -232,15 +206,16 @@ auto remove_tree_nofollow(const PathCaptureRequest &request, const RemoveOptions
         if (!detail::same_remove_identity(captured.entry, options.entry, true))
             throw IoError(captured.path, IssueKind::Changed, "action entry identity changed");
         const int parent = location.parent.get();
-        detail::require_action_directory_write(parent, captured.path);
-        std::optional<RemovalDirectory> staging;
-        if (!options.dry_run)
-            staging.emplace(parent, captured.path);
-        const auto *work = staging ? &*staging : nullptr;
-        report.complete =
-            captured.entry.kind == EntryKind::Dir
-                ? remove_descendants(parent, captured.entry, captured.path, work, report)
-                : remove_entry(parent, captured.entry, captured.path, work, report);
+        if (!options.dry_run) {
+            report.complete =
+                detail::dispose_action_tree(parent, captured.entry, captured.path, report);
+        } else {
+            detail::require_action_directory_write(parent, captured.path);
+            report.complete =
+                captured.entry.kind == EntryKind::Dir
+                    ? remove_descendants(parent, captured.entry, captured.path, nullptr, report, {})
+                    : remove_entry(parent, captured.entry, captured.path, nullptr, report, {});
+        }
     } catch (const IoError &error) {
         detail::append_remove_failure(report, error, request.relative);
     }

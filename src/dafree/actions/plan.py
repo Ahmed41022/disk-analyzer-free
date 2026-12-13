@@ -106,6 +106,7 @@ class MovePlan(_Plan):
 
     dest: Path
     destination_identity: PathIdentity | None
+    _tree: ActionTree = field(repr=False, compare=False)
 
 
 class PlanRegistry:
@@ -404,6 +405,7 @@ def plan_move(
             id=plan_id,
             dest=dest,
             destination_identity=destination,
+            _tree=tree,
             items=preview.items,
             blocked=preview.blocked,
             total_size=preview.size,
