@@ -15,6 +15,7 @@ from PySide6.QtGui import QAction, QCloseEvent, QDesktopServices
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
+    QDialog,
     QDockWidget,
     QFileDialog,
     QLabel,
@@ -22,6 +23,7 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QMainWindow,
     QMenu,
+    QMessageBox,
     QPushButton,
     QTabWidget,
     QToolBar,
@@ -30,11 +32,15 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from dafree import api
+from dafree import actions, api
+from dafree.actions import shell
 from dafree.api.types import ScanIssue
 from dafree.gui import _display_text, _format_size
 from dafree.gui.controllers.scan_controller import ScanController
 from dafree.gui.controllers.task_runner import TaskRunner
+from dafree.gui.dialogs.action_preview import blocked_reason_label
+from dafree.gui.dialogs.delete_dialog import DeleteDialog
+from dafree.gui.dialogs.move_dialog import MoveDialog
 from dafree.gui.dialogs.properties_dialog import PropertiesDialog
 from dafree.gui.dialogs.scan_dialog import ScanDialog
 from dafree.gui.dialogs.settings_dialog import SettingsDialog
@@ -52,6 +58,7 @@ from dafree.gui.views.tree_tab import TreeTab
 from dafree.gui.views.treemap_tab import TreemapTab
 from dafree.gui.views.types_tab import TypesTab
 from dafree.gui.widgets.breadcrumb import ElidedPathLabel
+from dafree.gui.widgets.context_menu import ContextMenu, NodeSelection, RowAction
 from dafree.gui.widgets.progress_panel import ProgressPanel, elapsed_text
 from dafree.gui.widgets.query_edit import QueryEdit
 from dafree.gui.widgets.volume_list import SnapshotList, VolumeList
@@ -84,9 +91,9 @@ class _Target:
 
 
 @dataclass(frozen=True)
-class _PropertyTarget:
+class _FileAction:
     tree: api.Tree
-    node: int
+    dry_run: bool
 
 
 @dataclass(frozen=True)
@@ -132,6 +139,7 @@ class MainWindow(QMainWindow):
         self._pages: dict[str, ResultTab] = {}
         self._tab_keys: list[str] = []
         self._closing = False
+        self._file_action: _FileAction | None = None
         self.runner = TaskRunner(self)
         self.controller = ScanController(self, runner=self.runner, backend=scan_backend)
         self.setWindowTitle(_("Disk Analyzer Free"))
@@ -159,6 +167,8 @@ class MainWindow(QMainWindow):
         self.propertiesRequested.connect(self.open_properties)
         self.contextMenuRequested.connect(self._row_menu)
         self.scanRequested.connect(self.open_scan_dialog)
+        self.runner.finished.connect(self._file_action_finished)
+        self.runner.failed.connect(self._file_action_failed)
         self._connect_snapshots()
         self.volumes.refresh()
 
@@ -500,6 +510,7 @@ class MainWindow(QMainWindow):
         elif key == "duplicates":
             duplicates = DuplicatesTab(self._settings, self.runner, self.tabs)
             duplicates.nodeSelected.connect(self._result_selected)
+            duplicates.contextMenuRequested.connect(self.contextMenuRequested.emit)
             result = duplicates
         else:
             result = IssuesTab(self.tabs, runner=self.runner)
@@ -671,7 +682,7 @@ class MainWindow(QMainWindow):
         self.notice_label.show()
 
     def open_properties(self, tree: api.Tree, node: int) -> None:
-        """Inspect a selected native node without enabling deferred user-file actions."""
+        """Inspect a selected node in the in-app dialog."""
         dialog = PropertiesDialog(tree, node, self._settings, self.runner, self)
         self._properties_dialogs.append(dialog)
         dialog.finished.connect(self._close_properties)
@@ -683,26 +694,207 @@ class MainWindow(QMainWindow):
             self._properties_dialogs.remove(dialog)
             dialog.deleteLater()
 
-    def _row_menu(self, tree: api.Tree, node: int, point: QPoint) -> None:
-        menu = QMenu(self)
-        menu.setObjectName("tree.context-menu")
-        menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        action = menu.addAction(_("Properties"))
-        action.setData(_PropertyTarget(tree, node))
-        action.triggered.connect(self._context_properties)
-        if tree.is_snapshot:
-            menu.setToolTipsVisible(True)
-            delete = menu.addAction(_("Delete"))
-            delete.setObjectName("snapshot.delete")
-            delete.setEnabled(False)
-            delete.setToolTip(_("Snapshot — rescan to act on files"))
-        menu.aboutToHide.connect(menu.deleteLater)
+    def _can_act_on(self, tree: api.Tree) -> bool:
+        return (
+            tree is self._completed_tree
+            and not tree.is_snapshot
+            and self._file_action is None
+            and not self._closing
+            and not self.controller.running
+            and not self.runner.busy
+        )
+
+    def _row_menu(self, tree: api.Tree, selection: NodeSelection, point: QPoint) -> None:
+        nodes = (selection,) if isinstance(selection, int) else selection
+        if not nodes or any(node <= 0 or node >= len(tree) for node in nodes):
+            return
+        menu = ContextMenu(
+            tree,
+            nodes,
+            live=tree is self._completed_tree,
+            can_write=self._can_act_on(tree),
+            parent=self,
+        )
+        view = self.tabs.currentWidget()
+        origin = view if isinstance(view, DuplicatesTab) else None
+        menu.requested.connect(partial(self._perform_row_action, duplicates=origin))
         menu.popup(point)
 
-    def _context_properties(self, checked: bool) -> None:
-        action = self.sender()
-        if isinstance(action, QAction) and isinstance(target := action.data(), _PropertyTarget):
-            self.open_properties(target.tree, target.node)
+    def _perform_row_action(
+        self,
+        command: RowAction,
+        tree: api.Tree,
+        nodes: tuple[int, ...],
+        *,
+        duplicates: DuplicatesTab | None,
+    ) -> None:
+        if not nodes or self._closing:
+            return
+        if command is RowAction.PROPERTIES:
+            if tree is self._completed_tree:
+                with suppress(OSError, RuntimeError, ValueError, api.DafreeError):
+                    if shell.show_properties(Path(tree.path(nodes[0])), self):
+                        return
+            self.open_properties(tree, nodes[0])
+            return
+        if tree is not self._completed_tree or tree.is_snapshot:
+            return
+        if command in (RowAction.MOVE, RowAction.DELETE, RowAction.PERMANENT):
+            self._review_file_action(command, tree, nodes, duplicates=duplicates)
+            return
+        paths = tuple(Path(tree.path(node)) for node in nodes)
+        try:
+            match command:
+                case RowAction.OPEN:
+                    shell.open_path(paths[0])
+                case RowAction.REVEAL:
+                    shell.reveal(paths[0])
+                case RowAction.COPY_PATH:
+                    shell.copy_path(paths)
+                case RowAction.COPY_NAME:
+                    shell.copy_path(tuple(Path(tree.name(node)) for node in nodes))
+                case RowAction.SCAN:
+                    self.open_scan_dialog([str(paths[0])])
+        except (OSError, RuntimeError, ValueError, api.DafreeError) as error:
+            self._show_notice(str(error))
+
+    def _review_file_action(
+        self,
+        command: RowAction,
+        tree: api.Tree,
+        nodes: tuple[int, ...],
+        *,
+        duplicates: DuplicatesTab | None,
+    ) -> None:
+        if not self._can_act_on(tree):
+            return
+        dialog: DeleteDialog | MoveDialog
+        if command is RowAction.MOVE:
+            dialog = MoveDialog(tree, nodes, settings=self._settings, parent=self)
+        else:
+            dialog = DeleteDialog(
+                tree,
+                nodes,
+                permanent=command is RowAction.PERMANENT,
+                settings=self._settings,
+                parent=self,
+            )
+        accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        plan, dry_run, registry = dialog.plan, dialog.dry_run, dialog.registry
+        overwrite = isinstance(dialog, MoveDialog) and dialog.overwrite
+        dialog.deleteLater()
+        if not accepted or plan is None or not self._can_act_on(tree):
+            return
+        verify: Callable[[], None] | None = None
+        if isinstance(plan, actions.DeletePlan) and duplicates is not None:
+            try:
+                verify = duplicates.deletion_verifier(tree, tuple(item.node for item in plan.items))
+            except ValueError as error:
+                self._show_notice(str(error))
+                return
+
+        def execute() -> actions.ActionReport:
+            if isinstance(plan, actions.MovePlan):
+                return actions.execute_move(
+                    plan,
+                    plan.confirm_token,
+                    dry_run=dry_run,
+                    overwrite=overwrite,
+                    registry=registry,
+                )
+            if verify is not None:
+                verify()
+            return actions.execute_delete(
+                plan, plan.confirm_token, dry_run=dry_run, registry=registry
+            )
+
+        self._file_action = _FileAction(tree, dry_run)
+        self.setEnabled(False)
+        self.runner.submit(execute, task_id=self._file_action)
+
+    def _end_file_action(self, task: object) -> bool:
+        if not isinstance(task, _FileAction) or task is not self._file_action:
+            return False
+        self._file_action = None
+        if self._closing:
+            self._try_close()
+            return False
+        self.setEnabled(True)
+        if not task.dry_run and task.tree is self._completed_tree:
+            self._refresh_after_action(task.tree)
+        return True
+
+    def _refresh_after_action(self, tree: api.Tree) -> None:
+        for page in self._pages.values():
+            if isinstance(
+                page,
+                (
+                    TreeTab,
+                    TreemapTab,
+                    ChartsTab,
+                    TopTab,
+                    TypesTab,
+                    AgeTab,
+                    FindTab,
+                    EmptyTab,
+                    DuplicatesTab,
+                ),
+            ):
+                page.clear()
+        self._tree_ready(tree)
+        total = tree.node(0)
+        self._total_bytes = total.size
+        locale = QLocale()
+        self.files_label.setText(_("Files: {count}").format(count=locale.toString(total.files)))
+        self.dirs_label.setText(_("Folders: {count}").format(count=locale.toString(total.dirs)))
+        self.total_label.setText(
+            _("Total: {size}").format(
+                size=_format_size(total.size, self._settings.units, self._settings.unit_style)
+            )
+        )
+        self._sync_compare_source()
+
+    def _file_action_failed(self, task: object, message: str) -> None:
+        if self._end_file_action(task):
+            self._show_notice(_("File action failed: {error}").format(error=message))
+
+    def _file_action_finished(self, task: object, result: object) -> None:
+        if not self._end_file_action(task) or not isinstance(result, actions.ActionReport):
+            return
+        show = QMessageBox(self)
+        show.setObjectName("file-action.report")
+        show.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        show.setWindowTitle(_("File action results"))
+        show.setTextFormat(Qt.TextFormat.PlainText)
+        show.setIcon(
+            QMessageBox.Icon.Warning
+            if result.blocked or result.failures or result.skipped_mounts
+            else QMessageBox.Icon.Information
+        )
+        count = QLocale().toString(len(result.completed))
+        summary = (
+            _("Dry run checked {count} items.") if result.dry_run else _("Completed {count} items.")
+        )
+        show.setText(summary.format(count=count))
+        details = [
+            f"{_display_text(path)} ({blocked_reason_label(reason)})"
+            for path, reason in result.blocked
+        ]
+        details.extend(
+            f"{_display_text(issue.path)} ({issue.message})" for issue in result.failures
+        )
+        details.extend(
+            _("Skipped mount {path}").format(path=_display_text(path))
+            for path in result.skipped_mounts
+        )
+        details.extend(
+            _("Wrote {path}").format(path=_display_text(path))
+            for path in result.destinations_written
+        )
+        if details:
+            show.setDetailedText("\n".join(details))
+        show.setStandardButtons(QMessageBox.StandardButton.Ok)
+        show.open()
 
     def _snapshot_active(self) -> bool:
         return self._snapshot_tab is not None and self.tabs.currentWidget() is self._snapshot_tab
@@ -841,7 +1033,7 @@ class MainWindow(QMainWindow):
 
     def open_scan_dialog(self, targets: list[str] | None = None) -> None:
         """Open one target-selection dialog; acceptance alone starts the read-only scan."""
-        if self._closing or self.controller.running:
+        if self._closing or self.controller.running or self._file_action is not None:
             return
         if self._scan_dialog is not None:
             for target in targets or []:
@@ -880,7 +1072,8 @@ class MainWindow(QMainWindow):
 
     def start_scan(self, request: api.ScanRequest) -> None:
         """Start the single owned controller; native validation/collection stay off-thread."""
-        self.controller.start(request)
+        if self._file_action is None:
+            self.controller.start(request)
 
     def _started(self, request: api.ScanRequest) -> None:
         self._latest_tree = None

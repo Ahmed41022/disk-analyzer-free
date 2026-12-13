@@ -1478,3 +1478,131 @@ msgstr "{stage}: {counts}"
 #, python-brace-format
 msgid "…and {count} more paths"
 msgstr "…und {count} weitere Pfade"
+
+
+msgid "Ancestor selected"
+msgstr "Übergeordnetes Element ausgewählt"
+
+msgid "Blocked items"
+msgstr "Blockierte Einträge"
+
+msgid "Changed since scan"
+msgstr "Seit dem Scan geändert"
+
+msgid "Choose an existing destination folder"
+msgstr "Vorhandenen Zielordner auswählen"
+
+msgid "Choose destination"
+msgstr "Ziel auswählen"
+
+msgid "Choose destination…"
+msgstr "Ziel auswählen…"
+
+#, python-brace-format
+msgid "Completed {count} items."
+msgstr "{count} Elemente abgeschlossen."
+
+msgid "Copy name"
+msgstr "Namen kopieren"
+
+msgid "Delete (to Trash)…"
+msgstr "Löschen (in den Papierkorb)…"
+
+msgid "Delete items"
+msgstr "Elemente löschen"
+
+msgid "Delete permanently…"
+msgstr "Dauerhaft löschen…"
+
+msgid "Destination exists"
+msgstr "Ziel ist bereits vorhanden"
+
+msgid "Dry run"
+msgstr "Probelauf"
+
+#, python-brace-format
+msgid "Dry run checked {count} items."
+msgstr "Der Probelauf hat {count} Elemente geprüft."
+
+#, python-brace-format
+msgid "File action failed: {error}"
+msgstr "Dateiaktion fehlgeschlagen: {error}"
+
+msgid "File action results"
+msgstr "Ergebnisse der Dateiaktion"
+
+msgid "Find duplicates again before deleting these files."
+msgstr "Suchen Sie erneut nach Duplikaten, bevor Sie diese Dateien löschen."
+
+msgid "I understand this cannot be undone"
+msgstr "Ich verstehe, dass sich dieser Vorgang nicht rückgängig machen lässt"
+
+msgid "Inside a mount point"
+msgstr "Innerhalb eines Einhängepunkts"
+
+msgid "Is a mount point"
+msgstr "Ist ein Einhängepunkt"
+
+msgid "Missing"
+msgstr "Fehlt"
+
+msgid "Move"
+msgstr "Verschieben"
+
+msgid "Move items"
+msgstr "Elemente verschieben"
+
+msgid "Move to…"
+msgstr "Verschieben nach…"
+
+msgid "No destination selected"
+msgstr "Kein Ziel ausgewählt"
+
+msgid "Open"
+msgstr "Öffnen"
+
+msgid "Outside scan roots"
+msgstr "Außerhalb der Scan-Wurzeln"
+
+msgid "Protected path"
+msgstr "Geschützter Pfad"
+
+msgid "Replace files at destination"
+msgstr "Dateien am Ziel ersetzen"
+
+msgid "Reveal in Explorer"
+msgstr "Im Explorer anzeigen"
+
+msgid "Reveal in File Manager"
+msgstr "Im Dateimanager anzeigen"
+
+msgid "Reveal in Finder"
+msgstr "Im Finder anzeigen"
+
+msgid "Scan this folder"
+msgstr "Diesen Ordner scannen"
+
+#, python-brace-format
+msgid "Skipped mount {path}"
+msgstr "Einhängepunkt {path} übersprungen"
+
+msgid "Snapshot"
+msgstr "Momentaufnahme"
+
+msgid "Trash unavailable"
+msgstr "Papierkorb nicht verfügbar"
+
+msgid "Volume root"
+msgstr "Laufwerksstamm"
+
+#, python-brace-format
+msgid "Wrote {path}"
+msgstr "Geschrieben: {path}"
+
+#, python-brace-format
+msgid "and {count} more"
+msgstr "und {count} weitere"
+
+#, python-brace-format
+msgid "{items} items, {bytes} ({files} files)"
+msgstr "{items} Elemente, {bytes} ({files} Dateien)"

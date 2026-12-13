@@ -1749,7 +1749,7 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
   - **Depends on:** T8.2, T8.3, T2.1
   - **Acceptance:** `test_delete_non_tty_without_yes_exit_2`, `test_delete_dry_run_prints_plan`, `test_delete_yes_trashes`, `test_delete_blocked_exit_10`, `test_mv_dry_run`.
 
-- [ ] **T8.5 — GUI actions: context menu, reveal, open, copy path, properties, delete/move dialogs**
+- [x] **T8.5 — GUI actions: context menu, reveal, open, copy path, properties, delete/move dialogs**
   - **Files:** C `src/dafree/actions/shell.py`, `src/dafree/gui/widgets/context_menu.py`, `src/dafree/gui/dialogs/{delete_dialog.py,move_dialog.py}`, `tests/gui/test_actions_gui.py`.
   - **Interface:** `reveal(path: Path) -> None` (Windows `explorer /select,<path>`; macOS `open -R <path>`; Linux D-Bus `org.freedesktop.FileManager1.ShowItems` via `QDBusInterface`, fallback `xdg-open <parent>`), `open_path(path)` (`QDesktopServices.openUrl`), `copy_path(paths)` (clipboard, newline-separated), `show_properties(path, parent) -> None` (native on Windows via `_core.platform.show_properties`, else in-app dialog T4.13).
   - **Behavior:** context menu on tree rows, treemap, Top-N, Find, Duplicates, Empty: Open, Reveal in Explorer/Finder/File Manager (label per OS), Copy path, Copy name, Properties, Scan this folder, Move to…, Delete (to Trash), Delete permanently…. Multi-select. Delete dialog: up to 20 items + "and N more", totals, blocked items with reasons, mode radio (Trash default; Permanent requires ticking "I understand this cannot be undone" and changes the button label), "Dry run" checkbox; the permanent-delete button is never the default button (Enter does not confirm). After execution: report dialog; tree updates in place.

@@ -18,6 +18,7 @@ from dafree.gui import _display_text
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.models.list_models import NodeListModel
 from dafree.gui.widgets.breadcrumb import Breadcrumb
+from dafree.gui.widgets.context_menu import selected_nodes
 from dafree.i18n import _
 from dafree.settings import Settings
 
@@ -58,6 +59,7 @@ class EmptyTab(QWidget):
         self.table.setModel(self.model)
         self.table.setAccessibleName(_("Empty folders and zero-byte files"))
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setAlternatingRowColors(True)
         self.table.setWordWrap(False)
@@ -176,6 +178,6 @@ class EmptyTab(QWidget):
             origin = self.table.visualRect(index).center() if point.x() < 0 else point
             self.contextMenuRequested.emit(
                 self.tree,
-                self.model.node_at(index.row()),
+                selected_nodes(self.table, index, self.model.node_at),
                 self.table.viewport().mapToGlobal(origin),
             )

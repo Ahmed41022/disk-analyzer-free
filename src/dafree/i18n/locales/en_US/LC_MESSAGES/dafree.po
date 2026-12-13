@@ -1472,3 +1472,131 @@ msgstr "{stage}: {counts}"
 #, python-brace-format
 msgid "…and {count} more paths"
 msgstr "…and {count} more paths"
+
+
+msgid "Ancestor selected"
+msgstr "Ancestor selected"
+
+msgid "Blocked items"
+msgstr "Blocked items"
+
+msgid "Changed since scan"
+msgstr "Changed since scan"
+
+msgid "Choose an existing destination folder"
+msgstr "Choose an existing destination folder"
+
+msgid "Choose destination"
+msgstr "Choose destination"
+
+msgid "Choose destination…"
+msgstr "Choose destination…"
+
+#, python-brace-format
+msgid "Completed {count} items."
+msgstr "Completed {count} items."
+
+msgid "Copy name"
+msgstr "Copy name"
+
+msgid "Delete (to Trash)…"
+msgstr "Delete (to Trash)…"
+
+msgid "Delete items"
+msgstr "Delete items"
+
+msgid "Delete permanently…"
+msgstr "Delete permanently…"
+
+msgid "Destination exists"
+msgstr "Destination exists"
+
+msgid "Dry run"
+msgstr "Dry run"
+
+#, python-brace-format
+msgid "Dry run checked {count} items."
+msgstr "Dry run checked {count} items."
+
+#, python-brace-format
+msgid "File action failed: {error}"
+msgstr "File action failed: {error}"
+
+msgid "File action results"
+msgstr "File action results"
+
+msgid "Find duplicates again before deleting these files."
+msgstr "Find duplicates again before deleting these files."
+
+msgid "I understand this cannot be undone"
+msgstr "I understand this cannot be undone"
+
+msgid "Inside a mount point"
+msgstr "Inside a mount point"
+
+msgid "Is a mount point"
+msgstr "Is a mount point"
+
+msgid "Missing"
+msgstr "Missing"
+
+msgid "Move"
+msgstr "Move"
+
+msgid "Move items"
+msgstr "Move items"
+
+msgid "Move to…"
+msgstr "Move to…"
+
+msgid "No destination selected"
+msgstr "No destination selected"
+
+msgid "Open"
+msgstr "Open"
+
+msgid "Outside scan roots"
+msgstr "Outside scan roots"
+
+msgid "Protected path"
+msgstr "Protected path"
+
+msgid "Replace files at destination"
+msgstr "Replace files at destination"
+
+msgid "Reveal in Explorer"
+msgstr "Reveal in Explorer"
+
+msgid "Reveal in File Manager"
+msgstr "Reveal in File Manager"
+
+msgid "Reveal in Finder"
+msgstr "Reveal in Finder"
+
+msgid "Scan this folder"
+msgstr "Scan this folder"
+
+#, python-brace-format
+msgid "Skipped mount {path}"
+msgstr "Skipped mount {path}"
+
+msgid "Snapshot"
+msgstr "Snapshot"
+
+msgid "Trash unavailable"
+msgstr "Trash unavailable"
+
+msgid "Volume root"
+msgstr "Volume root"
+
+#, python-brace-format
+msgid "Wrote {path}"
+msgstr "Wrote {path}"
+
+#, python-brace-format
+msgid "and {count} more"
+msgstr "and {count} more"
+
+#, python-brace-format
+msgid "{items} items, {bytes} ({files} files)"
+msgstr "{items} items, {bytes} ({files} files)"

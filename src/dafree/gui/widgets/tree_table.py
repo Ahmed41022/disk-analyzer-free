@@ -24,6 +24,7 @@ from dafree.gui.delegates.name_delegate import NameDelegate
 from dafree.gui.delegates.percent_delegate import PercentDelegate
 from dafree.gui.delegates.size_delegate import SizeDelegate
 from dafree.gui.models.tree_model import TreeTableModel
+from dafree.gui.widgets.context_menu import selected_nodes
 from dafree.i18n import _
 from dafree.paths import AppPaths
 from dafree.settings import ColumnId, ColumnSetting, Settings, save_settings
@@ -215,7 +216,8 @@ class TreeTableView(QTableView):
         index = self.indexAt(position)
         if index.isValid():
             self.contextMenuRequested.emit(
-                self.tree_model.node_at(index.row()), self.viewport().mapToGlobal(position)
+                selected_nodes(self, index, self.tree_model.node_at),
+                self.viewport().mapToGlobal(position),
             )
 
     def _move_right(self, row: int, column: int, value: api.Row) -> None:
@@ -371,7 +373,8 @@ class TreeTableView(QTableView):
                 self.propertiesRequested.emit(value[0])
             case Qt.Key.Key_Menu:
                 self.contextMenuRequested.emit(
-                    value[0], self.viewport().mapToGlobal(self.visualRect(current).center())
+                    selected_nodes(self, current, self.tree_model.node_at),
+                    self.viewport().mapToGlobal(self.visualRect(current).center()),
                 )
             case _:
                 super().keyPressEvent(event)
