@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-08 17:24+0200\n"
+"POT-Creation-Date: 2026-12-13 14:54+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -117,6 +117,9 @@ msgstr ""
 msgid "An unexpected error occurred. Details were saved to the application log."
 msgstr ""
 
+msgid "Ancestor selected"
+msgstr ""
+
 msgid "Apply"
 msgstr ""
 
@@ -153,6 +156,9 @@ msgstr ""
 msgid "Binary (KB, MB)"
 msgstr ""
 
+msgid "Blocked items"
+msgstr ""
+
 msgid "Bytes"
 msgstr ""
 
@@ -185,6 +191,9 @@ msgid "Category"
 msgstr ""
 
 msgid "Changed during scan"
+msgstr ""
+
+msgid "Changed since scan"
 msgstr ""
 
 msgid "Chart metric"
@@ -223,10 +232,19 @@ msgstr ""
 msgid "Choose a target to start a scan."
 msgstr ""
 
+msgid "Choose an existing destination folder"
+msgstr ""
+
 msgid "Choose baseline snapshot"
 msgstr ""
 
 msgid "Choose comparison snapshot"
+msgstr ""
+
+msgid "Choose destination"
+msgstr ""
+
+msgid "Choose destination…"
 msgstr ""
 
 msgid "Choose folder to keep files from"
@@ -271,6 +289,10 @@ msgstr ""
 msgid "Comparing scans…"
 msgstr ""
 
+#, python-brace-format
+msgid "Completed {count} items."
+msgstr ""
+
 msgid "Compressed"
 msgstr ""
 
@@ -281,6 +303,9 @@ msgid "Copy all displayed issues."
 msgstr ""
 
 msgid "Copy details"
+msgstr ""
+
+msgid "Copy name"
 msgstr ""
 
 msgid "Copy path"
@@ -387,13 +412,25 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
+msgid "Delete (to Trash)…"
+msgstr ""
+
+msgid "Delete items"
+msgstr ""
+
 msgid "Delete permanently"
+msgstr ""
+
+msgid "Delete permanently…"
 msgstr ""
 
 msgid "Delete selected to Trash…"
 msgstr ""
 
 msgid "Delete to Trash"
+msgstr ""
+
+msgid "Destination exists"
 msgstr ""
 
 msgid "Directory tree"
@@ -406,6 +443,13 @@ msgid "Disk images"
 msgstr ""
 
 msgid "Documents"
+msgstr ""
+
+msgid "Dry run"
+msgstr ""
+
+#, python-brace-format
+msgid "Dry run checked {count} items."
 msgstr ""
 
 msgid "Duplicate I/O threads"
@@ -553,6 +597,13 @@ msgstr ""
 msgid "File"
 msgstr ""
 
+#, python-brace-format
+msgid "File action failed: {error}"
+msgstr ""
+
+msgid "File action results"
+msgstr ""
+
 msgid "Files"
 msgstr ""
 
@@ -570,6 +621,9 @@ msgid "Find"
 msgstr ""
 
 msgid "Find duplicates"
+msgstr ""
+
+msgid "Find duplicates again before deleting these files."
 msgstr ""
 
 msgid "Find query"
@@ -650,6 +704,9 @@ msgstr ""
 msgid "Host"
 msgstr ""
 
+msgid "I understand this cannot be undone"
+msgstr ""
+
 msgid "I/O error"
 msgstr ""
 
@@ -671,6 +728,9 @@ msgid "Include hidden files"
 msgstr ""
 
 msgid "Include nested empty folders"
+msgstr ""
+
+msgid "Inside a mount point"
 msgstr ""
 
 msgid "Integer is outside the supported range."
@@ -695,6 +755,9 @@ msgid "Invalid regular expression: {detail}."
 msgstr ""
 
 msgid "Invalid volume metadata"
+msgstr ""
+
+msgid "Is a mount point"
 msgstr ""
 
 msgid "Issue kind"
@@ -811,6 +874,9 @@ msgstr ""
 msgid "Minimum size:"
 msgstr ""
 
+msgid "Missing"
+msgstr ""
+
 msgid "Mode"
 msgstr ""
 
@@ -820,10 +886,19 @@ msgstr ""
 msgid "Mount point"
 msgstr ""
 
+msgid "Move"
+msgstr ""
+
 msgid "Move duplicates to Trash?"
 msgstr ""
 
+msgid "Move items"
+msgstr ""
+
 msgid "Move to Trash"
+msgstr ""
+
+msgid "Move to…"
 msgstr ""
 
 #, python-brace-format
@@ -852,6 +927,9 @@ msgid "No"
 msgstr ""
 
 msgid "No data for this selection."
+msgstr ""
+
+msgid "No destination selected"
 msgstr ""
 
 msgid "No extension"
@@ -884,6 +962,9 @@ msgstr ""
 msgid "Old size"
 msgstr ""
 
+msgid "Open"
+msgstr ""
+
 msgid "Open log folder"
 msgstr ""
 
@@ -903,6 +984,9 @@ msgid "Other"
 msgstr ""
 
 msgid "Other file types"
+msgstr ""
+
+msgid "Outside scan roots"
 msgstr ""
 
 msgid "Owner"
@@ -990,6 +1074,9 @@ msgstr ""
 msgid "Protected delete plan blocked selected paths: {reasons}"
 msgstr ""
 
+msgid "Protected path"
+msgstr ""
+
 msgid "Query nesting exceeds the limit."
 msgstr ""
 
@@ -1032,6 +1119,9 @@ msgstr ""
 msgid "Reparse point"
 msgstr ""
 
+msgid "Replace files at destination"
+msgstr ""
+
 msgid "Resolve shortcut conflicts before saving."
 msgstr ""
 
@@ -1048,6 +1138,15 @@ msgid "Result limit"
 msgstr ""
 
 msgid "Resume"
+msgstr ""
+
+msgid "Reveal in Explorer"
+msgstr ""
+
+msgid "Reveal in File Manager"
+msgstr ""
+
+msgid "Reveal in Finder"
 msgstr ""
 
 msgid "Root"
@@ -1108,6 +1207,9 @@ msgid "Scan started."
 msgstr ""
 
 msgid "Scan targets"
+msgstr ""
+
+msgid "Scan this folder"
 msgstr ""
 
 msgid "Scan threads"
@@ -1186,6 +1288,13 @@ msgid "Size change"
 msgstr ""
 
 msgid "Size is outside the supported range."
+msgstr ""
+
+#, python-brace-format
+msgid "Skipped mount {path}"
+msgstr ""
+
+msgid "Snapshot"
 msgstr ""
 
 msgid "Snapshot comparison"
@@ -1275,6 +1384,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "Total: {size}"
+msgstr ""
+
+msgid "Trash unavailable"
 msgstr ""
 
 msgid "Tree"
@@ -1369,6 +1481,9 @@ msgstr ""
 msgid "Volume"
 msgstr ""
 
+msgid "Volume root"
+msgstr ""
+
 msgid "Volumes"
 msgstr ""
 
@@ -1378,10 +1493,18 @@ msgstr ""
 msgid "Wasted bytes"
 msgstr ""
 
+#, python-brace-format
+msgid "Wrote {path}"
+msgstr ""
+
 msgid "XXH3 128"
 msgstr ""
 
 msgid "Zero-byte files"
+msgstr ""
+
+#, python-brace-format
+msgid "and {count} more"
 msgstr ""
 
 msgid "dotted setting name"
@@ -1449,6 +1572,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "{free} free of {total}"
+msgstr ""
+
+#, python-brace-format
+msgid "{items} items, {bytes} ({files} files)"
 msgstr ""
 
 #, python-brace-format

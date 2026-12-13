@@ -24,6 +24,7 @@ from dafree.gui import _display_text
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.models.list_models import NodeListModel
 from dafree.gui.widgets.breadcrumb import Breadcrumb
+from dafree.gui.widgets.context_menu import selected_nodes
 from dafree.i18n import _
 from dafree.settings import Settings
 
@@ -99,7 +100,7 @@ class TopTab(QWidget):
         self.table.setModel(self.model)
         self.table.setAccessibleName(_("Largest files and folders"))
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setAlternatingRowColors(True)
         self.table.setWordWrap(False)
@@ -210,8 +211,9 @@ class TopTab(QWidget):
         index = self.table.currentIndex() if point.x() < 0 else self.table.indexAt(point)
         if self.tree is None or not index.isValid():
             return
-        self.table.setCurrentIndex(index)
         position = self.table.visualRect(index).center() if point.x() < 0 else point
         self.contextMenuRequested.emit(
-            self.tree, self.model.node_at(index.row()), self.table.viewport().mapToGlobal(position)
+            self.tree,
+            selected_nodes(self.table, index, self.model.node_at),
+            self.table.viewport().mapToGlobal(position),
         )

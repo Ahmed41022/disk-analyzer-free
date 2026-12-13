@@ -11,6 +11,7 @@ from dafree.gui import _display_text
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.models.list_models import NodeListModel
 from dafree.gui.widgets.breadcrumb import Breadcrumb
+from dafree.gui.widgets.context_menu import selected_nodes
 from dafree.gui.widgets.query_edit import QueryEdit
 from dafree.i18n import _
 from dafree.settings import Settings
@@ -68,6 +69,7 @@ class FindTab(QWidget):
         self.table.setAccessibleName(_("Search results"))
         self.table.setModel(self.model)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.table.setAlternatingRowColors(True)
@@ -220,6 +222,6 @@ class FindTab(QWidget):
             origin = self.table.visualRect(index).center() if point.x() < 0 else point
             self.contextMenuRequested.emit(
                 self.tree,
-                self.model.node_at(index.row()),
+                selected_nodes(self.table, index, self.model.node_at),
                 self.table.viewport().mapToGlobal(origin),
             )

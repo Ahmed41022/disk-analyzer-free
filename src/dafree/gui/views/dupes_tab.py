@@ -7,7 +7,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from threading import Event, Lock
 
-from PySide6.QtCore import QLocale, Qt, QTimer, Signal
+from PySide6.QtCore import QLocale, QPoint, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -64,6 +64,7 @@ class DuplicatesTab(QWidget):
     """Run staged duplicate searches and delete only freshly verified selections."""
 
     nodeSelected = Signal(object, object)
+    contextMenuRequested = Signal(object, object, object)
 
     def __init__(  # noqa: PLR0915
         self, settings: Settings, runner: TaskRunner, parent: QWidget | None = None
@@ -141,7 +142,9 @@ class DuplicatesTab(QWidget):
         self.results.setColumnCount(2)
         self.results.setHeaderLabels([_("Duplicate group and file"), _("Size")])
         self.results.setAccessibleName(_("Duplicate groups"))
-        self.results.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.results.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
+        self.results.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.results.customContextMenuRequested.connect(self._context_menu)
         self.results.setAlternatingRowColors(True)
         self.results.setRootIsDecorated(True)
         self.results.itemChanged.connect(self._item_changed)
@@ -817,3 +820,37 @@ class DuplicatesTab(QWidget):
         node = item.data(0, Qt.ItemDataRole.UserRole)
         if isinstance(node, int):
             self.nodeSelected.emit(tree, node)
+
+    def _context_menu(self, point: QPoint) -> None:
+        tree = self._tree
+        keyboard = point.x() < 0
+        target = self.results.currentItem() if keyboard else self.results.itemAt(point)
+        if tree is None or target is None or target.parent() is None:
+            return
+        items = self.results.selectedItems() if target.isSelected() else (target,)
+        nodes = tuple(
+            node
+            for item in items
+            if item.parent() is not None
+            and isinstance(node := item.data(0, Qt.ItemDataRole.UserRole), int)
+        )
+        if nodes:
+            origin = self.results.visualItemRect(target).center() if keyboard else point
+            self.contextMenuRequested.emit(tree, nodes, self.results.viewport().mapToGlobal(origin))
+
+    def deletion_verifier(self, tree: api.Tree, selected: tuple[int, ...]) -> Callable[[], None]:
+        """Capture the affected groups for a context menu's native delete plan."""
+        scope, options, displayed = self._scope, self._last_options, self._groups
+        if tree is not self._tree or scope is None or options is None or self._report is None:
+            raise ValueError(_("Find duplicates again before deleting these files."))
+        candidates = self._verification_candidates(displayed, selected)
+        verification = replace(options, candidates=candidates, verify_bytes=True)
+
+        def verify() -> None:
+            report = api.start_find_duplicates(tree, scope, verification).take_result()
+            if not DuplicatesTab._verified_members(report, displayed, selected):
+                raise ValueError(
+                    _("Verification found a changed group or keeper. Nothing was deleted.")
+                )
+
+        return verify

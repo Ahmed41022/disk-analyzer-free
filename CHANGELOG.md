@@ -52,6 +52,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Added
 
+- Added desktop context menus for opening, revealing, copying, inspecting, moving, and deleting items. Move and delete show protected previews and offer dry runs.
+
 - Added CLI `delete` and `mv` commands with protected previews, confirmation, and dry runs.
 
 - Confirmed native moves with dry runs and destination conflict checks. Cross-volume copies verify POSIX extended attributes and preserve the original on Windows when named data streams prevent a safe copy.

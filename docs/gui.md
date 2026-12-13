@@ -82,8 +82,8 @@ restores the caller's initial owner-resolution policy.
 Use Up/Down, Page Up/Page Down, Home/End for row navigation. Right expands the
 current directory or moves to its first child; Left collapses it or moves to its
 parent. `*` expands immediate child directories. Enter requests properties and
-Menu opens the row context menu. Enter and its Properties action open the
-read-only properties dialog. Clicking a chevron also toggles expansion, with mirrored controls
+Menu opens the row context menu. Enter opens the in-app properties dialog.
+Clicking a chevron also toggles expansion, with mirrored controls
 and hit regions in RTL. Accessible row descriptions include type, size, and
 percentage without exposing internal numeric IDs.
 
@@ -93,6 +93,29 @@ issue count. Tree, Treemap, Charts, Top, Types, Age and Issues contents are crea
 analysis tabs and deferred toolbar actions remain disabled. The sidebar discovers
 native volumes in a worker, shows used/free capacity and network icons, and retains
 recent targets and saved snapshots.
+
+## File actions
+
+After a live scan finishes, right-click an item in Tree, Treemap, Top, Find,
+Duplicates, or Empty. The menu opens or reveals individual items and lets you copy
+paths or names, inspect properties, or scan a selected folder. Properties uses the
+Windows property sheet when available and the in-app dialog elsewhere. In result
+lists, use Ctrl-click (Command-click on macOS) or Shift-click to select several rows
+for copying, moving, or deleting.
+
+**Move to…** prompts for a destination folder and shows the planned items.
+Replacing existing files requires selecting **Replace files at destination**.
+**Delete (to Trash)…** defaults to Trash or Recycle Bin. Review any blocked paths
+and use **Dry run** to check an action without writing. Permanent deletion requires
+ticking **I understand this cannot be undone** and explicitly activating the delete
+button. Enter never confirms permanent deletion. In Duplicates, deletion also checks
+that each affected group still has a matching copy outside the selection.
+
+The results dialog lists blocked paths and failures. The live scan removes items
+whose source removal succeeded. To see newly moved items at their destination, scan
+the destination folder.
+
+## Saved scans
 
 After a live scan finishes, use **File → Save snapshot** to save it as a new
 `.dafsnap` file. **File → Open snapshot** opens a saved scan in a separate Tree

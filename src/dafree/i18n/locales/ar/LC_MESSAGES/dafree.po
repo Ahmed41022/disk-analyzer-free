@@ -1477,3 +1477,131 @@ msgstr "{stage}: {counts}"
 #, python-brace-format
 msgid "…and {count} more paths"
 msgstr "…و{count} مسارًا آخر"
+
+
+msgid "Ancestor selected"
+msgstr "تم تحديد عنصر أعلى في المسار"
+
+msgid "Blocked items"
+msgstr "العناصر المحظورة"
+
+msgid "Changed since scan"
+msgstr "تغيّر منذ الفحص"
+
+msgid "Choose an existing destination folder"
+msgstr "اختر مجلد وجهة موجودًا"
+
+msgid "Choose destination"
+msgstr "اختيار الوجهة"
+
+msgid "Choose destination…"
+msgstr "اختيار الوجهة…"
+
+#, python-brace-format
+msgid "Completed {count} items."
+msgstr "اكتمل تنفيذ {count} عنصرًا."
+
+msgid "Copy name"
+msgstr "نسخ الاسم"
+
+msgid "Delete (to Trash)…"
+msgstr "حذف إلى سلة المهملات…"
+
+msgid "Delete items"
+msgstr "حذف العناصر"
+
+msgid "Delete permanently…"
+msgstr "حذف نهائيًا…"
+
+msgid "Destination exists"
+msgstr "الوجهة موجودة"
+
+msgid "Dry run"
+msgstr "محاكاة"
+
+#, python-brace-format
+msgid "Dry run checked {count} items."
+msgstr "فُحص {count} عنصرًا في وضع المحاكاة."
+
+#, python-brace-format
+msgid "File action failed: {error}"
+msgstr "تعذّر تنفيذ إجراء الملفات: {error}"
+
+msgid "File action results"
+msgstr "نتائج إجراء الملفات"
+
+msgid "Find duplicates again before deleting these files."
+msgstr "ابحث عن التكرارات مجددًا قبل حذف هذه الملفات."
+
+msgid "I understand this cannot be undone"
+msgstr "أفهم أنه لا يمكن التراجع عن هذا الإجراء"
+
+msgid "Inside a mount point"
+msgstr "داخل نقطة تحميل"
+
+msgid "Is a mount point"
+msgstr "نقطة تحميل"
+
+msgid "Missing"
+msgstr "غير موجود"
+
+msgid "Move"
+msgstr "نقل"
+
+msgid "Move items"
+msgstr "نقل العناصر"
+
+msgid "Move to…"
+msgstr "نقل إلى…"
+
+msgid "No destination selected"
+msgstr "لم يتم تحديد وجهة"
+
+msgid "Open"
+msgstr "فتح"
+
+msgid "Outside scan roots"
+msgstr "خارج جذور الفحص"
+
+msgid "Protected path"
+msgstr "مسار محمي"
+
+msgid "Replace files at destination"
+msgstr "استبدال الملفات في الوجهة"
+
+msgid "Reveal in Explorer"
+msgstr "إظهار في مستكشف الملفات"
+
+msgid "Reveal in File Manager"
+msgstr "إظهار في مدير الملفات"
+
+msgid "Reveal in Finder"
+msgstr "إظهار في Finder"
+
+msgid "Scan this folder"
+msgstr "فحص هذا المجلد"
+
+#, python-brace-format
+msgid "Skipped mount {path}"
+msgstr "تم تخطي نقطة التحميل {path}"
+
+msgid "Snapshot"
+msgstr "لقطة"
+
+msgid "Trash unavailable"
+msgstr "سلة المهملات غير متاحة"
+
+msgid "Volume root"
+msgstr "جذر وحدة التخزين"
+
+#, python-brace-format
+msgid "Wrote {path}"
+msgstr "تمت الكتابة إلى {path}"
+
+#, python-brace-format
+msgid "and {count} more"
+msgstr "و{count} عناصر أخرى"
+
+#, python-brace-format
+msgid "{items} items, {bytes} ({files} files)"
+msgstr "عدد العناصر: {items}، الحجم: {bytes} (عدد الملفات: {files})"

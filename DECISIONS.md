@@ -2,6 +2,14 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0108 — 2026-12-13 — Route desktop file actions through reviewed native plans
+
+Question: How should result views share actions and keep the live scan current after a write?
+
+Choice: Use one context menu backed by the completed live scan and pass the displayed plan and its confirmation token to the native action API. Give each dialog its own plan registry so previews discarded at confirmation do not keep the scan alive. Default to Trash and require the permanent-delete checkbox and an explicit button activation. Recheck affected duplicate groups for a current keeper before context-menu deletion. Rebuild derived views from the updated scan after writes. Moving an item removes it from the source scan when native execution confirms the removal. Refreshing a destination from disk is tracked in T8.6.
+
+Reasoning: The user confirms a concrete selection, and existing protections cover execution even if paths change while the dialog is open. Rebuilding views clears stale rows and totals while retaining the live scan with its confirmed removals.
+
 ## D-0107 — 2026-12-13 — Review CLI file actions against a live scan
 
 Question: How should the CLI preview mixed selections and confirm native delete and move plans?
