@@ -22,11 +22,13 @@ Commands:
   age         Summarize the age of files below PATH.
   completion  Write the completion script for SHELL to stdout.
   config      Read and update shared preferences.
+  delete      Delete PATH entries after reviewing a protected plan.
   diff        Compare OLD with NEW, or use --live to rescan OLD's targets.
   dupes       Find duplicate files in PATH or on a fresh scan of saved...
   empty       List empty folders and zero-byte files.
   find        Search PATH for entries matching QUERY.
   gui         Launch the desktop interface.
+  mv          Move PATH entries into DIR using safe native filesystem...
   scan        Scan one or more paths and report their disk usage.
   snapshot    Save or inspect a recorded disk scan.
   top         List the largest files or directories below PATH.

@@ -1333,7 +1333,7 @@ COMMANDS
   diff   <OLD.dafsnap> <NEW.dafsnap|PATH> [--depth N] [--min-delta SIZE] [--only grown|shrunk|added|removed]
   export <PATH|--snapshot F> --to <csv|json|html|pdf> -o FILE [--depth N] [--excel]
   delete <PATH>... [--permanent] [--dry-run] [--yes] [--scan-root DIR]
-  mv     <PATH>... --to DIR [--dry-run] [--yes] [--overwrite]
+  mv     <PATH>... --to DIR [--dry-run] [--yes] [--overwrite] [--scan-root DIR]
   schedule add|list|remove|run ...
   config get|set|path
   gui                 (launch the desktop app)
@@ -1743,7 +1743,7 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
   - **Depends on:** T8.1, T8.2
   - **Acceptance:** `test_move_same_volume_renames`, `test_move_cross_volume_copies_and_verifies` (Linux tmpfs with `needs_mounts`; macOS and Windows native fixtures exercise the same verified copy and removal path in test-owned directories), `test_move_conflict_skipped_without_overwrite`, `test_move_dry_run_noop`, `test_move_symlink_recreated_not_followed`.
 
-- [ ] **T8.4 — CLI `delete` and `mv`**
+- [x] **T8.4 — CLI `delete` and `mv`**
   - **Files:** C `src/dafree/cli/commands/{delete.py,mv.py}`, `tests/cli/test_delete_mv.py`.
   - **Behavior:** scans the given paths first (fast, no owner) to build a tree (scan root = `--scan-root` or each path's parent), creates the plan, prints it (items, total size, blocked items with reasons). Without `--yes`: on a TTY the user must type the number of items; non-TTY without `--yes` → exit 2 ("refusing to delete without --yes in non-interactive mode"). `--permanent` additionally requires typing `PERMANENT` (TTY) or `--yes --permanent` (non-TTY). Exit 10 if anything was blocked or skipped.
   - **Depends on:** T8.2, T8.3, T2.1

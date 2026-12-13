@@ -2,6 +2,14 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0107 — 2026-12-13 — Review CLI file actions against a live scan
+
+Question: How should the CLI preview mixed selections and confirm native delete and move plans?
+
+Choice: Check each requested path with the shared protection policy and native no-follow capture. Scan eligible containing folders with owner lookup off. Collapse overlapping scan roots and list paths outside an explicit root or missing from the scan as blocked. Print the preview before confirmation. Apply the same confirmation rules to dry runs. Keep one confirmation token per native plan and report blocked or skipped entries with status 10.
+
+Reasoning: Users can see the exact paths, count, and size before acting. The preview also explains missing and protected entries in a mixed selection. Delete defaults to Trash or Recycle Bin. Move conflicts require an explicit overwrite flag.
+
 ## D-0106 — 2026-12-13 — Recheck selected duplicate groups before Trash
 
 Question: How should duplicate reports support automatic selection and safe deletion while respecting the local reader's provenance rules?

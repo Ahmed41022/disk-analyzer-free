@@ -174,6 +174,29 @@ zero-byte files still count as contents of their parent folders. Incomplete,
 inaccessible or excluded entries prevent their containing folders from being
 classified as empty, as do links, reparse points and mounts.
 
+## Delete and move files
+
+```console
+dafree delete source/old.bin --dry-run --yes
+dafree delete source/old.bin
+dafree mv source/image.iso --to archive --dry-run --yes
+dafree mv source/image.iso --to archive
+```
+
+Both commands scan the containing folders and print a plan with item counts,
+total bytes, and blocked paths. Use `--scan-root DIR` to set a specific scan
+boundary. Only entries inside that boundary are eligible. With redirected
+input, pass `--yes`. In a terminal, the confirmation prompt asks for the
+number of eligible items unless you supplied `--yes`.
+
+Deletion uses Trash or Recycle Bin. With `--permanent`, type `PERMANENT`
+at the terminal prompt. With redirected input, specify both `--yes` and
+`--permanent`. Move targets must be existing directories. Existing destination
+entries are preserved unless you specify `--overwrite`.
+
+`--dry-run` checks the planned action without changing files. Both commands
+return status 10 if any entry is blocked or skipped.
+
 ## Configuration commands
 
 ```console
