@@ -12,10 +12,12 @@ from dafree import __version__, api, i18n
 from dafree.cli.commands.age import age_command
 from dafree.cli.commands.completion import completion_command
 from dafree.cli.commands.config import config_command
+from dafree.cli.commands.delete import delete_command
 from dafree.cli.commands.diff import diff_command
 from dafree.cli.commands.dupes import dupes_command
 from dafree.cli.commands.empty import empty_command
 from dafree.cli.commands.find import find_command
+from dafree.cli.commands.mv import mv_command
 from dafree.cli.commands.scan import scan_command
 from dafree.cli.commands.snapshot import snapshot_command
 from dafree.cli.commands.top import top_command
@@ -190,6 +192,8 @@ cli.add_command(find_command)
 cli.add_command(diff_command)
 cli.add_command(dupes_command)
 cli.add_command(empty_command)
+cli.add_command(delete_command)
+cli.add_command(mv_command)
 
 
 def main() -> int:
