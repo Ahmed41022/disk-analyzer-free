@@ -14,8 +14,7 @@ defaults. Settings are staged in the dialog and saved atomically on **OK**;
 **Cancel** leaves both the saved and live preferences unchanged. The system
 theme follows operating-system color-scheme changes while selected. Language
 changes take effect after restarting the application. Use the [Shortcuts page](guide/shortcuts.md) to customize keys and resolve conflicts.
-Scheduled scans remain unavailable until scheduling is implemented. Duplicate defaults are stored for future analysis; duplicate analysis
-is not available yet.
+The Duplicates tab uses the saved defaults for its analysis options.
 
 English, Arabic, and German translations are included. The selected locale configures
 gettext, Qt standard-dialog buttons, localized dates and counts, and layout direction.
@@ -144,9 +143,16 @@ empty folders** to see every level, or turn off either kind of result. The
 [CLI guide](cli.md#empty) describes the ignored names and how incomplete scans
 affect this report.
 
+Open **Duplicates** after a live scan completes. Set a minimum size, algorithm,
+breadcrumb scope, and optional query, then choose **Find duplicates**. Expand a
+group to review its files. **Apply keep rule** checks eligible copies and leaves
+at least one member unchecked. **Delete selected to Trash…** verifies the affected
+groups byte for byte, shows the protected file plan, and requires confirmation.
+
 Closing the window cancels its read-only scan and keeps processing GUI events until
 background work delivers its result, then saves window geometry and disposes the
-native-backed views. The progress panel shares toolbar actions; properties are available and file actions remain deferred.
+native-backed views. The progress panel shares toolbar actions, and row properties
+remain available through the tree's context menu.
 Configuration storage paths are described in [configuration commands](cli.md).
 
 

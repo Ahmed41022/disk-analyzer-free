@@ -1685,7 +1685,7 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
   - **Depends on:** T1.4
   - **Acceptance:** doctest `sha256_nist_vectors`, `blake3_official_vectors`, `xxh3_reference_vectors`, `groups_equal_content_oracle` (random MemReader sets incl. same size different content and same head/tail different middle), `changed_file_skipped`, `cancel_stops_within_200ms`, `verify_bytes_splits_collision` (test-only weak hasher); Python `test_hardlinks_reported_separately` (real FS).
 
-- [ ] **T6.5 — Duplicates CLI and GUI, auto-select**
+- [x] **T6.5 — Duplicates CLI and GUI, auto-select**
   - **Files:** C `src/dafree/api/dupes.py` (`auto_select`), `src/dafree/cli/commands/dupes.py`, `src/dafree/gui/views/dupes_tab.py`, `tests/property/test_auto_select.py`.
   - **Behavior:** CLI prints groups with wasted size (`--format json` supported), `--fail-if-found` → 5. GUI: options (min size, algorithm, scope, query, verify), staged progress, grouped results (expandable, sorted by wasted space), auto-select rule dropdown, checkboxes, "Delete selected (to Trash)" → T8 delete plan with `verify_bytes` forced for the selected groups first ("Verifying…" state). The UI disables the last unchecked file of a group.
   - **Depends on:** T6.4, T4.6 (delete button enabled after T8.2)

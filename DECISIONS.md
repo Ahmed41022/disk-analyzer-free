@@ -2,6 +2,14 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0106 — 2026-12-13 — Recheck selected duplicate groups before Trash
+
+Question: How should duplicate reports support automatic selection and safe deletion while respecting the local reader's provenance rules?
+
+Choice: Resolve keep rules against the originating scan tree. Age rules use modification time and folder rules retain every matching member. The desktop freezes the confirmed selection and checks the exact affected group members with the native byte comparator. A selected file must match an unselected member of its original group. Use the same protected Trash plan before and after confirmation. The CLI's `--snapshot` option rescans the recorded targets before reading content.
+
+Reasoning: A snapshot contains recorded paths and metadata. Rescanning gives the local reader current scan evidence. Explicit candidate IDs hold verification to the selected groups, and freezing the plan keeps confirmed paths tied to the final action.
+
 ## D-0103 — 2026-12-11 — Rerun jobs that never received a hosted runner
 
 Question: How should CI handle hosted macOS ARM64 jobs that still end without a runner after the shared queue from D-0099?

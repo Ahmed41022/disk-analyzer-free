@@ -36,6 +36,7 @@ from dafree.api.analysis import (
     top_n,
 )
 from dafree.api.diff import DiffRow, DiffSortKey, DiffStatus, DiffTree, DiffView, compare_trees
+from dafree.api.dupes import KeepRule, auto_select
 from dafree.api.errors import (
     Cancelled,
     CorruptSnapshot,
@@ -246,6 +247,7 @@ __all__ = [
     "HashAlgo",
     "IssueKind",
     "IssueSummary",
+    "KeepRule",
     "MemoryReport",
     "NodeFlags",
     "NodeInfo",
@@ -285,6 +287,7 @@ __all__ = [
     "VolumeInfo",
     "__version__",
     "age_histogram",
+    "auto_select",
     "chart_data",
     "compare_trees",
     "default_age_buckets",

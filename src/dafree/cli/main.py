@@ -13,6 +13,7 @@ from dafree.cli.commands.age import age_command
 from dafree.cli.commands.completion import completion_command
 from dafree.cli.commands.config import config_command
 from dafree.cli.commands.diff import diff_command
+from dafree.cli.commands.dupes import dupes_command
 from dafree.cli.commands.empty import empty_command
 from dafree.cli.commands.find import find_command
 from dafree.cli.commands.scan import scan_command
@@ -187,6 +188,7 @@ cli.add_command(types_command)
 cli.add_command(age_command)
 cli.add_command(find_command)
 cli.add_command(diff_command)
+cli.add_command(dupes_command)
 cli.add_command(empty_command)
 
 
