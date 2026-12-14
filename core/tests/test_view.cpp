@@ -112,6 +112,27 @@ TEST_SUITE("view") {
         CHECK(view.expand(1) == 7);
     }
 
+    TEST_CASE("restored_expansion_retains_hidden_preferences") {
+        dafree::TreeView before(sample_tree(), name_options());
+        before.expand_to(8);
+        before.collapse(2);
+        CHECK(before.expanded_nodes() == std::vector<dafree::NodeId>{1, 5});
+
+        dafree::TreeView restored(sample_tree(), name_options());
+        const std::array<dafree::NodeId, 3> mapped{1, 4, 5};
+        restored.set_expanded_nodes(mapped);
+        CHECK(ids(restored) == ids(before));
+        CHECK(restored.expanded_nodes() == before.expanded_nodes());
+        CHECK(restored.expand(2) == 4);
+        CHECK(restored.index_of(8).has_value());
+
+        const std::array<dafree::NodeId, 1> absent{999};
+        CHECK_THROWS_AS(restored.set_expanded_nodes(absent), std::out_of_range);
+        CHECK(restored.index_of(8).has_value());
+        restored.set_expanded_nodes({});
+        CHECK(ids(restored) == std::vector<dafree::NodeId>{1});
+    }
+
     TEST_CASE("natural_name_sort") {
         const std::vector<std::string> input{"file10",
                                              "file02",

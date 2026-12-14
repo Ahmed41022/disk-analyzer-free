@@ -606,6 +606,34 @@ void TreeView::expand_children(NodeId id) {
         impl_->expand(child);
 }
 
+auto TreeView::expanded_nodes() const -> std::vector<NodeId> {
+    std::lock_guard lock(impl_->mutex);
+    std::vector<NodeId> nodes;
+    for (NodeId node = 1; node < impl_->expanded.size(); ++node) {
+        if (impl_->expanded[node])
+            nodes.push_back(node);
+    }
+    return nodes;
+}
+
+void TreeView::set_expanded_nodes(std::span<const NodeId> nodes) {
+    std::lock_guard lock(impl_->mutex);
+    std::vector<bool> expanded(impl_->expanded.size());
+    impl_->handle->read([&](const Tree &tree) {
+        for (const auto node : nodes) {
+            if (node != kRoot && (tree.node(node).flags & kDir) != 0)
+                expanded[node] = true;
+        }
+    });
+    impl_->expanded.swap(expanded);
+    try {
+        impl_->set(impl_->options);
+    } catch (...) {
+        impl_->expanded.swap(expanded);
+        throw;
+    }
+}
+
 auto TreeView::collapse(NodeId id) -> std::uint32_t {
     std::lock_guard lock(impl_->mutex);
     const auto removed = impl_->collapse_count(id);

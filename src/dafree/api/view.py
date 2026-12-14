@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import IntEnum
 
@@ -209,6 +210,14 @@ class TreeView:
     def expand_children(self, node_id: int) -> None:
         """Expand this directory and its immediate child directories in C++."""
         self._native.expand_children(self._id(node_id))
+
+    def expanded_nodes(self) -> list[int]:
+        """Return directory expansions, including those temporarily out of view."""
+        return self._native.expanded_nodes()
+
+    def set_expanded_nodes(self, nodes: Sequence[int]) -> None:
+        """Rebuild the view once with these surviving directories expanded."""
+        self._native.set_expanded_nodes(nodes)
 
     def expand_to(self, node_id: int) -> int:
         """Expand ancestors and return the requested visible row index."""

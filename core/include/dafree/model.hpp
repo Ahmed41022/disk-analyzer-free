@@ -8,6 +8,7 @@
 #include <compare>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <iosfwd>
 #include <iterator>
 #include <limits>
@@ -30,6 +31,7 @@ class MftIndex;
 class SnapshotCodec;
 struct JsonOptions;
 struct CsvOptions;
+struct TreeReplacement;
 
 using NodeId = std::uint32_t;
 inline constexpr NodeId kRoot = 0;
@@ -446,8 +448,10 @@ class Tree {
     void set_owner(NodeId id, const OwnerKey &key, std::string_view display);
     /// Exclude a node and incrementally update totals.
     void mark_deleted(NodeId id);
-    /// Replace a subtree while preserving the tree invariants.
-    void replace_subtree(NodeId at, const Tree &fresh, NodeId fresh_root);
+    /// Return a rebuilt tree with one directory's children replaced from a fresh scan.
+    [[nodiscard]] auto replace_subtree(NodeId at, const Tree &fresh, NodeId fresh_root,
+                                       std::span<const NodeId> restore_ids = {}) const
+        -> TreeReplacement;
     /// Return scan metadata associated with the tree.
     [[nodiscard]] auto meta() const noexcept -> const ScanMeta &;
     /// Report native snapshot provenance; file actions must reject snapshot-backed trees.
@@ -470,6 +474,12 @@ class Tree {
     std::vector<std::string> root_paths_;
     ScanMeta meta_;
     bool snapshot_ = false;
+};
+
+/// A rebuilt tree and old-to-new node IDs for requested paths that still exist.
+struct TreeReplacement {
+    Tree tree;
+    std::vector<std::pair<NodeId, NodeId>> restored_ids;
 };
 
 /// Build a tree while preserving parent-before-child IDs and contiguous children.
@@ -517,6 +527,22 @@ class TreeHandle {
     template <class Function> auto read(Function &&function) const {
         std::shared_lock lock(mutex_);
         return std::forward<Function>(function)(*tree_);
+    }
+    /// Read two trees under ordered shared locks, handling a shared handle only once.
+    template <class Function>
+    static auto read_pair(const TreeHandle &first, const TreeHandle &second, Function &&function) {
+        if (&first == &second) {
+            std::shared_lock lock(first.mutex_);
+            return std::forward<Function>(function)(*first.tree_, *first.tree_);
+        }
+        if (std::less<const TreeHandle *>{}(&first, &second)) {
+            std::shared_lock first_lock(first.mutex_);
+            std::shared_lock second_lock(second.mutex_);
+            return std::forward<Function>(function)(*first.tree_, *second.tree_);
+        }
+        std::shared_lock second_lock(second.mutex_);
+        std::shared_lock first_lock(first.mutex_);
+        return std::forward<Function>(function)(*first.tree_, *second.tree_);
     }
     /// Exclude a deleted live node if its ID still identifies the scanned path.
     [[nodiscard]] auto record_deleted(NodeId id, std::string_view expected_path) -> bool;

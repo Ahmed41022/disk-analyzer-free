@@ -1756,7 +1756,7 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
   - **Depends on:** T8.2, T8.3, T4.5
   - **Acceptance:** `test_delete_dialog_defaults_to_trash`, `test_permanent_requires_checkbox`, `test_enter_does_not_confirm_permanent`, `test_blocked_items_listed_with_reason`, `test_reveal_invokes_platform_command` (monkeypatched `subprocess.Popen`/D-Bus).
 
-- [ ] **T8.6 — Refresh selected folder in place**
+- [x] **T8.6 — Refresh selected folder in place**
   - **Files:** M `core/src/model/replace.cpp`, `src/dafree/gui/controllers/scan_controller.py` (`refresh(node)`).
   - **Interface:** `Tree::replace_subtree(at, fresh, fresh_root)` (§2.3); returns a node-id remapping used to restore expansion/selection by path.
   - **Depends on:** T1.4, T4.4

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-13 14:54+0200\n"
+"POT-Creation-Date: 2026-12-13 15:24+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -112,6 +112,9 @@ msgid "Allocated"
 msgstr ""
 
 msgid "Allocated size is approximate"
+msgstr ""
+
+msgid "An incomplete scan cannot be refreshed."
 msgstr ""
 
 msgid "An unexpected error occurred. Details were saved to the application log."
@@ -309,6 +312,10 @@ msgid "Copy name"
 msgstr ""
 
 msgid "Copy path"
+msgstr ""
+
+#, python-brace-format
+msgid "Could not apply the refreshed folder: {error}"
 msgstr ""
 
 #, python-brace-format
@@ -649,6 +656,9 @@ msgid "Folder is unavailable: {path}"
 msgstr ""
 
 msgid "Folder path"
+msgstr ""
+
+msgid "Folder refreshed."
 msgstr ""
 
 msgid "Folders"
@@ -1107,7 +1117,13 @@ msgstr ""
 msgid "Refresh"
 msgstr ""
 
+msgid "Refresh cancelled."
+msgstr ""
+
 msgid "Refresh selection"
+msgstr ""
+
+msgid "Refreshing folder…"
 msgstr ""
 
 msgid "Remove targets"
@@ -1245,6 +1261,9 @@ msgstr ""
 msgid "Searching…"
 msgstr ""
 
+msgid "Select a complete, ordinary folder to refresh."
+msgstr ""
+
 msgid "Select a row to inspect it."
 msgstr ""
 
@@ -1317,6 +1336,9 @@ msgstr ""
 msgid "Snapshots (*.dafsnap)"
 msgstr ""
 
+msgid "Snapshots cannot be refreshed."
+msgstr ""
+
 msgid "Sparse"
 msgstr ""
 
@@ -1355,10 +1377,31 @@ msgstr ""
 msgid "The protected plan no longer matches the selected files."
 msgstr ""
 
+msgid "The refreshed folder no longer matches the selected path."
+msgstr ""
+
+msgid "The refreshed folder scan returned an invalid root."
+msgstr ""
+
+msgid "The refreshed folder scan was incomplete."
+msgstr ""
+
+msgid "The scan changed before the refresh could be applied."
+msgstr ""
+
+msgid "The scan changed. Refresh the current completed scan."
+msgstr ""
+
 msgid "The scan changed. The Trash action was cancelled."
 msgstr ""
 
 msgid "The selected files changed. The Trash action was cancelled."
+msgstr ""
+
+msgid "The selected folder is no longer available."
+msgstr ""
+
+msgid "The selected path is no longer an ordinary folder."
 msgstr ""
 
 msgid "Theme"

@@ -157,6 +157,31 @@ void bind_tree(nb::module_ &module) {
             },
             nb::arg("id"), nb::arg("path"), "Exclude a deleted live node and update its totals.")
         .def(
+            "replace_subtree",
+            [](const BoundTree &self, NodeId at, const BoundTree &fresh, NodeId fresh_root,
+               const std::vector<NodeId> &restore_ids) {
+                TreeReplacement replacement;
+                {
+                    nb::gil_scoped_release release;
+                    replacement = TreeHandle::read_pair(
+                        *self.handle, *fresh.handle, [&](const Tree &tree, const Tree &fresh_tree) {
+                            return tree.replace_subtree(at, fresh_tree, fresh_root, restore_ids);
+                        });
+                }
+                nb::dict restored;
+                for (const auto &[old_id, new_id] : replacement.restored_ids) {
+                    restored[nb::int_(old_id)] = nb::int_(new_id);
+                }
+                auto native = std::make_shared<Tree>(std::move(replacement.tree));
+                auto rebuilt = std::make_shared<BoundTree>(std::move(native), self.backend);
+                return nb::make_tuple(std::move(rebuilt), std::move(restored));
+            },
+            nb::arg("at"), nb::arg("fresh"), nb::arg("fresh_root"),
+            nb::arg("restore_ids") = std::vector<NodeId>{},
+            nb::sig("def replace_subtree(self, at: int, fresh: Tree, fresh_root: int, "
+                    "restore_ids: list[int] = []) -> tuple[Tree, dict[int, int]]"),
+            "Rebuild a refreshed directory and remap requested paths.")
+        .def(
             "meta",
             [](const BoundTree &self) {
                 nb::gil_scoped_release release;

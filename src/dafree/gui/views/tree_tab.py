@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from contextlib import suppress
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
-from PySide6.QtCore import QLocale, QModelIndex, Qt, Signal
+from PySide6.QtCore import QItemSelection, QItemSelectionModel, QLocale, QModelIndex, Qt, Signal
 from PySide6.QtWidgets import QLabel, QSplitter, QVBoxLayout, QWidget
 
 from dafree import api
@@ -28,7 +28,30 @@ class _ViewJob:
 @dataclass(frozen=True)
 class _PreparedView:
     view: api.TreeView
-    current_row: int | None
+    focused: int | None
+    selected: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class TreeViewState:
+    """Expansion and selection in the node namespace of one rendered tree."""
+
+    expanded: tuple[int, ...]
+    focused: int | None
+    selected: tuple[int, ...]
+
+    def node_ids(self) -> tuple[int, ...]:
+        """Return each ID needed to restore this state after replacing the tree."""
+        ids = self.expanded + self.selected
+        return tuple(dict.fromkeys(ids if self.focused is None else (*ids, self.focused)))
+
+    def remap(self, nodes: Mapping[int, int]) -> TreeViewState:
+        """Keep the paths that survived a subtree replacement."""
+        return TreeViewState(
+            tuple(nodes[node] for node in self.expanded if node in nodes),
+            nodes.get(self.focused) if self.focused is not None else None,
+            tuple(nodes[node] for node in self.selected if node in nodes),
+        )
 
 
 class TreeTab(QWidget):
@@ -52,7 +75,9 @@ class TreeTab(QWidget):
         self._owner, self._generation = object(), 0
         self._building = False
         self._filter: api.FilterSpec | None = None
-        self._pending: tuple[_ViewJob, api.Tree, api.ViewOptions, int | None] | None = None
+        self._pending: (
+            tuple[_ViewJob, api.Tree, api.ViewOptions, int | None, TreeViewState | None] | None
+        ) = None
         self.tree: api.Tree | None = None
         self.requested_tree: api.Tree | None = None
         self.table: TreeTableView | None = None
@@ -93,6 +118,32 @@ class TreeTab(QWidget):
         """Coalesce incoming snapshots, retaining sort policy and the focused native path."""
         if tree is self.requested_tree and selected_node is None:
             return
+        node = selected_node
+        if node is None and self.table and (index := self.table.currentIndex()).isValid():
+            node = self.table.tree_model.node_at(index.row())
+        self._request_view(tree, node)
+
+    def capture_state(self, tree: api.Tree) -> TreeViewState | None:
+        """Capture all native expansion preferences and the active table selection."""
+        if self.table is None or self.tree is not tree or self.requested_tree is not tree:
+            return None
+        model = self.table.tree_model
+        current = self.table.currentIndex()
+        return TreeViewState(
+            tuple(model.view.expanded_nodes()),
+            model.node_at(current.row()) if current.isValid() else None,
+            tuple(
+                model.node_at(index.row()) for index in self.table.selectionModel().selectedRows()
+            ),
+        )
+
+    def restore_tree(self, tree: api.Tree, state: TreeViewState) -> None:
+        """Prepare a replacement view using remapped expansion and selection IDs."""
+        self._request_view(tree, state.focused, state=state)
+
+    def _request_view(
+        self, tree: api.Tree, node: int | None, *, state: TreeViewState | None = None
+    ) -> None:
         self.requested_tree = tree
         self._generation += 1
         options = (
@@ -100,10 +151,7 @@ class TreeTab(QWidget):
             if self.table
             else api.ViewOptions(filter=self._filter)
         )
-        node = selected_node
-        if node is None and self.table and (index := self.table.currentIndex()).isValid():
-            node = self.table.tree_model.node_at(index.row())
-        self._pending = (_ViewJob(self._owner, self._generation), tree, options, node)
+        self._pending = (_ViewJob(self._owner, self._generation), tree, options, node, state)
         self.message.setText(_("Preparing tree view…"))
         self.message.show()
         self._submit_pending()
@@ -111,18 +159,24 @@ class TreeTab(QWidget):
     def _submit_pending(self) -> None:
         if self._building or self._pending is None:
             return
-        job, tree, options, node = self._pending
+        job, tree, options, node, state = self._pending
         self._pending = None
         self._building = True
 
         def prepare() -> _PreparedView:
             view = api.TreeView(tree, options)
-            current = None
+            if state is not None:
+                view.set_expanded_nodes(state.expanded)
+                return _PreparedView(view, state.focused, state.selected)
             if node is not None and node < len(tree):
                 # A filter may hide the previously focused node in this snapshot.
-                with suppress(ValueError):
-                    current = view.expand_to(node)
-            return _PreparedView(view, current)
+                try:
+                    view.expand_to(node)
+                except ValueError:
+                    pass
+                else:
+                    return _PreparedView(view, node, ())
+            return _PreparedView(view, None, ())
 
         self._runner.submit(prepare, task_id=job)
 
@@ -150,11 +204,32 @@ class TreeTab(QWidget):
             self.table.contextMenuRequested.connect(
                 lambda node, point: self.contextMenuRequested.emit(self.tree, node, point)
             )
-            if model.rowCount():
-                self.table.setCurrentIndex(model.index(result.current_row or 0, 0))
+            self._restore_selection(result)
             self.message.hide()
             self.ready.emit()
         self._submit_pending()
+
+    def _restore_selection(self, result: _PreparedView) -> None:
+        table = self.table
+        if table is None or not table.tree_model.rowCount():
+            return
+        model = table.tree_model
+        focused_row = model.row_of(result.focused) if result.focused is not None else None
+        table.setCurrentIndex(model.index(focused_row or 0, 0))
+        if not result.selected:
+            return
+        selection = QItemSelection()
+        for node in result.selected:
+            row = model.row_of(node)
+            if row is not None:
+                index = model.index(row, 0)
+                selection.select(index, index)
+        if not selection.isEmpty():
+            table.selectionModel().select(
+                selection,
+                QItemSelectionModel.SelectionFlag.ClearAndSelect
+                | QItemSelectionModel.SelectionFlag.Rows,
+            )
 
     def _failed(self, job: object, message: str) -> None:
         if isinstance(job, _ViewJob) and job.owner is self._owner:

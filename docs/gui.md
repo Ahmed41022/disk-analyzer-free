@@ -112,8 +112,19 @@ button. Enter never confirms permanent deletion. In Duplicates, deletion also ch
 that each affected group still has a matching copy outside the selection.
 
 The results dialog lists blocked paths and failures. The live scan removes items
-whose source removal succeeded. To see newly moved items at their destination, scan
-the destination folder.
+whose source removal succeeded.
+
+## Refresh a folder
+
+Select a directory in the completed Tree view and click **Refresh** or press **F5**
+to reread that folder. This updates the folder and its ancestor totals while
+preserving expanded and selected paths that still exist. To see moved files in an
+already scanned destination, refresh its folder. Use **Cancel** to keep the current
+scan if the refresh takes too long.
+
+Refresh is available for regular directories in live scans. The refresh accounts for
+hard links within the selected folder. Run a full scan to recalculate accounting for
+hard links that also have names outside the refreshed folder.
 
 ## Saved scans
 

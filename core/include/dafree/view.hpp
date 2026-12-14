@@ -5,6 +5,7 @@
 
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -107,6 +108,10 @@ class TreeView {
     [[nodiscard]] auto collapse_count(NodeId id) const -> std::uint32_t;
     /// Expand a directory and its eligible immediate child directories in native code.
     void expand_children(NodeId id);
+    /// Return recorded expansions, including directories hidden by a collapsed ancestor.
+    [[nodiscard]] auto expanded_nodes() const -> std::vector<NodeId>;
+    /// Restore expansions for surviving directories and rebuild visible rows in one pass.
+    void set_expanded_nodes(std::span<const NodeId> nodes);
     /// Collapse a directory while retaining descendant expansion preferences.
     auto collapse(NodeId id) -> std::uint32_t;
     /// Expand ancestors and return the node's visible row index; hidden nodes are rejected.

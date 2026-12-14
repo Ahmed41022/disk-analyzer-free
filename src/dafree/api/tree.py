@@ -75,6 +75,28 @@ class Tree:
         """Update a live scan after the native action has removed this entry."""
         return self._native.record_deleted(node_id, expected_path)
 
+    def replace_subtree(
+        self,
+        at: int,
+        fresh: Tree,
+        fresh_root: int,
+        restore_ids: Sequence[int] = (),
+    ) -> tuple[Tree, dict[int, int]]:
+        """Return a refreshed live tree and remapped IDs for paths that still exist.
+
+        The existing tree and fresh scan remain unchanged. IDs absent from the new
+        subtree are omitted from the returned mapping.
+        """
+        if not isinstance(fresh, Tree):
+            raise TypeError("fresh must be a Tree")
+        native, remapped = self._native.replace_subtree(
+            self._id(at),
+            fresh._native,
+            fresh._id(fresh_root),
+            [self._id(node_id) for node_id in restore_ids],
+        )
+        return Tree(native), dict(remapped)
+
     def meta(self) -> ScanMeta:
         """Copy scan provenance and retained diagnostics."""
         return _meta(self._native.meta())

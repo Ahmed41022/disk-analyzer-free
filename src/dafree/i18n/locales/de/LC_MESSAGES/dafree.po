@@ -1606,3 +1606,46 @@ msgstr "und {count} weitere"
 #, python-brace-format
 msgid "{items} items, {bytes} ({files} files)"
 msgstr "{items} Elemente, {bytes} ({files} Dateien)"
+
+msgid "An incomplete scan cannot be refreshed."
+msgstr "Ein unvollständiger Scan kann nicht aktualisiert werden."
+
+#, python-brace-format
+msgid "Could not apply the refreshed folder: {error}"
+msgstr "Der aktualisierte Ordner konnte nicht übernommen werden: {error}"
+
+msgid "Folder refreshed."
+msgstr "Ordner aktualisiert."
+
+msgid "Refresh cancelled."
+msgstr "Aktualisierung abgebrochen."
+
+msgid "Refreshing folder…"
+msgstr "Ordner wird aktualisiert…"
+
+msgid "Select a complete, ordinary folder to refresh."
+msgstr "Wählen Sie einen vollständigen, gewöhnlichen Ordner zur Aktualisierung aus."
+
+msgid "Snapshots cannot be refreshed."
+msgstr "Snapshots können nicht aktualisiert werden."
+
+msgid "The refreshed folder no longer matches the selected path."
+msgstr "Der aktualisierte Ordner entspricht nicht mehr dem ausgewählten Pfad."
+
+msgid "The refreshed folder scan returned an invalid root."
+msgstr "Der Ordnerscan lieferte eine ungültige Wurzel zurück."
+
+msgid "The refreshed folder scan was incomplete."
+msgstr "Der Ordnerscan war unvollständig."
+
+msgid "The scan changed before the refresh could be applied."
+msgstr "Der Scan wurde geändert, bevor die Aktualisierung übernommen werden konnte."
+
+msgid "The scan changed. Refresh the current completed scan."
+msgstr "Der Scan wurde geändert. Aktualisieren Sie den aktuellen abgeschlossenen Scan."
+
+msgid "The selected folder is no longer available."
+msgstr "Der ausgewählte Ordner ist nicht mehr verfügbar."
+
+msgid "The selected path is no longer an ordinary folder."
+msgstr "Der ausgewählte Pfad ist kein gewöhnlicher Ordner mehr."
