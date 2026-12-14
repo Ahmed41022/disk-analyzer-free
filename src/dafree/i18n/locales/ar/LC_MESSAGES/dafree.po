@@ -1605,3 +1605,46 @@ msgstr "و{count} عناصر أخرى"
 #, python-brace-format
 msgid "{items} items, {bytes} ({files} files)"
 msgstr "عدد العناصر: {items}، الحجم: {bytes} (عدد الملفات: {files})"
+
+msgid "An incomplete scan cannot be refreshed."
+msgstr "لا يمكن تحديث فحص غير مكتمل."
+
+#, python-brace-format
+msgid "Could not apply the refreshed folder: {error}"
+msgstr "تعذّر تطبيق تحديث المجلد: {error}"
+
+msgid "Folder refreshed."
+msgstr "تم تحديث المجلد."
+
+msgid "Refresh cancelled."
+msgstr "تم إلغاء التحديث."
+
+msgid "Refreshing folder…"
+msgstr "جارٍ تحديث المجلد…"
+
+msgid "Select a complete, ordinary folder to refresh."
+msgstr "اختر مجلدًا عاديًا مكتملًا لتحديثه."
+
+msgid "Snapshots cannot be refreshed."
+msgstr "لا يمكن تحديث اللقطات."
+
+msgid "The refreshed folder no longer matches the selected path."
+msgstr "لم يعد المجلد المحدّث يطابق المسار المحدد."
+
+msgid "The refreshed folder scan returned an invalid root."
+msgstr "أعاد فحص المجلد المحدّث جذرًا غير صالح."
+
+msgid "The refreshed folder scan was incomplete."
+msgstr "كان فحص المجلد المحدّث غير مكتمل."
+
+msgid "The scan changed before the refresh could be applied."
+msgstr "تغيّر الفحص قبل تطبيق التحديث."
+
+msgid "The scan changed. Refresh the current completed scan."
+msgstr "تغيّر الفحص. حدّث الفحص المكتمل الحالي."
+
+msgid "The selected folder is no longer available."
+msgstr "لم يعد المجلد المحدد متاحًا."
+
+msgid "The selected path is no longer an ordinary folder."
+msgstr "لم يعد المسار المحدد لمجلد عادي."

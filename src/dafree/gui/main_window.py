@@ -54,7 +54,7 @@ from dafree.gui.views.empty_tab import EmptyTab
 from dafree.gui.views.find_tab import FindTab
 from dafree.gui.views.issues_tab import IssuesTab
 from dafree.gui.views.top_tab import TopTab
-from dafree.gui.views.tree_tab import TreeTab
+from dafree.gui.views.tree_tab import TreeTab, TreeViewState
 from dafree.gui.views.treemap_tab import TreemapTab
 from dafree.gui.views.types_tab import TypesTab
 from dafree.gui.widgets.breadcrumb import ElidedPathLabel
@@ -140,6 +140,7 @@ class MainWindow(QMainWindow):
         self._tab_keys: list[str] = []
         self._closing = False
         self._file_action: _FileAction | None = None
+        self._refresh_view: TreeViewState | None = None
         self.runner = TaskRunner(self)
         self.controller = ScanController(self, runner=self.runner, backend=scan_backend)
         self.setWindowTitle(_("Disk Analyzer Free"))
@@ -157,13 +158,7 @@ class MainWindow(QMainWindow):
         self._close_timer = QTimer(self)
         self._close_timer.setInterval(50)
         self._close_timer.timeout.connect(self._try_close)
-        self.controller.started.connect(self._started)
-        self.controller.progressChanged.connect(self._progress)
-        self.controller.issuesAdded.connect(self._add_issues)
-        self.controller.partialTreeReady.connect(self._tree_ready)
-        self.controller.noticeReceived.connect(lambda notice: self._show_notice(notice.detail))
-        self.controller.finished.connect(self._finished)
-        self.controller.failed.connect(self._failed)
+        self._connect_scan()
         self.propertiesRequested.connect(self.open_properties)
         self.contextMenuRequested.connect(self._row_menu)
         self.scanRequested.connect(self.open_scan_dialog)
@@ -171,6 +166,17 @@ class MainWindow(QMainWindow):
         self.runner.failed.connect(self._file_action_failed)
         self._connect_snapshots()
         self.volumes.refresh()
+
+    def _connect_scan(self) -> None:
+        self.controller.started.connect(self._started)
+        self.controller.progressChanged.connect(self._progress)
+        self.controller.issuesAdded.connect(self._add_issues)
+        self.controller.partialTreeReady.connect(self._tree_ready)
+        self.controller.noticeReceived.connect(lambda notice: self._show_notice(notice.detail))
+        self.controller.finished.connect(self._finished)
+        self.controller.failed.connect(self._failed)
+        self.controller.refreshed.connect(self._folder_refreshed)
+        self.controller.refreshFailed.connect(self._folder_refresh_failed)
 
     def _connect_snapshots(self) -> None:
         self.runner.finished.connect(self._snapshot_finished)
@@ -212,6 +218,7 @@ class MainWindow(QMainWindow):
         toolbar.addAction(self.cancel)
         self.refresh_selection = toolbar.addAction(_("Refresh"))
         self.refresh_selection.setEnabled(False)
+        self.refresh_selection.triggered.connect(self._refresh_folder)
         self.units = QComboBox(toolbar)
         self.units.setAccessibleName(_("Units"))
         for mode, caption in zip(
@@ -602,6 +609,7 @@ class MainWindow(QMainWindow):
         self.shortcuts.actions[f"switch_tab_{index + 1}"].setEnabled(available)
 
     def _tree_selected(self, tree: api.Tree, node: int) -> None:
+        self._sync_refresh_action()
         page = self._pages.get("treemap")
         if isinstance(page, TreemapTab) and page.widget.tree is tree:
             page.select_node(node)
@@ -809,6 +817,7 @@ class MainWindow(QMainWindow):
             )
 
         self._file_action = _FileAction(tree, dry_run)
+        self._sync_refresh_action()
         self.setEnabled(False)
         self.runner.submit(execute, task_id=self._file_action)
 
@@ -821,12 +830,17 @@ class MainWindow(QMainWindow):
             return False
         self.setEnabled(True)
         if not task.dry_run and task.tree is self._completed_tree:
-            self._refresh_after_action(task.tree)
+            page = self._pages.get("tree")
+            state = page.capture_state(task.tree) if isinstance(page, TreeTab) else None
+            self._refresh_result_views(task.tree, state)
+        self._sync_refresh_action()
         return True
 
-    def _refresh_after_action(self, tree: api.Tree) -> None:
+    def _refresh_result_views(self, tree: api.Tree, state: TreeViewState | None) -> None:
         for page in self._pages.values():
-            if isinstance(
+            if isinstance(page, TreeTab) and state is not None:
+                page.restore_tree(tree, state)
+            elif isinstance(
                 page,
                 (
                     TreeTab,
@@ -853,6 +867,79 @@ class MainWindow(QMainWindow):
             )
         )
         self._sync_compare_source()
+
+    def _refresh_target(self) -> tuple[TreeTab, api.Tree, int] | None:
+        if self._closing or self.controller.running or self._file_action is not None:
+            return None
+        page, tree = self._pages.get("tree"), self._completed_tree
+        if (
+            not isinstance(page, TreeTab)
+            or self.tabs.currentWidget() is not page
+            or tree is None
+            or page.tree is not tree
+            or page.requested_tree is not tree
+            or page.table is None
+        ):
+            return None
+        current = page.table.currentIndex()
+        if not current.isValid():
+            return None
+        node = page.table.tree_model.node_at(current.row())
+        flags = tree.node(node).flags
+        blocked = (
+            api.NodeFlags.EXCLUDED
+            | api.NodeFlags.SYMLINK
+            | api.NodeFlags.REPARSE
+            | api.NodeFlags.MOUNT_POINT
+        )
+        return (page, tree, node) if flags & api.NodeFlags.DIR and not flags & blocked else None
+
+    def _sync_refresh_action(self) -> None:
+        self.refresh_selection.setEnabled(self._refresh_target() is not None)
+
+    def _refresh_folder(self) -> None:
+        target = self._refresh_target()
+        if target is None:
+            return
+        page, tree, node = target
+        state = page.capture_state(tree)
+        if state is None:
+            return
+        self._refresh_view = state
+        try:
+            self.controller.refresh(tree, node, restore_ids=state.node_ids())
+        except (ValueError, RuntimeError) as error:
+            self._folder_refresh_failed(str(error))
+            return
+        if not self.controller.refreshing:
+            return
+        self.new_scan.setEnabled(False)
+        self.cancel.setEnabled(True)
+        self._sync_refresh_action()
+        self._show_notice(_("Refreshing folder…"))
+
+    def _finish_folder_refresh(self) -> TreeViewState | None:
+        state, self._refresh_view = self._refresh_view, None
+        if self._closing:
+            self._try_close()
+            return None
+        self.new_scan.setEnabled(True)
+        self.cancel.setEnabled(False)
+        self._sync_refresh_action()
+        return state
+
+    def _folder_refreshed(self, source: api.Tree, updated: api.Tree, nodes: dict[int, int]) -> None:
+        state = self._finish_folder_refresh()
+        if state is None or source is not self._completed_tree:
+            return
+        self._completed_tree = updated
+        self._refresh_result_views(updated, state.remap(nodes))
+        self._sync_snapshot_actions()
+        self._show_notice(_("Folder refreshed."))
+
+    def _folder_refresh_failed(self, message: str) -> None:
+        if self._finish_folder_refresh() is not None:
+            self._show_notice(message)
 
     def _file_action_failed(self, task: object, message: str) -> None:
         if self._end_file_action(task):
@@ -917,6 +1004,7 @@ class MainWindow(QMainWindow):
             self.refresh_selection.setToolTip(_("Snapshot — rescan to act on files"))
         else:
             self.refresh_selection.setToolTip(self.refresh_selection.text())
+        self._sync_refresh_action()
 
     def _submit_snapshot(self, job: _SnapshotJob, operation: Callable[[], object]) -> None:
         self._snapshot_job = job
@@ -1072,7 +1160,7 @@ class MainWindow(QMainWindow):
 
     def start_scan(self, request: api.ScanRequest) -> None:
         """Start the single owned controller; native validation/collection stay off-thread."""
-        if self._file_action is None:
+        if self._file_action is None and not self.controller.refreshing:
             self.controller.start(request)
 
     def _started(self, request: api.ScanRequest) -> None:

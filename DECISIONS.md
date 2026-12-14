@@ -2,6 +2,14 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0109 — 2026-12-13 — Refresh a folder against a completed live scan
+
+Question: How should a folder refresh update the scan and preserve what the user was inspecting?
+
+Choice: Rescan the selected live directory in the background and replace its subtree in a new native tree. Preserve the paths that remain selected or expanded, including descendant expansion preferences under a collapsed folder. Enable Refresh for a real directory in the completed scan. A failed or cancelled refresh leaves the prior scan available. Use the existing scan policy for the refreshed folder, and use a full scan when hard-link accounting across the refresh boundary matters.
+
+Reasoning: Rebuilding the native tree preserves contiguous child ranges and recalculates totals while old views finish reading their original tree. The node model retains the scanner's hard-link flags without the cross-folder file identities needed to reclassify links during a folder-only rescan.
+
 ## D-0108 — 2026-12-13 — Route desktop file actions through reviewed native plans
 
 Question: How should result views share actions and keep the live scan current after a write?

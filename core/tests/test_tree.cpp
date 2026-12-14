@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <random>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace {
@@ -179,6 +180,149 @@ TEST_CASE("find_path_case_rules") {
 #endif
     CHECK(tree.find_path("\\Test\\Éclair\\Folder\\Straße.txt") == expected);
     CHECK_FALSE(tree.find_path("/Test/Éclair/Folder/missing.txt"));
+}
+
+TEST_CASE("replace_subtree_preserves_invariants") {
+    std::mt19937 random{0xA81C54u};
+    for (std::uint32_t iteration = 0; iteration < 100; ++iteration) {
+        const auto scan_root = "/scan-" + std::to_string(iteration);
+        const auto selected_path = joined(scan_root, "refresh");
+        dafree::TreeBuilder old_builder({scan_root, "/untouched"});
+        const auto [root_children, root_end] = old_builder.add_children(
+            1, std::array{dafree::TreeBuilder::NewNode{"refresh", flags(dafree::kDir), 0, 0, 11, 12,
+                                                       13, std::nullopt},
+                          dafree::TreeBuilder::NewNode{"outside.txt", 0, 10, 21, 22, 23, 24,
+                                                       std::nullopt}});
+        REQUIRE(root_end == root_children + 2);
+        const auto target = root_children;
+        const auto outside = root_children + 1;
+        const auto [old_children, old_end] = old_builder.add_children(
+            target,
+            std::array{
+                dafree::TreeBuilder::NewNode{"shared.TXT", 0, 1, 2, 31, 32, 33, std::nullopt},
+                dafree::TreeBuilder::NewNode{"gone.bin", 0, 2, 3, 41, 42, 43, std::nullopt},
+                dafree::TreeBuilder::NewNode{"nested", flags(dafree::kDir), 0, 0, 51, 52, 53,
+                                             std::nullopt}});
+        REQUIRE(old_end == old_children + 3);
+        const auto old_shared = old_children;
+        const auto old_gone = old_children + 1;
+        const auto old_nested = old_children + 2;
+        const auto [old_nested_first, old_nested_last] = old_builder.add_children(
+            old_nested, std::array{dafree::TreeBuilder::NewNode{"child.dat", 0, 3, 4, 61, 62, 63,
+                                                                std::nullopt}});
+        REQUIRE(old_nested_last == old_nested_first + 1);
+        auto old_tree = std::move(old_builder).finish({});
+        old_tree.set_owner(outside, dafree::OwnerKey::remote("outside-identity"), "Out owner");
+
+        dafree::TreeBuilder fresh_builder({selected_path});
+        const dafree::NodeId fresh_root = 1;
+        const auto shared_size = static_cast<std::uint64_t>(random() % 100 + 1);
+        std::vector<std::string> extra_names;
+        const auto extra_count = static_cast<std::uint32_t>(random() % 5);
+        extra_names.reserve(extra_count);
+        std::vector<dafree::TreeBuilder::NewNode> entries{
+            {"shared.TXT", flags(dafree::kHidden), shared_size, 7, 111, 112, 113, std::nullopt},
+            {"new.bin", 0, 4, 5, 121, 122, 123, std::nullopt},
+            {"nested", flags(dafree::kDir), 0, 0, 131, 132, 133, std::nullopt},
+            {"hardlink.dat", flags(dafree::kHardlinkDup), 99, 99, 141, 142, 143, std::nullopt}};
+        std::uint64_t extra_size = 0;
+        for (std::uint32_t extra = 0; extra < extra_count; ++extra) {
+            extra_names.push_back("extra-" + std::to_string(extra) + ".log");
+            const auto bytes = static_cast<std::uint64_t>(random() % 20 + 1);
+            extra_size += bytes;
+            entries.push_back({extra_names.back(), 0, bytes, bytes, 161, 162, 163, std::nullopt});
+        }
+        const auto fresh_children = fresh_builder.add_children(fresh_root, entries).first;
+        const auto fresh_nested = fresh_children + 2;
+        const auto fresh_nested_child =
+            fresh_builder
+                .add_children(fresh_nested, std::array{dafree::TreeBuilder::NewNode{
+                                                "child.dat", 0, 5, 6, 151, 152, 153, std::nullopt}})
+                .first;
+        auto fresh_tree = std::move(fresh_builder).finish({});
+        fresh_tree.set_owner(fresh_children, dafree::OwnerKey::remote("fresh-identity"),
+                             "Fresh owner");
+
+        const std::array restore{dafree::kRoot, dafree::NodeId{1}, old_tree.roots()[1],
+                                 target,        old_shared,        old_gone,
+                                 old_nested,    old_nested_first,  outside};
+        auto result = old_tree.replace_subtree(target, fresh_tree, fresh_root, restore);
+        const auto &rebuilt = result.tree;
+        std::unordered_map<dafree::NodeId, dafree::NodeId> remapped;
+        for (const auto &[before, after] : result.restored_ids) {
+            remapped.emplace(before, after);
+        }
+
+        CHECK(old_tree.node(old_shared).size == 1);
+        CHECK(old_tree.find_path(joined(selected_path, "gone.bin")) == old_gone);
+        CHECK(rebuilt.path_bytes(remapped.at(dafree::kRoot)).empty());
+        CHECK(rebuilt.path_bytes(remapped.at(old_tree.roots()[1])) == "/untouched");
+        CHECK(rebuilt.path_bytes(remapped.at(target)) == selected_path);
+        CHECK(rebuilt.path_bytes(remapped.at(old_shared)) == joined(selected_path, "shared.TXT"));
+        CHECK_FALSE(remapped.contains(old_gone));
+        CHECK(rebuilt.path_bytes(remapped.at(old_nested_first)) ==
+              joined(joined(selected_path, "nested"), "child.dat"));
+        CHECK(rebuilt.path_bytes(remapped.at(outside)) == joined(scan_root, "outside.txt"));
+        CHECK(rebuilt.node(remapped.at(old_shared)).size == shared_size);
+        CHECK((rebuilt.node(remapped.at(old_shared)).flags & dafree::kHidden) != 0);
+        CHECK(rebuilt.node(remapped.at(old_shared)).mtime == 111);
+        CHECK(rebuilt.ext(remapped.at(old_shared)) == "txt");
+        CHECK(rebuilt.owner_name(remapped.at(old_shared)) == "Fresh owner");
+        CHECK(rebuilt.owner_name(remapped.at(outside)) == "Out owner");
+        CHECK(rebuilt.node(remapped.at(old_nested)).mtime == 131);
+        CHECK(rebuilt.node(remapped.at(target)).size == shared_size + 9 + extra_size);
+        CHECK(rebuilt.counts(remapped.at(target)).files == 4 + extra_count);
+        CHECK(rebuilt.counts(remapped.at(target)).dirs == 1);
+        CHECK(rebuilt.node(remapped.at(dafree::NodeId{1})).size == shared_size + 19 + extra_size);
+        CHECK(rebuilt.roots().size() == 2);
+
+        for (dafree::NodeId id = 0; id < rebuilt.size(); ++id) {
+            const auto [first, last] = rebuilt.children(id);
+            const auto &parent = rebuilt.node(id);
+            if (parent.child_count == 0) {
+                CHECK(first == dafree::kNone);
+                CHECK(last == dafree::kNone);
+                continue;
+            }
+            CHECK(last - first == parent.child_count);
+            for (auto child = first; child < last; ++child) {
+                CHECK(rebuilt.node(child).parent == id);
+                CHECK(child > id);
+            }
+        }
+        const auto refreshed_nested_child =
+            rebuilt.find_path(joined(joined(selected_path, "nested"), "child.dat"));
+        REQUIRE(refreshed_nested_child.has_value());
+        CHECK(rebuilt.node(*refreshed_nested_child).parent == remapped.at(old_nested));
+        CHECK(fresh_tree.path_bytes(fresh_nested_child) ==
+              joined(joined(selected_path, "nested"), "child.dat"));
+    }
+
+    dafree::TreeBuilder old_builder({"/selected"});
+    const auto file =
+        old_builder
+            .add_children(
+                1, std::array{dafree::TreeBuilder::NewNode{"file", 0, 1, 1, 0, 0, 0, std::nullopt}})
+            .first;
+    const auto old_tree = std::move(old_builder).finish({});
+    dafree::TreeBuilder fresh_builder({"/different"});
+    const dafree::NodeId fresh_root = 1;
+    const auto fresh_tree = std::move(fresh_builder).finish({});
+    CHECK_THROWS_AS(
+        static_cast<void>(old_tree.replace_subtree(dafree::kRoot, fresh_tree, fresh_root)),
+        std::out_of_range);
+    CHECK_THROWS_AS(static_cast<void>(old_tree.replace_subtree(file, fresh_tree, fresh_root)),
+                    std::invalid_argument);
+    CHECK_THROWS_AS(static_cast<void>(old_tree.replace_subtree(1, fresh_tree, fresh_root)),
+                    std::invalid_argument);
+
+    dafree::TreeBuilder incomplete_builder({"/selected"});
+    incomplete_builder.mark(1, flags(dafree::kPartial));
+    const auto incomplete = std::move(incomplete_builder).finish({});
+    dafree::TreeBuilder complete_builder({"/selected"});
+    const auto complete = std::move(complete_builder).finish({});
+    CHECK_THROWS_AS(static_cast<void>(complete.replace_subtree(1, incomplete, 1)),
+                    std::invalid_argument);
 }
 
 TEST_CASE("add_children_twice_throws") {

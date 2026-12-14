@@ -1600,3 +1600,46 @@ msgstr "and {count} more"
 #, python-brace-format
 msgid "{items} items, {bytes} ({files} files)"
 msgstr "{items} items, {bytes} ({files} files)"
+
+msgid "An incomplete scan cannot be refreshed."
+msgstr "An incomplete scan cannot be refreshed."
+
+#, python-brace-format
+msgid "Could not apply the refreshed folder: {error}"
+msgstr "Could not apply the refreshed folder: {error}"
+
+msgid "Folder refreshed."
+msgstr "Folder refreshed."
+
+msgid "Refresh cancelled."
+msgstr "Refresh cancelled."
+
+msgid "Refreshing folder…"
+msgstr "Refreshing folder…"
+
+msgid "Select a complete, ordinary folder to refresh."
+msgstr "Select a complete, ordinary folder to refresh."
+
+msgid "Snapshots cannot be refreshed."
+msgstr "Snapshots cannot be refreshed."
+
+msgid "The refreshed folder no longer matches the selected path."
+msgstr "The refreshed folder no longer matches the selected path."
+
+msgid "The refreshed folder scan returned an invalid root."
+msgstr "The refreshed folder scan returned an invalid root."
+
+msgid "The refreshed folder scan was incomplete."
+msgstr "The refreshed folder scan was incomplete."
+
+msgid "The scan changed before the refresh could be applied."
+msgstr "The scan changed before the refresh could be applied."
+
+msgid "The scan changed. Refresh the current completed scan."
+msgstr "The scan changed. Refresh the current completed scan."
+
+msgid "The selected folder is no longer available."
+msgstr "The selected folder is no longer available."
+
+msgid "The selected path is no longer an ordinary folder."
+msgstr "The selected path is no longer an ordinary folder."

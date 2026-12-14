@@ -2,11 +2,14 @@
 
 # ruff: noqa: PLR2004 -- polling limits and fixture totals are contract assertions.
 
+import gc
 import os
 import threading
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from importlib.util import find_spec
 from pathlib import Path
+from types import SimpleNamespace
+from weakref import ref
 
 import pytest
 from pytestqt.qtbot import QtBot
@@ -356,3 +359,299 @@ def test_shared_runner_does_not_mix_other_jobs_with_scan_results(
         runner.submit(lambda: "other result", task_id="other success")
     assert finished.args is not None and finished.args[0].summary.files == 5
     assert not errors
+
+
+class _RefreshTree:
+    """Small pure-Python tree double for controller refresh lifecycle tests."""
+
+    def __init__(
+        self,
+        path: Path,
+        *,
+        options: ScanRequest | None = None,
+        flags: NodeFlags = NodeFlags.DIR,
+        cancelled: bool = False,
+        snapshot: bool = False,
+    ) -> None:
+        self._path = str(path)
+        self.is_snapshot = snapshot
+        self._flags = flags
+        self._cancelled = cancelled
+        self._options = options or ScanRequest([path], threads=3, follow_symlinks=True)
+        self.replacement: tuple[object, ...] | None = None
+        self.replacement_result: tuple[object, dict[int, int]] | None = None
+
+    def meta(self) -> object:
+        return SimpleNamespace(cancelled=self._cancelled, options=self._options)
+
+    def node(self, node: int) -> object:
+        if node != 1:
+            raise IndexError(node)
+        return SimpleNamespace(flags=self._flags)
+
+    def path(self, node: int) -> str:
+        if node != 1:
+            raise IndexError(node)
+        return self._path
+
+    def find_path(self, path: str) -> int | None:
+        return 1 if str(path) == self._path else None
+
+    def roots(self) -> list[int]:
+        return [1]
+
+    def replace_subtree(
+        self,
+        node: int,
+        fresh: object,
+        fresh_root: int,
+        *,
+        restore_ids: Sequence[int],
+    ) -> tuple[object, dict[int, int]]:
+        self.replacement = (node, fresh, fresh_root, tuple(restore_ids))
+        if self.replacement_result is None:
+            raise AssertionError("replacement result was not configured")
+        return self.replacement_result
+
+
+class _RefreshHandle:
+    """An already completed scan handle with asynchronous controller-facing methods."""
+
+    def __init__(self, result: object) -> None:
+        self.result = result
+        self.cancelled = False
+        self.done = True
+        self.taken = False
+
+    def progress(self) -> object:
+        return object()
+
+    def drain_issues(self, max: int = 1000) -> list[ScanIssue]:
+        return []
+
+    def drain_notices(self) -> list[object]:
+        return []
+
+    def pause(self) -> None:
+        return None
+
+    def resume(self) -> None:
+        return None
+
+    def cancel(self) -> None:
+        self.cancelled = True
+
+    def partial_tree(self) -> None:
+        raise AssertionError("refreshes must not publish partial trees")
+
+    def wait(self, timeout_ms: int) -> bool:
+        return self.done
+
+    def take_result(self) -> object:
+        self.taken = True
+        if self.cancelled:
+            self.result.summary.cancelled = True
+            self.result.tree.meta().cancelled = True
+        return self.result
+
+
+def _scan_result(tree: object, *, cancelled: bool = False) -> object:
+    return SimpleNamespace(
+        tree=tree,
+        summary=SimpleNamespace(cancelled=cancelled),
+    )
+
+
+def _allow_refresh_capture(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        module,
+        "capture_path_nofollow",
+        lambda _root, _relative: SimpleNamespace(
+            crossed_mount=False,
+            entry=SimpleNamespace(kind=EntryKind.DIR),
+        ),
+    )
+
+
+def test_completed_tree_identity_guard_does_not_retain_tree(tmp_path: Path) -> None:
+    """The controller can compare the displayed tree without owning its native lifetime."""
+    controller = ScanController()
+    tree = _RefreshTree(tmp_path / "folder")
+    observed = ref(tree)
+    controller._completed_tree = tree  # type: ignore[assignment]
+
+    del tree
+    gc.collect()
+
+    assert observed() is None
+    assert controller._completed_tree is None
+
+
+def test_refresh_replaces_only_complete_subtree_and_returns_remap(
+    qtbot: QtBot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, owned: list[ScanController]
+) -> None:
+    """A refresh copies source options, suppresses partial trees, and returns node remapping."""
+    source = _RefreshTree(tmp_path / "folder")
+    fresh = _RefreshTree(tmp_path / "folder")
+    remap = {10: 22, 11: 23}
+    source.replacement_result = (fresh, remap)
+    result = _scan_result(fresh)
+    handle = _RefreshHandle(result)
+    requests: list[ScanRequest] = []
+    partials: list[object] = []
+    progresses: list[object] = []
+    capture_threads: list[int] = []
+    observed: list[tuple[object, object, object]] = []
+
+    def start(request: ScanRequest, **_kwargs: object) -> _RefreshHandle:
+        requests.append(request)
+        return handle
+
+    monkeypatch.setattr(module, "start_scan", start)
+    monkeypatch.setattr(
+        module,
+        "capture_path_nofollow",
+        lambda _root, _relative: (
+            capture_threads.append(threading.get_ident())
+            or SimpleNamespace(
+                crossed_mount=False,
+                entry=SimpleNamespace(kind=EntryKind.DIR),
+            )
+        ),
+    )
+    controller = ScanController()
+    controller._completed_tree = source  # type: ignore[assignment]
+    owned.append(controller)
+    controller.partialTreeReady.connect(partials.append)
+    controller.progressChanged.connect(progresses.append)
+    controller.refreshed.connect(lambda old, new, mapping: observed.append((old, new, mapping)))
+    original_options = source.meta().options
+
+    with qtbot.waitSignal(controller.refreshed, timeout=5000):
+        controller.refresh(source, 1, restore_ids=[10, 11])  # type: ignore[arg-type]
+        assert controller.refreshing and controller.running
+
+    assert not controller.refreshing and not controller.running
+    assert len(requests) == 1
+    assert requests[0].targets == [Path(source.path(1))]
+    assert requests[0].threads == original_options.threads
+    assert requests[0].follow_symlinks == original_options.follow_symlinks
+    assert original_options.targets == [tmp_path / "folder"]
+    assert capture_threads and capture_threads[0] != threading.get_ident()
+    assert source.replacement == (1, fresh, 1, (10, 11))
+    assert observed == [(source, fresh, remap)]
+    assert not partials
+    assert not progresses
+    assert controller._completed_tree is fresh
+
+
+def test_refresh_cancel_keeps_completed_tree(
+    qtbot: QtBot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, owned: list[ScanController]
+) -> None:
+    """A queued startup cancellation drains its handle but never replaces the old tree."""
+    source = _RefreshTree(tmp_path / "folder")
+    fresh = _RefreshTree(tmp_path / "folder")
+    source.replacement_result = (fresh, {})
+    result = _scan_result(fresh)
+    handle = _RefreshHandle(result)
+    entered, release = threading.Event(), threading.Event()
+
+    def delayed_start(_request: ScanRequest, **_kwargs: object) -> _RefreshHandle:
+        entered.set()
+        assert release.wait(3)
+        return handle
+
+    monkeypatch.setattr(module, "start_scan", delayed_start)
+    _allow_refresh_capture(monkeypatch)
+    controller = ScanController()
+    controller._completed_tree = source  # type: ignore[assignment]
+    owned.append(controller)
+    refreshed: list[object] = []
+    controller.refreshed.connect(refreshed.append)
+    try:
+        with qtbot.waitSignal(controller.refreshFailed, timeout=5000) as failed:
+            controller.refresh(source, 1)  # type: ignore[arg-type]
+            qtbot.waitUntil(entered.is_set, timeout=2000)
+            controller.cancel()
+            release.set()
+        assert failed.args and "cancel" in failed.args[0].casefold()
+    finally:
+        release.set()
+
+    assert handle.cancelled and handle.taken
+    assert refreshed == []
+    assert source.replacement is None
+    assert controller._completed_tree is source
+    assert not controller.refreshing and not controller.running
+
+
+def test_refresh_failure_keeps_completed_tree_and_can_retry(
+    qtbot: QtBot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, owned: list[ScanController]
+) -> None:
+    """A native startup failure reports refreshFailed without clearing the displayed tree."""
+    source = _RefreshTree(tmp_path / "folder")
+    monkeypatch.setattr(
+        module,
+        "start_scan",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("refresh startup failed")),
+    )
+    _allow_refresh_capture(monkeypatch)
+    controller = ScanController()
+    controller._completed_tree = source  # type: ignore[assignment]
+    owned.append(controller)
+
+    with qtbot.waitSignal(controller.refreshFailed, timeout=5000) as failed:
+        controller.refresh(source, 1)  # type: ignore[arg-type]
+
+    assert failed.args == ["refresh startup failed"]
+    assert controller._completed_tree is source
+    assert not controller.refreshing and not controller.running
+
+
+@pytest.mark.parametrize(
+    ("tree", "node", "capture_kind"),
+    [
+        ("snapshot", 1, EntryKind.DIR),
+        ("incomplete", 1, EntryKind.DIR),
+        ("current", 99, EntryKind.DIR),
+        ("current", 1, EntryKind.FILE),
+    ],
+)
+def test_refresh_rejects_snapshot_incomplete_stale_or_non_directory(  # noqa: PLR0913, PLR0917
+    qtbot: QtBot,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    owned: list[ScanController],
+    tree: str,
+    node: int,
+    capture_kind: EntryKind,
+) -> None:
+    """Invalid refresh requests fail before starting a scan and retain the current tree."""
+    source = _RefreshTree(tmp_path / "folder")
+    requested = (
+        _RefreshTree(tmp_path / "folder", snapshot=True)
+        if tree == "snapshot"
+        else _RefreshTree(tmp_path / "folder", cancelled=True)
+        if tree == "incomplete"
+        else source
+    )
+    starts: list[object] = []
+    monkeypatch.setattr(module, "start_scan", lambda *args, **kwargs: starts.append(args))
+    monkeypatch.setattr(
+        module,
+        "capture_path_nofollow",
+        lambda _root, _relative: SimpleNamespace(
+            crossed_mount=False,
+            entry=SimpleNamespace(kind=capture_kind),
+        ),
+    )
+    controller = ScanController()
+    controller._completed_tree = source  # type: ignore[assignment]
+    owned.append(controller)
+
+    with qtbot.waitSignal(controller.refreshFailed, timeout=2000):
+        controller.refresh(requested, node)  # type: ignore[arg-type]
+
+    assert not starts
+    assert not controller.refreshing
+    assert controller._completed_tree is source

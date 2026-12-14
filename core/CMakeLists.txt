@@ -1,6 +1,6 @@
 add_library(dafree_core STATIC src/version.cpp src/units.cpp src/model/aggregate.cpp src/model/builder.cpp
                                 src/model/intern.cpp src/model/names.cpp src/model/segvector.cpp
-                                src/model/tree.cpp)
+                                src/model/tree.cpp src/model/replace.cpp)
 target_sources(dafree_core PRIVATE src/scan/local_backend.cpp src/scan/mock_backend.cpp)
 target_sources(dafree_core PRIVATE src/scan/exclude.cpp src/scan/glob.cpp)
 target_sources(dafree_core PRIVATE src/scan/engine.cpp src/scan/owner_resolve.cpp)

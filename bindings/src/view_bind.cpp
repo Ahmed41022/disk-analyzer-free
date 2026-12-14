@@ -147,6 +147,14 @@ void bind_view(nb::module_ &module) {
              nb::call_guard<nb::gil_scoped_release>())
         .def("expand_children", &TreeView::expand_children, nb::arg("id"),
              nb::call_guard<nb::gil_scoped_release>())
+        .def("expanded_nodes", &TreeView::expanded_nodes, nb::call_guard<nb::gil_scoped_release>())
+        .def(
+            "set_expanded_nodes",
+            [](TreeView &view, const std::vector<NodeId> &nodes) {
+                nb::gil_scoped_release release;
+                view.set_expanded_nodes(nodes);
+            },
+            nb::arg("nodes"))
         .def("collapse", &TreeView::collapse, nb::arg("id"),
              nb::call_guard<nb::gil_scoped_release>())
         .def("expand_to", &TreeView::expand_to, nb::arg("id"),
