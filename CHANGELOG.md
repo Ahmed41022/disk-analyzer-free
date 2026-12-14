@@ -52,6 +52,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Added
 
+- Added paginated PDF reports with A4 and Letter options, vector charts, and selectable Arabic text.
+
 - Added self-contained HTML reports with ranked files and folders, charts, a treemap, and print styling.
 
 - Added folder refresh for completed desktop scans. It updates one subtree and retains surviving expanded and selected paths.

@@ -1771,7 +1771,7 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
   - **Depends on:** T5.1, T2.5, T0.7
   - **Acceptance:** `test_html_escapes_malicious_names` (POSIX fixture file `<img src=x onerror=alert(1)>.txt`; Windows uses a MockBackend name containing `<script>`), `test_html_has_no_external_resources` (no `src=`/`href=` with a scheme), `test_html_well_formed` (document parses with `html.parser` without unclosed tags), `test_svg_fragments_render` (each inline SVG is valid for `QSvgRenderer(QByteArray(svg)).isValid()`). A browser rendering check (Chrome, Firefox, Safari/Edge) of a sample report is a manual item in the release checklist, because PySide6-Essentials has no web engine.
 
-- [ ] **T9.2 — PDF report**
+- [x] **T9.2 — PDF report**
   - **Files:** C `src/dafree/report/pdf.py`, `tests/gui/test_report_pdf.py`.
   - **Interface:** `def write_pdf(path: Path, tree: TreeHandle, scope: int, opts: PdfOptions) -> None`; `PdfOptions(paper: Literal["A4","Letter"]="A4", top_n=20, include_charts=True, locale=None)`.
   - **Behavior:** ensures a `QGuiApplication` exists (creates one with `-platform offscreen` if called from the CLI); builds a `QTextDocument` (HTML subset: tables, headings) for text sections and paints bar charts with `QPainter` onto `QPdfWriter` pages; RTL documents set `QTextOption.RightToLeft`. If PySide6 is missing: `ReportUnavailable("PDF export needs the GUI extra: pip install 'disk-analyzer-free[gui]'")`.
