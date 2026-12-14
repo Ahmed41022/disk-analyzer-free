@@ -1764,7 +1764,7 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
 
 ### M9 — Reporting, automation, network shares
 
-- [ ] **T9.1 — HTML report**
+- [x] **T9.1 — HTML report**
   - **Files:** C `src/dafree/report/{html.py,svg.py,templates/report.html}`, `tests/unit/test_report_html.py`, `tests/gui/test_report_offline.py`.
   - **Interface:** `def write_html(path: Path, tree: TreeHandle, scope: int, opts: HtmlOptions) -> None`; `HtmlOptions(top_n=20, depth=2, include_treemap=True, include_charts=True, title: str | None = None, locale: str | None = None)`.
   - **Behavior:** §2.16; `string.Template`-based single template (no Jinja dependency); all user data through `html.escape(quote=True)`; inline SVG charts and treemap (≤ 2,000 rects from `treemap_layout`, 1200×700); `<html lang dir>` from locale; print CSS; no external URLs.

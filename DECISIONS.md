@@ -2,6 +2,14 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0110 — 2026-12-14 — Write a standalone HTML report
+
+Question: How should HTML reports handle scope, chart limits, and locale?
+
+Choice: Scope zero includes all scan targets. Ranked tables and charts use the entire selected scope. Depth controls the treemap, with a maximum of 2,000 rectangles. The extension chart groups entries after its largest 15 into Other. The age chart uses the scan completion time. Load the report language independently of the active application language. Create the report at a new path.
+
+Reasoning: Native summaries keep rankings and totals consistent with the app and snapshots. Bounded SVGs keep charts usable in an offline report. Per-report catalogues allow background exports in different languages without changing the interface.
+
 ## D-0109 — 2026-12-13 — Refresh a folder against a completed live scan
 
 Question: How should a folder refresh update the scan and preserve what the user was inspecting?

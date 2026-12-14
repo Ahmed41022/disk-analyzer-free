@@ -1,7 +1,7 @@
 """Native accounting reports over a completed scan tree."""
 
 import os
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import Enum, IntEnum, StrEnum
 from time import time
@@ -227,16 +227,16 @@ def chart_data(tree: Tree, scope: int, kind: ChartKind, top: int = 15) -> list[C
     return slices
 
 
-def default_age_buckets() -> tuple[AgeBucket, ...]:
+def default_age_buckets(*, translate: Callable[[str], str] = _) -> tuple[AgeBucket, ...]:
     """Return localized default intervals, using 365 days for a year."""
     return (
-        AgeBucket(_("<30d"), 30 * _DAY),
-        AgeBucket(_("30–90d"), 90 * _DAY),  # noqa: RUF001 -- Deliberate range punctuation.
-        AgeBucket(_("90–180d"), 180 * _DAY),  # noqa: RUF001 -- Deliberate range punctuation.
-        AgeBucket(_("180d–1y"), 365 * _DAY),  # noqa: RUF001 -- Deliberate range punctuation.
-        AgeBucket(_("1–2y"), 730 * _DAY),  # noqa: RUF001 -- Deliberate range punctuation.
-        AgeBucket(_("2–5y"), 1825 * _DAY),  # noqa: RUF001 -- Deliberate range punctuation.
-        AgeBucket(_(">5y"), None),
+        AgeBucket(translate(N_("<30d")), 30 * _DAY),
+        AgeBucket(translate(N_("30–90d")), 90 * _DAY),  # noqa: RUF001
+        AgeBucket(translate(N_("90–180d")), 180 * _DAY),  # noqa: RUF001
+        AgeBucket(translate(N_("180d–1y")), 365 * _DAY),  # noqa: RUF001
+        AgeBucket(translate(N_("1–2y")), 730 * _DAY),  # noqa: RUF001
+        AgeBucket(translate(N_("2–5y")), 1825 * _DAY),  # noqa: RUF001
+        AgeBucket(translate(N_(">5y")), None),
     )
 
 

@@ -1643,3 +1643,21 @@ msgstr "The selected folder is no longer available."
 
 msgid "The selected path is no longer an ordinary folder."
 msgstr "The selected path is no longer an ordinary folder."
+
+msgid "(no extension)"
+msgstr "(no extension)"
+
+msgid "Disk usage report"
+msgstr "Disk usage report"
+
+msgid "Largest files"
+msgstr "Largest files"
+
+msgid "Largest folders"
+msgstr "Largest folders"
+
+msgid "No items to show."
+msgstr "No items to show."
+
+msgid "Summary"
+msgstr "Summary"

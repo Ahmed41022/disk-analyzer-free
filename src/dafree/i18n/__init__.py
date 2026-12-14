@@ -51,8 +51,7 @@ def _negotiate_locale(candidate: str | None) -> str:
     return _SUPPORTED.get(language, "en_US")
 
 
-def setup(locale: str | None = None) -> str:
-    """Select the closest shipped translation and return its canonical locale."""
+def _load_catalogue(locale: str | None) -> tuple[str, gettext.NullTranslations]:
     selected_locale = _negotiate_locale(locale)
     translation = gettext.translation(
         "dafree",
@@ -60,6 +59,17 @@ def setup(locale: str | None = None) -> str:
         languages=[selected_locale],
         fallback=True,
     )
+    return selected_locale, translation
+
+
+def catalogue(locale: str | None = None) -> tuple[str, gettext.NullTranslations]:
+    """Load an independent catalogue, defaulting to the active locale."""
+    return _load_catalogue(current_locale() if locale is None else locale)
+
+
+def setup(locale: str | None = None) -> str:
+    """Select the closest shipped translation and return its canonical locale."""
+    selected_locale, translation = _load_catalogue(locale)
     _state.locale = selected_locale
     _state.translation = translation
     return selected_locale
@@ -96,4 +106,4 @@ def _file_count_label(count: int) -> str:
     return ngettext("file", "files", count)
 
 
-__all__ = ["N_", "_", "current_locale", "is_rtl", "ngettext", "setup"]
+__all__ = ["N_", "_", "catalogue", "current_locale", "is_rtl", "ngettext", "setup"]
