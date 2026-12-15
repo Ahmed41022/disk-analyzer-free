@@ -67,8 +67,9 @@ def _path_text(value: str) -> None:
         raise ValueError("schedule paths must be nonempty and cannot contain NUL")
 
 
-def _validate(spec: ScheduleSpec, paths: AppPaths) -> None:
-    schedule_path(paths, spec.name)
+def validate_schedule(spec: ScheduleSpec) -> None:
+    """Validate a schedule without reading or writing its configuration."""
+    validate_schedule_name(spec.name)
     parse_cron(spec.cron)
     if not spec.targets:
         raise ValueError("schedule requires at least one target")
@@ -117,7 +118,7 @@ def _decode_text(value: object) -> object:
     return value
 
 
-def _read_spec(data: dict[str, object], paths: AppPaths) -> ScheduleSpec:
+def _read_spec(data: dict[str, object]) -> ScheduleSpec:
     fields = data.copy()
     alert_text = decode_model(list[str], fields.pop("alerts", []), "schedule.alerts")
     try:
@@ -125,7 +126,7 @@ def _read_spec(data: dict[str, object], paths: AppPaths) -> ScheduleSpec:
     except TypeError as error:
         raise ValueError(f"incomplete schedule config: {error}") from error
     spec.alerts = [parse_alert(alert) for alert in alert_text]
-    _validate(spec, paths)
+    validate_schedule(spec)
     return spec
 
 
@@ -136,7 +137,7 @@ def load_schedule(paths: AppPaths, name: str) -> ScheduleSpec:
         data = _decode_text(tomllib.load(stream))
     if not isinstance(data, dict):
         raise ValueError("schedule must contain a TOML table")
-    spec = _read_spec(data, paths)
+    spec = _read_spec(data)
     if spec.name != name:
         raise ValueError("schedule name must match the filename")
     return spec
@@ -146,7 +147,7 @@ def save_schedule(spec: ScheduleSpec, paths: AppPaths) -> None:
     """Validate and atomically replace a schedule with a flushed sibling file."""
     data: dict[str, object] = encode_model(spec)
     data["alerts"] = [format_alert(rule) for rule in spec.alerts]
-    validated = _read_spec(data, paths)
+    validated = _read_spec(data)
     output = schedule_path(paths, validated.name)
     content = tomli_w.dumps(
         {key: _encode_text(value) for key, value in data.items() if value is not None}
