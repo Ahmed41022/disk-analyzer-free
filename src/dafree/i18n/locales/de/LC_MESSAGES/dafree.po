@@ -1667,3 +1667,47 @@ msgstr "Keine Elemente anzuzeigen."
 
 msgid "Summary"
 msgstr "Zusammenfassung"
+
+#, python-brace-format
+msgid "Could not export: {error}"
+msgstr "Export fehlgeschlagen: {error}"
+
+msgid "Could not open the exported file."
+msgstr "Die exportierte Datei konnte nicht geöffnet werden."
+
+msgid "Default"
+msgstr "Standard"
+
+msgid "Depth"
+msgstr "Tiefe"
+
+msgid "Excel-compatible CSV"
+msgstr "Excel-kompatible CSV"
+
+#, python-brace-format
+msgid "Export complete: {name}"
+msgstr "Export abgeschlossen: {name}"
+
+msgid "Exporting…"
+msgstr "Export läuft…"
+
+msgid "Export…"
+msgstr "Exportieren…"
+
+msgid "Format"
+msgstr "Format"
+
+msgid "Include files"
+msgstr "Dateien einschließen"
+
+msgid "Open file"
+msgstr "Datei öffnen"
+
+msgid "Scope"
+msgstr "Bereich"
+
+msgid "Selected row"
+msgstr "Ausgewählte Zeile"
+
+msgid "Whole scan"
+msgstr "Gesamter Scan"

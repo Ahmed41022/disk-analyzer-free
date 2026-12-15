@@ -31,6 +31,7 @@ class HtmlOptions:
     include_charts: bool = True
     title: str | None = None
     locale: str | None = None
+    include_files: bool = True
 
 
 def _section(key: str, heading: str, contents: str) -> str:
@@ -100,16 +101,19 @@ def write_html(path: Path, tree: api.Tree, scope: int, opts: HtmlOptions) -> Non
                 bars=opts.include_charts,
             ),
         ),
-        _section(
-            "top-files",
-            translate(N_("Largest files")),
-            _ranking(
-                ranked_rows(tree, scope, api.TopKind.FILES, opts.top_n),
-                locale=locale,
-                translate=translate,
-            ),
-        ),
     ]
+    if opts.include_files:
+        sections.append(
+            _section(
+                "top-files",
+                translate(N_("Largest files")),
+                _ranking(
+                    ranked_rows(tree, scope, api.TopKind.FILES, opts.top_n),
+                    locale=locale,
+                    translate=translate,
+                ),
+            )
+        )
     if opts.include_charts:
         sections.extend(
             _section(key, heading, bar_chart(heading, rows, rtl=rtl))
@@ -119,7 +123,14 @@ def write_html(path: Path, tree: api.Tree, scope: int, opts: HtmlOptions) -> Non
         )
     if opts.include_treemap:
         heading = translate(N_("Treemap"))
-        treemap = treemap_svg(tree, scope, opts.depth, heading, other_label=translate(N_("Other")))
+        treemap = treemap_svg(
+            tree,
+            scope,
+            opts.depth,
+            heading,
+            other_label=translate(N_("Other")),
+            include_files=opts.include_files,
+        )
         sections.append(_section("treemap", heading, treemap))
     template = (
         files("dafree.report").joinpath("templates", "report.html").read_text(encoding="utf-8")

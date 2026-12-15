@@ -64,6 +64,22 @@ the scanned tree and excludes the synthetic root.
 See the [JSON and NDJSON format](reference/json-export.md) and
 [CSV format](reference/csv-export.md) for the machine-readable fields.
 
+## Export
+
+```console
+dafree export source --to html --depth 3 -o usage.html
+dafree export --snapshot scan.dafsnap --to pdf -o usage.pdf
+dafree --locale de export source --to csv --excel --no-files -o folders.csv
+```
+
+Choose `csv`, `json`, `html`, or `pdf` with `--to`. Pass a scan path or
+`--snapshot` to use the recorded tree. The destination must be a new file.
+`--depth` limits CSV and JSON traversal, and limits treemap expansion in HTML.
+PDF always ranks entries from the full selected scope. Use `--no-files` to
+omit individual file entries. Scan totals and chart aggregates still describe
+the selected scope. `--excel` adds a UTF-8 BOM to CSV and uses semicolons in
+the German locale. PDF export needs the GUI extra.
+
 ## Snapshots
 
 ```console

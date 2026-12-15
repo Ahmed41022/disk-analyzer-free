@@ -16,6 +16,7 @@ from dafree.cli.commands.delete import delete_command
 from dafree.cli.commands.diff import diff_command
 from dafree.cli.commands.dupes import dupes_command
 from dafree.cli.commands.empty import empty_command
+from dafree.cli.commands.export import export_command
 from dafree.cli.commands.find import find_command
 from dafree.cli.commands.mv import mv_command
 from dafree.cli.commands.scan import scan_command
@@ -192,6 +193,7 @@ cli.add_command(find_command)
 cli.add_command(diff_command)
 cli.add_command(dupes_command)
 cli.add_command(empty_command)
+cli.add_command(export_command)
 cli.add_command(delete_command)
 cli.add_command(mv_command)
 

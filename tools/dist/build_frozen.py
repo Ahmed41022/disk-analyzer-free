@@ -49,6 +49,19 @@ def _write_licenses(bundle: Path) -> None:
         "License text sources: https://www.gnu.org/licenses/lgpl-3.0.txt and\n"
         "https://www.gnu.org/licenses/gpl-3.0.txt\n"
     )
+    pypdf = distribution("pypdf")
+    license_file = next(
+        (
+            path
+            for path in pypdf.files or ()
+            if path.name == "LICENSE" and path.parent.name == "licenses"
+        ),
+        None,
+    )
+    if license_file is None:
+        raise FileNotFoundError("The installed pypdf distribution does not contain its license")
+    shutil.copyfile(pypdf.locate_file(license_file), licenses / "pypdf-LICENSE.txt")
+    notice += f"\npypdf {pypdf.version} (BSD-3-Clause). See pypdf-LICENSE.txt.\n"
     (licenses / "THIRD_PARTY_NOTICES.txt").write_text(notice, encoding="utf-8")
 
 

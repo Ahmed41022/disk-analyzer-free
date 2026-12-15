@@ -101,6 +101,10 @@ def unicode_scan_target(tmp_path: Path) -> tuple[Path, int]:
 
 
 def test_frozen_selftest(unicode_scan_target: tuple[Path, int]) -> None:
+    if executable := os.environ.get("DAFREE_FROZEN_EXECUTABLE"):
+        licenses = Path(executable).parent / "licenses"
+        assert "Copyright" in (licenses / "pypdf-LICENSE.txt").read_text(encoding="utf-8")
+        assert "BSD-3-Clause" in (licenses / "THIRD_PARTY_NOTICES.txt").read_text(encoding="utf-8")
     target, size = unicode_scan_target
     completed, payload = _run_self_test(target, size)
     _assert_result(

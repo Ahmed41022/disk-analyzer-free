@@ -19,7 +19,8 @@ write_pdf(Path("report.pdf"), tree, 0, PdfOptions(paper="A4", locale="en_US"))
 
 Pass scope `0` for all scan targets or a folder's node ID for its subtree.
 `paper` accepts `"A4"` and `"Letter"`, and `top_n` limits each ranking.
-Set `include_charts=False` to omit the chart pages. Reports use the active
+Set `include_charts=False` to omit the chart pages and `include_files=False` to
+omit the largest-files table. Reports use the active
 language by default and also accept an explicit English, Arabic, or German
 locale. Arabic uses right-to-left layout. For automated extraction with pypdf,
 use `page.extract_text(extraction_mode="layout")` to extract ranked Arabic names in word

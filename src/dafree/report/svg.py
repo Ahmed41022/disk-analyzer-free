@@ -65,7 +65,15 @@ def bar_chart(title: str, rows: Sequence[tuple[str, int]], *, rtl: bool = False)
     return "".join(out)
 
 
-def treemap_svg(tree: Tree, scope: int, depth: int, title: str, *, other_label: str) -> str:
+def treemap_svg(  # noqa: PLR0913
+    tree: Tree,
+    scope: int,
+    depth: int,
+    title: str,
+    *,
+    other_label: str,
+    include_files: bool = True,
+) -> str:
     """Render a bounded static native treemap; depth counts below scope (scope is 0)."""
     width, height = 1200, 700
     options = api.TreemapOptions()
@@ -82,7 +90,10 @@ def treemap_svg(tree: Tree, scope: int, depth: int, title: str, *, other_label: 
         if not all(map(math.isfinite, (x, y, w, h))) or w <= 0 or h <= 0:
             continue
         is_other = int(rect["flags"]) & api.TmFlags.OTHER
-        label = other_label if is_other else tree.name(int(rect["node"]))
+        node = int(rect["node"])
+        if not include_files and not is_other and not tree.node(node).flags & api.NodeFlags.DIR:
+            continue
+        label = other_label if is_other else tree.name(node)
         color = _COLORS[int(rect["cls"]) % len(_COLORS)]
         out.append(
             f'<rect x="{x:.2f}" y="{y:.2f}" width="{w:.2f}" height="{h:.2f}" '

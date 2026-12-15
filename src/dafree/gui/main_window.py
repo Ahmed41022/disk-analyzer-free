@@ -40,6 +40,7 @@ from dafree.gui.controllers.scan_controller import ScanController
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.dialogs.action_preview import blocked_reason_label
 from dafree.gui.dialogs.delete_dialog import DeleteDialog
+from dafree.gui.dialogs.export_dialog import ExportDialog
 from dafree.gui.dialogs.move_dialog import MoveDialog
 from dafree.gui.dialogs.properties_dialog import PropertiesDialog
 from dafree.gui.dialogs.scan_dialog import ScanDialog
@@ -190,12 +191,17 @@ class MainWindow(QMainWindow):
         self._snapshot_tab: QWidget | None = None
         self._snapshot_view: TreeTab | None = None
         self._snapshot_job: _SnapshotJob | None = None
+        self._export_dialog: ExportDialog | None = None
         self._query_filter: api.FilterSpec | None = None
         file_menu = self.menuBar().addMenu(_("File"))
         self.save_snapshot_action = file_menu.addAction(_("Save snapshot…"))
         self.save_snapshot_action.triggered.connect(self.save_snapshot_dialog)
         self.open_snapshot_action = file_menu.addAction(_("Open snapshot…"))
         self.open_snapshot_action.triggered.connect(self.open_snapshot_dialog)
+        file_menu.addSeparator()
+        self.export_action = file_menu.addAction(_("Export…"))
+        self.export_action.setObjectName("file.export")
+        self.export_action.triggered.connect(self.open_export_dialog)
 
     def _build_toolbar(self) -> None:
         toolbar = QToolBar(_("Scan controls"), self)
@@ -263,6 +269,7 @@ class MainWindow(QMainWindow):
             "new_scan": self.new_scan,
             "open_snapshot": self.open_snapshot_action,
             "save_snapshot": self.save_snapshot_action,
+            "export": self.export_action,
             "settings": self.settings_action,
             "refresh_selection": self.refresh_selection,
         }
@@ -817,6 +824,7 @@ class MainWindow(QMainWindow):
             )
 
         self._file_action = _FileAction(tree, dry_run)
+        self._sync_export_action()
         self._sync_refresh_action()
         self.setEnabled(False)
         self.runner.submit(execute, task_id=self._file_action)
@@ -829,6 +837,7 @@ class MainWindow(QMainWindow):
             self._try_close()
             return False
         self.setEnabled(True)
+        self._sync_export_action()
         if not task.dry_run and task.tree is self._completed_tree:
             page = self._pages.get("tree")
             state = page.capture_state(task.tree) if isinstance(page, TreeTab) else None
@@ -1005,6 +1014,66 @@ class MainWindow(QMainWindow):
         else:
             self.refresh_selection.setToolTip(self.refresh_selection.text())
         self._sync_refresh_action()
+        self._sync_export_action()
+
+    def _active_export_tree(self) -> tuple[api.Tree | None, int | None]:
+        """Return the currently active complete tree and its one selected table row."""
+        if self._snapshot_active():
+            active_view = self._snapshot_view
+            tree = active_view.requested_tree if active_view is not None else None
+            if tree is None or not tree.is_snapshot:
+                return None, None
+        else:
+            tree = self._completed_tree
+            if tree is None or tree.is_snapshot:
+                return None, None
+            page = self._pages.get("tree")
+            active_view = page if isinstance(page, TreeTab) else None
+        if (
+            active_view is None
+            or active_view.tree is not tree
+            or active_view.requested_tree is not tree
+            or active_view.table is None
+        ):
+            return tree, None
+        selected = active_view.table.selectionModel().selectedRows()
+        if len(selected) != 1:
+            return tree, None
+        return tree, active_view.table.tree_model.node_at(selected[0].row())
+
+    def _sync_export_action(self) -> None:
+        tree, _selected_scope = self._active_export_tree()
+        self.export_action.setEnabled(
+            tree is not None
+            and self._export_dialog is None
+            and self._file_action is None
+            and not self._closing
+        )
+
+    def open_export_dialog(self) -> None:
+        """Open export options bound to the active tree and its selected row, if any."""
+        if self._closing or self._file_action is not None:
+            return
+        if self._export_dialog is not None:
+            self._export_dialog.raise_()
+            self._export_dialog.activateWindow()
+            return
+        tree, selected_scope = self._active_export_tree()
+        if tree is None:
+            self._sync_export_action()
+            return
+        dialog = ExportDialog(tree, self.runner, self, selected_scope=selected_scope)
+        self._export_dialog = dialog
+        dialog.finished.connect(self._export_dialog_closed)
+        self._sync_export_action()
+        dialog.open()
+
+    def _export_dialog_closed(self, _result: int) -> None:
+        dialog = self._export_dialog
+        if dialog is not None:
+            self._export_dialog = None
+            self._sync_export_action()
+            dialog.deleteLater()
 
     def _submit_snapshot(self, job: _SnapshotJob, operation: Callable[[], object]) -> None:
         self._snapshot_job = job

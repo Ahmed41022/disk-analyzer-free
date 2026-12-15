@@ -1661,3 +1661,47 @@ msgstr "No items to show."
 
 msgid "Summary"
 msgstr "Summary"
+
+#, python-brace-format
+msgid "Could not export: {error}"
+msgstr "Could not export: {error}"
+
+msgid "Could not open the exported file."
+msgstr "Could not open the exported file."
+
+msgid "Default"
+msgstr "Default"
+
+msgid "Depth"
+msgstr "Depth"
+
+msgid "Excel-compatible CSV"
+msgstr "Excel-compatible CSV"
+
+#, python-brace-format
+msgid "Export complete: {name}"
+msgstr "Export complete: {name}"
+
+msgid "Exporting…"
+msgstr "Exporting…"
+
+msgid "Export…"
+msgstr "Export…"
+
+msgid "Format"
+msgstr "Format"
+
+msgid "Include files"
+msgstr "Include files"
+
+msgid "Open file"
+msgstr "Open file"
+
+msgid "Scope"
+msgstr "Scope"
+
+msgid "Selected row"
+msgstr "Selected row"
+
+msgid "Whole scan"
+msgstr "Whole scan"

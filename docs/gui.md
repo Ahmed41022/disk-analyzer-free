@@ -126,6 +126,15 @@ Refresh is available for regular directories in live scans. The refresh accounts
 hard links within the selected folder. Run a full scan to recalculate accounting for
 hard links that also have names outside the refreshed folder.
 
+## Export reports
+
+Open **File → Export** on a completed scan or a saved scan. Choose CSV, JSON,
+HTML, or PDF and export the whole scan or one selected row. Use the depth
+field for CSV or JSON traversal or the HTML treemap. Clear **Include files**
+to omit individual file entries while retaining scan totals. The Excel option
+is available for CSV. Choose a new destination. The app displays progress
+while it writes the file and offers **Open file** when it finishes.
+
 ## Saved scans
 
 After a live scan finishes, use **File → Save snapshot** to save it as a new
