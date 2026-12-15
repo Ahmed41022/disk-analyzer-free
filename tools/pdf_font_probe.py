@@ -3,6 +3,7 @@
 import json
 from io import BytesIO
 from pathlib import Path
+from runpy import run_path
 
 from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QRectF, QSizeF
 from PySide6.QtGui import QFont, QFontDatabase, QFontInfo, QPainter, QPdfWriter
@@ -10,7 +11,7 @@ from PySide6.QtWidgets import QApplication
 from PySide6.QtGui import QTextDocument
 from pypdf import PdfReader
 
-from dafree.report._pdf_text import canonicalize_arabic_text
+canonicalize_arabic_text = run_path("src/dafree/report/_pdf_text.py")["canonicalize_arabic_text"]
 
 app = QApplication([])
 arabic = QFontDatabase.families(QFontDatabase.WritingSystem.Arabic)
