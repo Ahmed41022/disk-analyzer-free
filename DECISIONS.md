@@ -20,6 +20,20 @@ Reasoning: Verify the same property IDs and the generated and targeted example c
 
 Verification: Before integrating cron, all four Windows batches reported 2,500 passing generated examples for each of the four properties. The longest property in a single batch took 51.09 seconds.
 
+## D-0115 — 2026-12-15 — Register and run named scans safely
+
+**Question**
+
+How should the CLI coordinate saved schedules, OS tasks, and output files?
+
+**Choice**
+
+Resolve CLI paths when the schedule is registered. Publish only new schedule definitions by linking a complete file into place. Roll back the definition if OS registration fails. Unregister the OS task before removing its definition. Run at most one instance of each name per configuration directory. Rotate only checksum-valid files with that schedule's generated filenames. Write reports to new paths and expand `{date}` to the local ISO date.
+
+**Reasoning**
+
+OS tasks may use a different working directory. Each command can retry without replacing an existing schedule, and rotated snapshots stay scoped when several schedules share an output directory. Completed scans can produce reports and alerts even when recoverable scan issues are present.
+
 ## D-0114 — 2026-12-15 — Register schedules under the local account
 
 Question: How should scheduled scans use native OS services and deliver alerts?

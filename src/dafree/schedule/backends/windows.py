@@ -192,7 +192,9 @@ def task_xml(spec: ScheduleSpec, exe: Sequence[str], user: str) -> bytes:
     actions = ET.SubElement(root, "Actions", {"Context": "Author"})
     action = _element(actions, "Exec")
     _element(action, "Command", exe[0])
-    _element(action, "Arguments", subprocess.list2cmdline([*exe[1:], "schedule", "run", spec.name]))
+    _element(
+        action, "Arguments", subprocess.list2cmdline([*exe[1:], "schedule", "run", "--", spec.name])
+    )
     ET.indent(root)
     xml = '<?xml version="1.0" encoding="UTF-16"?>\n' + ET.tostring(root, encoding="unicode")
     return codecs.BOM_UTF16_LE + xml.encode("utf-16-le")

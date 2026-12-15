@@ -6,11 +6,12 @@ import json
 import logging
 import socket
 import sys
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from http.client import HTTPMessage
 from pathlib import Path
 from threading import current_thread, main_thread
-from typing import IO, override
+from typing import IO, TYPE_CHECKING, override
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -19,6 +20,9 @@ from dafree.i18n import _
 from dafree.schedule.alerts import AlertHit, format_alert
 from dafree.schedule.runner import CommandRunner, SchedulerError, SubprocessRunner, checked
 from dafree.schedule.spec import ScheduleSpec
+
+if TYPE_CHECKING:
+    from PySide6.QtWidgets import QApplication
 
 _LOG = logging.getLogger(__name__)
 _TOAST_MILLISECONDS = 5000
@@ -34,22 +38,40 @@ class _WebhookRedirects(HTTPRedirectHandler):
         return None
 
 
-def _desktop_qt(title: str, body: str) -> bool:
+def _desktop_application() -> QApplication | None:
     if current_thread() is not main_thread():
-        return False
+        return None
     try:
-        from PySide6.QtCore import QEventLoop, QTimer  # noqa: PLC0415 -- optional GUI extra.
-        from PySide6.QtWidgets import (  # noqa: PLC0415 -- optional GUI extra.
-            QApplication,
-            QStyle,
-            QSystemTrayIcon,
-        )
+        from PySide6.QtWidgets import QApplication  # noqa: PLC0415 -- optional GUI extra.
     except ImportError:
-        return False
+        return None
     current = QApplication.instance()
-    if current is not None and not isinstance(current, QApplication):
+    if current is None:
+        return QApplication(["dafree-notify"])
+    return current if isinstance(current, QApplication) else None
+
+
+@contextmanager
+def desktop_notification_context(spec: ScheduleSpec) -> Iterator[QApplication | None]:
+    """Prepare a tray-capable application before PDF creates an offscreen one."""
+    if (
+        sys.platform in ("win32", "darwin")
+        and spec.alerts
+        and spec.notify in ("desktop", "both")
+        and any(report.format == "pdf" for report in spec.reports)
+    ):
+        yield _desktop_application()
+    else:
+        yield None
+
+
+def _desktop_qt(title: str, body: str) -> bool:
+    app = _desktop_application()
+    if app is None:
         return False
-    app = current if current is not None else QApplication(["dafree-notify"])
+    from PySide6.QtCore import QEventLoop, QThread, QTimer  # noqa: PLC0415 -- optional GUI extra.
+    from PySide6.QtWidgets import QStyle, QSystemTrayIcon  # noqa: PLC0415 -- optional GUI extra.
+
     if not QSystemTrayIcon.isSystemTrayAvailable() or not QSystemTrayIcon.supportsMessages():
         return False
 
@@ -57,13 +79,14 @@ def _desktop_qt(title: str, body: str) -> bool:
     tray = QSystemTrayIcon(icon, app)
     tray.show()
     tray.showMessage(title, body, QSystemTrayIcon.MessageIcon.Warning, _TOAST_MILLISECONDS)
-    if current is not None:
+    if QThread.currentThread().loopLevel() > 0:
         QTimer.singleShot(_TOAST_MILLISECONDS, tray.deleteLater)
     else:
         loop = QEventLoop()
         QTimer.singleShot(_TOAST_MILLISECONDS, loop.quit)
         loop.exec()
         tray.hide()
+        tray.deleteLater()
     return True
 
 
