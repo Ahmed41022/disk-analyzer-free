@@ -1791,7 +1791,7 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
   - **Depends on:** T7.1
   - **Acceptance:** `test_cron_table` (≥ 25 cases incl. invalid), Hypothesis `test_next_runs_match_bruteforce` (2-week minute scan), `test_alert_total_above`, `test_alert_growth_pct_with_prev`, `test_alert_free_below`.
 
-- [ ] **T9.5 — OS scheduler backends and notifications**
+- [x] **T9.5 — OS scheduler backends and notifications**
   - **Files:** C `src/dafree/schedule/{backends/windows.py,backends/launchd.py,backends/systemd.py,backends/crontab.py,notify.py,runner.py}`, `tests/unit/test_scheduler_backends.py`, `tests/integration/test_scheduler_os.py`.
   - **Behavior:** Windows: Task Scheduler XML (UTF-16 LE with BOM) → `schtasks /Create /TN "DiskAnalyzerFree\<name>" /XML <file> /F`; run level `LeastPrivilege` (or `HighestAvailable` with `elevated`). macOS: plist with `ProgramArguments` + `StartCalendarInterval` array → `launchctl bootstrap gui/<uid> <plist>`. Linux: systemd user `.service` + `.timer` (`OnCalendar=` lines from the expanded cron, ≤ 100) → `systemctl --user daemon-reload && systemctl --user enable --now`; if `systemctl --user` is unavailable → crontab line tagged `# dafree:<name>`. The executable recorded is the frozen `dafree` path when frozen, else `[sys.executable, "-m", "dafree"]`. All subprocesses via injectable `CommandRunner`. Notifications per §2.17.
   - **Depends on:** T9.4

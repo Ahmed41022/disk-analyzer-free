@@ -20,6 +20,14 @@ Reasoning: Verify the same property IDs and the generated and targeted example c
 
 Verification: Before integrating cron, all four Windows batches reported 2,500 passing generated examples for each of the four properties. The longest property in a single batch took 51.09 seconds.
 
+## D-0114 — 2026-12-15 — Register schedules under the local account
+
+Question: How should scheduled scans use native OS services and deliver alerts?
+
+Choice: Use the Windows task folder, per-user macOS LaunchAgents, and Linux user timers or tagged crontab entries. Verify ownership before changing an existing entry. Reject calendar combinations the selected backend cannot express. Use the current Windows account and least privilege by default. Send configured notifications after alerts fire. Webhooks POST to the configured HTTP or HTTPS URL with a ten-second timeout and one retry.
+
+Reasoning: Explicit ownership protects other tasks and user configuration. Native calendar limits can differ, so registration should fail before creating a different recurrence. The scheduler fixture uses a disposable hosted account and a harmless command.
+
 ## D-0113 — 2026-12-15 — Persist schedules and match cron previews to calendar rules
 
 Question: How should schedule files preserve scan options and calendar behavior?

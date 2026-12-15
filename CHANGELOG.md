@@ -54,6 +54,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Added
 
+- Added native scheduler backends and desktop or webhook alert notifications.
+
 - Added TOML schedule specifications, cron previews, and disk-space alerts.
 
 - Added an Export dialog and command for CSV, JSON, HTML, and PDF reports from live and saved scans.
