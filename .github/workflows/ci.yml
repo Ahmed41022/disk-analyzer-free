@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   font-probe:
-    name: macOS PDF font probe
+    name: macOS PDF acceptance probe
     runs-on: macos-26
     timeout-minutes: 12
     concurrency:
@@ -24,12 +24,11 @@ jobs:
           python-version: "3.14"
           cache: "pip"
           cache-dependency-path: requirements/dev.txt
-      - name: Install report dependencies
-        run: python -m pip install PySide6-Essentials==6.12.1 pypdf==6.21.4
-      - name: Compare system fonts
-        run: PYTHONPATH=src python tools/pdf_font_probe.py
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: pdf-font-samples
-          path: build/pdf-font-probe/
+      - name: Install report dependencies and build the project
+        run: |
+          python -m pip install pytest pytest-qt pytest-timeout pypdf==6.21.4 PySide6-Essentials==6.12.1
+          python -m pip install ".[gui]"
+      - name: Run PDF acceptance and mapping tests
+        env:
+          DAFREE_REQUIRE_GUI: "1"
+        run: python -m pytest tests/gui/test_report_pdf.py tests/unit/test_pdf_text.py -q

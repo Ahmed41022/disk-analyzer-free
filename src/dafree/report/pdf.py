@@ -148,6 +148,8 @@ def _document_html(
             rtl=rtl,
         ),
     ]
+    # The macOS Unicode faces have only a normal weight. Qt paints synthetic bold twice.
+    weight_style = "b, th, h1, h2 { font-weight: normal; }" if sys.platform == "darwin" else ""
     return (
         f'<html lang="{escaped_text(locale.replace("_", "-"))}" dir="{direction}"><head>'
         '<meta charset="utf-8"><style>'
@@ -157,7 +159,7 @@ def _document_html(
         "table { width: 100%; border-collapse: collapse; margin: 6pt 0; }"
         "td, th { border-bottom: 1px solid #cbd6d6; }"
         "thead { background: #edf4f3; } ul { margin-top: 4pt; }"
-        "</style></head><body>" + "".join(sections) + "</body></html>"
+        f"{weight_style}</style></head><body>" + "".join(sections) + "</body></html>"
     )
 
 
@@ -270,10 +272,12 @@ def write_pdf(  # noqa: PLR0912, PLR0915
     if sys.platform == "win32":
         font_family = "Segoe UI"
     elif sys.platform == "darwin":
-        font_family = "Geeza Pro"
+        font_family = "Arial Unicode MS"
     else:
         font_family = "DejaVu Sans"
     font = QtGui.QFont(font_family, 10)
+    if sys.platform == "darwin":
+        font.setFamilies([font_family, "Microsoft Sans Serif", "Arial"])
     for feature in ("liga", "clig"):
         font.setFeature(QtGui.QFont.Tag(feature), 0)
     doc.setDefaultFont(font)
