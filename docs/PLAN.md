@@ -1778,7 +1778,7 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
   - **Depends on:** T9.1
   - **Acceptance:** `test_pdf_generated_and_text_extractable` (pypdf extracts the top folder name), `test_pdf_arabic_text_extractable` (Arabic folder name present in extracted text), `test_pdf_without_pyside_raises_clear_error` (import blocked via `sys.modules` patch).
 
-- [ ] **T9.3 — Export dialog and `export` CLI**
+- [x] **T9.3 — Export dialog and `export` CLI**
   - **Files:** C `src/dafree/gui/dialogs/export_dialog.py`, `src/dafree/cli/commands/export.py`.
   - **Behavior:** format (CSV/JSON/HTML/PDF), scope (whole scan / selection), depth, include files, Excel-compatible CSV, save-as dialog, progress for large exports via `TaskRunner`, "Open file" button afterwards.
   - **Depends on:** T9.1, T9.2, T2.3, T2.4

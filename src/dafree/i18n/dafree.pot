@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 17:05+0200\n"
+"POT-Creation-Date: 2026-12-14 17:55+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -336,11 +336,18 @@ msgid ""
 msgstr ""
 
 #, python-brace-format
+msgid "Could not export: {error}"
+msgstr ""
+
+#, python-brace-format
 msgid "Could not list snapshots: {error}"
 msgstr ""
 
 #, python-brace-format
 msgid "Could not open snapshot: {error}"
+msgstr ""
+
+msgid "Could not open the exported file."
 msgstr ""
 
 msgid "Could not open the log folder."
@@ -419,6 +426,9 @@ msgstr ""
 msgid "Dark"
 msgstr ""
 
+msgid "Default"
+msgstr ""
+
 msgid "Delete"
 msgstr ""
 
@@ -438,6 +448,9 @@ msgid "Delete selected to Trash…"
 msgstr ""
 
 msgid "Delete to Trash"
+msgstr ""
+
+msgid "Depth"
 msgstr ""
 
 msgid "Destination exists"
@@ -534,6 +547,9 @@ msgstr ""
 msgid "Exabytes"
 msgstr ""
 
+msgid "Excel-compatible CSV"
+msgstr ""
+
 msgid "Exclude hidden entries"
 msgstr ""
 
@@ -582,6 +598,10 @@ msgstr ""
 msgid "Export CSV"
 msgstr ""
 
+#, python-brace-format
+msgid "Export complete: {name}"
+msgstr ""
+
 msgid "Export issues"
 msgstr ""
 
@@ -593,6 +613,12 @@ msgid "Exported {count} issues."
 msgstr ""
 
 msgid "Exporting issues…"
+msgstr ""
+
+msgid "Exporting…"
+msgstr ""
+
+msgid "Export…"
 msgstr ""
 
 msgid "Extension"
@@ -677,6 +703,9 @@ msgstr ""
 msgid "Follow symbolic links"
 msgstr ""
 
+msgid "Format"
+msgstr ""
+
 #, python-brace-format
 msgid "Found {groups} duplicate groups. Reclaimable space is {wasted} bytes."
 msgstr ""
@@ -733,6 +762,9 @@ msgid "Images"
 msgstr ""
 
 msgid "Include alternate data streams (Windows only)"
+msgstr ""
+
+msgid "Include files"
 msgstr ""
 
 msgid ""
@@ -988,6 +1020,9 @@ msgid "Old size"
 msgstr ""
 
 msgid "Open"
+msgstr ""
+
+msgid "Open file"
 msgstr ""
 
 msgid "Open log folder"
@@ -1255,6 +1290,9 @@ msgstr ""
 msgid "Scheduled scans"
 msgstr ""
 
+msgid "Scope"
+msgstr ""
+
 msgid "Scope share (%)"
 msgstr ""
 
@@ -1280,6 +1318,9 @@ msgid "Select a complete, ordinary folder to refresh."
 msgstr ""
 
 msgid "Select a row to inspect it."
+msgstr ""
+
+msgid "Selected row"
 msgstr ""
 
 msgid "Separate cutoffs with commas. A month is 30 days; a year is 365 days."
@@ -1552,6 +1593,9 @@ msgid "Walk"
 msgstr ""
 
 msgid "Wasted bytes"
+msgstr ""
+
+msgid "Whole scan"
 msgstr ""
 
 #, python-brace-format

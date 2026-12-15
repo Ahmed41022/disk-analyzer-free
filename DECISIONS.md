@@ -2,6 +2,14 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0112 — 2026-12-14 — Use the same export options in the desktop and CLI
+
+Question: How should the desktop and CLI share export behavior across formats?
+
+Choice: Both entry points write to a new path through the same report writer. Scope zero represents the complete scan and a selected row represents one subtree or file. CSV and JSON use depth for traversal, and HTML uses depth for its treemap. PDF ranks entries from the selected scope. Clearing Include files omits individual files from the report while retaining scan totals and chart aggregates. Excel CSV uses the selected application language to pick the delimiter. Exporting a recorded scan reads its saved data.
+
+Reasoning: The shared request gives the same report content for the same scan and options. The writers keep their existing format-specific depth rules. Independent locale selection keeps background exports from changing process settings.
+
 ## D-0111 — 2026-12-14 — Keep Arabic PDF text selectable and extractable
 
 Question: How should the report preserve Arabic text in the PDF font maps?

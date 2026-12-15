@@ -26,6 +26,7 @@ Commands:
   diff        Compare OLD with NEW, or use --live to rescan OLD's targets.
   dupes       Find duplicate files in PATH or on a fresh scan of saved...
   empty       List empty folders and zero-byte files.
+  export      Export PATH or a saved --snapshot to a new report FILE.
   find        Search PATH for entries matching QUERY.
   gui         Launch the desktop interface.
   mv          Move PATH entries into DIR using safe native filesystem...

@@ -1666,3 +1666,47 @@ msgstr "لا توجد عناصر لعرضها."
 
 msgid "Summary"
 msgstr "الملخص"
+
+#, python-brace-format
+msgid "Could not export: {error}"
+msgstr "تعذر التصدير: {error}"
+
+msgid "Could not open the exported file."
+msgstr "تعذر فتح الملف المُصدَّر."
+
+msgid "Default"
+msgstr "الافتراضي"
+
+msgid "Depth"
+msgstr "العمق"
+
+msgid "Excel-compatible CSV"
+msgstr "CSV متوافق مع Excel"
+
+#, python-brace-format
+msgid "Export complete: {name}"
+msgstr "اكتمل التصدير: {name}"
+
+msgid "Exporting…"
+msgstr "جارٍ التصدير…"
+
+msgid "Export…"
+msgstr "تصدير…"
+
+msgid "Format"
+msgstr "التنسيق"
+
+msgid "Include files"
+msgstr "تضمين الملفات"
+
+msgid "Open file"
+msgstr "فتح الملف"
+
+msgid "Scope"
+msgstr "النطاق"
+
+msgid "Selected row"
+msgstr "الصف المحدد"
+
+msgid "Whole scan"
+msgstr "الفحص بالكامل"

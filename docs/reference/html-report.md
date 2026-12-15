@@ -19,7 +19,9 @@ Use scope `0` for all scan targets or pass the node ID of a folder to report tha
 subtree. `top_n` limits each ranking. `depth` controls treemap expansion relative
 to the scope, up to the native limit of 255 levels and 2,000 rectangles.
 `include_charts=False` hides the extension and age charts and the bars in the
-folder table. `include_treemap=False` hides the treemap independently.
+folder table. `include_treemap=False` hides the treemap independently. Set
+`include_files=False` to omit the largest-files table and individual file
+rectangles in the treemap. Totals and chart aggregates still use the full scope.
 
 Reports support English, Arabic, and German and use the current application
 language by default. Arabic reports use right-to-left layout. Age buckets use the

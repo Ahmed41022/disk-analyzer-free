@@ -38,6 +38,7 @@ class PdfOptions:
     top_n: int = 20
     include_charts: bool = True
     locale: str | None = None
+    include_files: bool = True
 
 
 _APP_HOLDER: list[object] = []
@@ -121,7 +122,6 @@ def _document_html(
         for label, value in stats
     )
     folder_rows = ranked_rows(tree, scope, api.TopKind.DIRS, opts.top_n)
-    file_rows = ranked_rows(tree, scope, api.TopKind.FILES, opts.top_n)
     path_heading, size_heading = translate(N_("Path")), translate(N_("Size"))
     sections = [
         "<h1>" + escaped_text(translate(N_("Disk usage report"))) + "</h1>",
@@ -139,15 +139,21 @@ def _document_html(
             (path_heading, size_heading),
             rtl=rtl,
         ),
-        "<h2>" + escaped_text(translate(N_("Largest files"))) + "</h2>",
-        _html_table(
-            file_rows,
-            locale,
-            translate,
-            (path_heading, size_heading),
-            rtl=rtl,
-        ),
     ]
+    if opts.include_files:
+        file_rows = ranked_rows(tree, scope, api.TopKind.FILES, opts.top_n)
+        sections.extend(
+            (
+                "<h2>" + escaped_text(translate(N_("Largest files"))) + "</h2>",
+                _html_table(
+                    file_rows,
+                    locale,
+                    translate,
+                    (path_heading, size_heading),
+                    rtl=rtl,
+                ),
+            )
+        )
     # The macOS Unicode faces have only a normal weight. Qt paints synthetic bold twice.
     weight_style = "b, th, h1, h2 { font-weight: normal; }" if sys.platform == "darwin" else ""
     return (
