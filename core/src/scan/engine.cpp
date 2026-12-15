@@ -22,6 +22,7 @@ namespace {
 
 using Clock = std::chrono::steady_clock;
 constexpr unsigned kNetworkThreads = 16;
+constexpr std::size_t kSlowDirectoryLimit = 10;
 constexpr unsigned kRotationalThreads = 2;
 constexpr unsigned kMaximumParallelCpus = 16;
 constexpr unsigned kThreadsPerCpu = 2;
@@ -178,11 +179,23 @@ auto unix_now() -> std::int64_t {
         .count();
 }
 
+struct VolumePolicy {
+    bool network = false, stable_file_ids = true, check_all_file_ids = false;
+};
+
+auto policy_for(const VolumeInfo &volume) -> VolumePolicy {
+    // SMB directory entries can omit link counts even when their file IDs are stable.
+    const auto &type = volume.fs_type;
+    const bool smb = type == "cifs" || type == "smb3" || type == "smbfs";
+    return {volume.is_network, volume.stable_file_ids, smb};
+}
+
 struct Prepared {
     ScanOptions options;
     std::vector<RawEntry> roots;
     std::vector<CompiledExcludes> excludes;
     std::vector<VolumeInfo> volumes;
+    std::vector<VolumePolicy> policies;
 };
 
 auto prepare(ScanOptions options, FsBackend &backend) -> Prepared {
@@ -212,11 +225,14 @@ auto prepare(ScanOptions options, FsBackend &backend) -> Prepared {
     for (const auto &path : options.targets) {
         prepared.roots.push_back(backend.stat_root(path));
         prepared.excludes.push_back(CompiledExcludes::compile(options.exclude, path));
+        auto policy = VolumePolicy{};
         if (auto volume = backend.volume_info(path)) {
             network = network || volume->is_network;
             rotational = rotational || volume->is_rotational.value_or(false);
+            policy = policy_for(*volume);
             prepared.volumes.push_back(std::move(*volume));
         }
+        prepared.policies.push_back(policy);
     }
     if (options.threads == 0) {
         const unsigned cpus = std::max(1u, std::thread::hardware_concurrency());
@@ -257,7 +273,8 @@ class ScanEngine {
         for (std::size_t index = 0; index < input_.roots.size(); ++index) {
             const auto id = static_cast<NodeId>(index + 1);
             const auto &entry = input_.roots[index];
-            const auto traversal = inspect(entry, input_.options.targets[index], std::nullopt);
+            const auto traversal =
+                inspect(entry, input_.options.targets[index], std::nullopt, input_.policies[index]);
             const auto &metadata = traversal.target ? *traversal.target : entry;
             auto &node = builder_.tree_.nodes_[id];
             node.flags = traversal.flags;
@@ -272,8 +289,8 @@ class ScanEngine {
                 node.owner = builder_.tree_.owners_.intern(*metadata.owner, {});
             count(node.flags, node.size, node.alloc);
             if (traversal.descend) {
-                jobs_.push(
-                    {id, input_.options.targets[index], index, metadata.dev, traversal.follow});
+                jobs_.push({id, input_.options.targets[index], index, metadata.dev,
+                            traversal.follow, traversal.policy});
                 ++pending_;
             }
         }
@@ -431,11 +448,13 @@ class ScanEngine {
         std::size_t root;
         std::uint64_t dev;
         bool follow = false;
+        VolumePolicy policy;
     };
     struct DirResult {
         Job job;
         DirListing listing;
         std::optional<ScanIssue> error;
+        std::uint64_t elapsed_us = 0;
     };
 
     struct Traversal {
@@ -443,10 +462,11 @@ class ScanEngine {
         std::uint16_t flags = 0;
         std::uint64_t size = 0, alloc = 0;
         bool descend = false, follow = false;
+        VolumePolicy policy;
     };
 
     auto inspect(const RawEntry &original, std::string_view path,
-                 std::optional<std::uint64_t> parent_device) -> Traversal {
+                 std::optional<std::uint64_t> parent_device, VolumePolicy policy) -> Traversal {
         Traversal value;
         unsigned flags = flags_for(original);
         const bool alias = is_link(original);
@@ -482,8 +502,25 @@ class ScanEngine {
             flags |= kMountPoint;
             value.descend = false;
         }
+        if (!unfollowed && !failed && parent_device && metadata.dev != *parent_device) {
+            if (const auto volume = backend_->volume_info(path))
+                policy = policy_for(*volume);
+        }
+        value.policy = policy;
+        if (policy.network) {
+            flags |= kAllocUnreliable;
+            builder_.mark(kRoot, kAllocUnreliable);
+        }
+        if (!policy.stable_file_ids && (value.descend || original.kind == EntryKind::File) &&
+            input_.options.hardlinks == HardlinkMode::Dedup && !unstable_identity_notice_) {
+            unstable_identity_notice_ = true;
+            std::lock_guard lock(notice_mutex_);
+            notices_.push_back({Notice::HardlinkDedupDisabled,
+                                "network volume does not provide stable file identities; "
+                                "counting logical bytes"});
+        }
         if (value.descend && track_directories_) {
-            if (known_identity(metadata)) {
+            if (policy.stable_file_ids && known_identity(metadata)) {
                 if (!seen_directories_.insert(identity(metadata)).second) {
                     value.descend = false;
                     issue({std::string(path), IssueKind::SymlinkLoop,
@@ -496,8 +533,9 @@ class ScanEngine {
                        "cannot follow directory without a stable identity"});
             }
         }
-        if (original.kind == EntryKind::File && input_.options.hardlinks == HardlinkMode::Dedup &&
-            (platform::windows_paths() || original.nlink > 1)) {
+        if (original.kind == EntryKind::File && policy.stable_file_ids &&
+            input_.options.hardlinks == HardlinkMode::Dedup &&
+            (platform::windows_paths() || policy.check_all_file_ids || original.nlink > 1)) {
             if (known_identity(original)) {
                 if (!seen_files_.insert(identity(original)).second)
                     flags |= kHardlinkDup;
@@ -547,12 +585,18 @@ class ScanEngine {
                 }
                 if (cancelled_.load(std::memory_order_acquire))
                     break;
-                DirResult result{std::move(*job), {}, {}};
+                DirResult result{std::move(*job), {}, {}, 0};
+                const auto started = result.job.policy.network ? Clock::now() : Clock::time_point{};
                 try {
                     result.listing = backend_->read_dir(result.job.path, {result.job.follow});
                 } catch (const IoError &error) {
                     result.error = ScanIssue{result.job.path, error.kind(), error.what()};
                 }
+                if (result.job.policy.network)
+                    result.elapsed_us = static_cast<std::uint64_t>(
+                        std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
+                                                                              started)
+                            .count());
                 if (!results_.push(std::move(result)))
                     break;
             }
@@ -590,8 +634,22 @@ class ScanEngine {
         else
             ++issue_summary_.overflow;
     }
+    void retain_latency(std::string_view path, std::uint64_t elapsed_us) {
+        const auto order = [=](const DirectoryTiming &timing) {
+            return timing.elapsed_us > elapsed_us ||
+                   (timing.elapsed_us == elapsed_us && timing.path < path);
+        };
+        auto position = std::partition_point(slowest_dirs_.begin(), slowest_dirs_.end(), order);
+        if (slowest_dirs_.size() == kSlowDirectoryLimit && position == slowest_dirs_.end())
+            return;
+        slowest_dirs_.insert(position, {std::string(path), elapsed_us});
+        if (slowest_dirs_.size() > kSlowDirectoryLimit)
+            slowest_dirs_.pop_back();
+    }
     void consume(DirResult result) {
         const auto &job = result.job;
+        if (job.policy.network)
+            retain_latency(job.path, result.elapsed_us);
         if (result.error) {
             builder_.mark(job.dir, static_cast<std::uint16_t>(
                                        kPartial | (result.error->kind == IssueKind::AccessDenied
@@ -610,6 +668,7 @@ class ScanEngine {
                 std::string path;
                 std::uint64_t dev;
                 bool follow;
+                VolumePolicy policy;
             };
             std::vector<Child> children;
             nodes.reserve(result.listing.entries.size());
@@ -631,7 +690,8 @@ class ScanEngine {
                 if (input_.excludes[job.root].excluded(relative, entry.name, entry))
                     continue;
                 std::string path;
-                if (is_directory(entry) || (is_link(entry) && input_.options.follow_symlinks)) {
+                if (is_directory(entry) || entry.dev != job.dev ||
+                    (is_link(entry) && input_.options.follow_symlinks)) {
                     path = job.path;
                     const char separator = platform::windows_paths() ? '\\' : '/';
                     if (!path.ends_with(separator))
@@ -640,7 +700,7 @@ class ScanEngine {
                 }
                 const auto traversal = inspect(
                     entry, path.empty() ? std::string_view(job.path) : std::string_view(path),
-                    job.dev);
+                    job.dev, job.policy);
                 const auto &metadata = traversal.target ? *traversal.target : entry;
                 nodes.push_back(
                     {entry.name, traversal.flags, traversal.size, traversal.alloc,
@@ -649,14 +709,15 @@ class ScanEngine {
                      input_.options.owner == OwnerMode::Off ? std::nullopt : metadata.owner});
                 count(traversal.flags, traversal.size, traversal.alloc);
                 if (traversal.descend)
-                    children.push_back(
-                        {nodes.size() - 1, std::move(path), metadata.dev, traversal.follow});
+                    children.push_back({nodes.size() - 1, std::move(path), metadata.dev,
+                                        traversal.follow, traversal.policy});
             }
             const auto range = builder_.add_children(job.dir, nodes);
             for (auto &child : children) {
                 if (!cancelled_.load(std::memory_order_acquire) &&
                     jobs_.push({range.first + static_cast<NodeId>(child.index),
-                                std::move(child.path), job.root, child.dev, child.follow}))
+                                std::move(child.path), job.root, child.dev, child.follow,
+                                child.policy}))
                     ++pending_;
             }
         }
@@ -736,7 +797,7 @@ class ScanEngine {
         const auto counts = tree->counts(kRoot);
         ScanSummary summary{
             counts.files,  counts.dirs,    tree->node(kRoot).size, tree->node(kRoot).alloc,
-            elapsed_now(), issue_summary_, tree->meta().cancelled};
+            elapsed_now(), issue_summary_, tree->meta().cancelled, std::move(slowest_dirs_)};
         files_.store(summary.files);
         dirs_.store(summary.dirs);
         bytes_.store(summary.bytes);
@@ -861,6 +922,7 @@ class ScanEngine {
     std::deque<ScanIssue> issues_;
     std::deque<Notice> notices_;
     IssueSummary issue_summary_;
+    std::vector<DirectoryTiming> slowest_dirs_;
     std::atomic<ScanState> phase_{ScanState::Running};
     std::atomic<std::uint64_t> files_{0}, dirs_{0}, bytes_{0}, alloc_{0}, issue_count_{0},
         elapsed_{0};
@@ -875,7 +937,8 @@ class ScanEngine {
     std::pair<std::string, std::string> identity_;
     bool slow_aggregate_ = false;
     IdentitySet seen_files_, seen_directories_;
-    bool track_directories_ = false, unknown_identity_notice_ = false;
+    bool track_directories_ = false, unknown_identity_notice_ = false,
+         unstable_identity_notice_ = false;
 };
 
 ScanHandle::~ScanHandle() = default;

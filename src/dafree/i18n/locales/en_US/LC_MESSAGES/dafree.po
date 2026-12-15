@@ -1867,3 +1867,9 @@ msgstr "Webhook URL"
 #, python-brace-format
 msgid "csv, json, html, or pdf. Paths support {name} and {date}."
 msgstr "csv, json, html, or pdf. Paths support {name} and {date}."
+
+msgid "Capacity unavailable"
+msgstr "Capacity unavailable"
+
+msgid "Folder or network share path"
+msgstr "Folder or network share path"

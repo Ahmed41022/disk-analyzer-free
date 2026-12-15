@@ -180,6 +180,17 @@ jobs:
         env:
           DAFREE_TEST_SCHEDULER: ${{ matrix.python != '3.15' && '1' || '0' }}
         run: python -m pytest -m "not slow" --hypothesis-show-statistics --junitxml=py-junit.xml
+      - name: Install hosted SMB test tools
+        if: runner.os == 'Linux' && matrix.python == '3.12'
+        run: |
+          sudo systemctl mask --runtime smbd.service nmbd.service samba-ad-dc.service
+          sudo apt-get install --yes samba cifs-utils
+          printf '### SMB3 fixture packages\n\n' >> "$GITHUB_STEP_SUMMARY"
+          dpkg-query -W -f='- `${Package} ${Version}`\n' samba cifs-utils | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Test the hosted SMB3 share
+        if: runner.os == 'Linux' && matrix.python == '3.12'
+        timeout-minutes: 4
+        run: bash tools/test_samba_share.sh
       - name: GUI scroll performance (Linux every event, all OSes nightly)
         if: env.DAFREE_FULL_CI == 'true' && ((runner.os == 'Linux' && matrix.python == '3.12') || (github.event_name == 'schedule' && runner.os != 'Linux'))
         env:

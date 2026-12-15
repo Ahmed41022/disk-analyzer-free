@@ -340,6 +340,14 @@ class ScanProgress:
     @property
     def mode(self) -> ScanModeUsed: ...
 
+class DirectoryTiming:
+    """Time spent reading one directory on a network volume."""
+
+    @property
+    def path(self) -> str: ...
+    @property
+    def elapsed_us(self) -> int: ...
+
 class ScanSummary:
     """Final scan entry and byte totals."""
 
@@ -357,6 +365,8 @@ class ScanSummary:
     def issues(self) -> IssueSummary: ...
     @property
     def cancelled(self) -> bool: ...
+    @property
+    def slowest_dirs(self) -> list[DirectoryTiming]: ...
 
 class MemoryReport:
     """Reserved tree storage bytes."""

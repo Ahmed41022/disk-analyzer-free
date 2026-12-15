@@ -57,11 +57,18 @@ class ScanError : public Error {
     Code code_;
 };
 
+/// Time spent reading one directory on a network volume.
+struct DirectoryTiming {
+    std::string path;
+    std::uint64_t elapsed_us = 0;
+};
+
 /// Final entry and byte totals, with elapsed time and recoverable issues.
 struct ScanSummary {
     std::uint64_t files = 0, dirs = 0, bytes = 0, alloc = 0, elapsed_ms = 0;
     IssueSummary issues;
     bool cancelled = false;
+    std::vector<DirectoryTiming> slowest_dirs;
 };
 
 /// Immutable scan output and its summary.

@@ -2,6 +2,27 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0122 — 2026-12-18 — Report network volume limits and read latency
+
+**Question**
+
+How should the scanner handle network capacity, inode reliability, and timing?
+
+**Choice**
+
+Keep known network mounts visible when capacity probes fail. Count logical
+bytes when Linux SMB/CIFS mount options cannot establish server inode
+stability. Mark allocation values from network entries as unreliable. Record
+only the ten longest network directory reads in the completed scan summary.
+Exercise both inode modes with a read-only loopback SMB3 share on the hosted
+Linux runner.
+
+**Reasoning**
+
+A remote filesystem can provide names and logical sizes when it cannot provide
+reliable allocation or identity data. Bounded read timings help diagnose slow
+scans while keeping local traversal and snapshot storage independent.
+
 ## D-0120 — 2026-12-18 — Stage schedule edits until Save
 
 **Question**

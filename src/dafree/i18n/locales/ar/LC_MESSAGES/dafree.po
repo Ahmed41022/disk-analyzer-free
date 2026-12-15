@@ -1872,3 +1872,9 @@ msgstr "عنوان إشعار الويب"
 #, python-brace-format
 msgid "csv, json, html, or pdf. Paths support {name} and {date}."
 msgstr "csv أو json أو html أو pdf. تدعم المسارات {name} و{date}."
+
+msgid "Capacity unavailable"
+msgstr "السعة غير متاحة"
+
+msgid "Folder or network share path"
+msgstr "مسار مجلد أو مشاركة شبكة"

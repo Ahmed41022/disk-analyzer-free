@@ -9,6 +9,7 @@ from dafree import _core
 from dafree.api.tree import Tree
 from dafree.api.types import (
     Backend,
+    DirectoryTiming,
     Notice,
     NoticeKind,
     ScanIssue,
@@ -87,6 +88,9 @@ class ScanHandle:
                 value.elapsed_ms,
                 _issues(value.issues),
                 value.cancelled,
+                tuple(
+                    DirectoryTiming(timing.path, timing.elapsed_us) for timing in value.slowest_dirs
+                ),
             ),
         )
 

@@ -169,6 +169,21 @@ def test_volume_multiselection(dialog_factory, tmp_path: Path, qtbot: QtBot) -> 
     assert set(dialog.target_paths()) == set(map(str, folders))
 
 
+def test_network_volume_remains_selectable_without_capacity(
+    dialog_factory, tmp_path: Path, qtbot: QtBot
+) -> None:
+    mounted = api.VolumeInfo(str(tmp_path), is_network=True)
+    dialog = dialog_factory(volume_provider=lambda: [mounted])
+    qtbot.waitUntil(lambda: not dialog.volumes.loading)
+    assert dialog.volumes.list.count() == 1
+    item = dialog.volumes.list.item(0)
+    assert "Capacity unavailable" in item.data(Qt.ItemDataRole.AccessibleTextRole)
+    dialog.volumes.list.setCurrentRow(0)
+    dialog.add_volumes.click()
+    qtbot.waitUntil(dialog.start.isEnabled)
+    assert dialog.target_paths() == [str(tmp_path)]
+
+
 def test_validation_does_not_block_qt(
     dialog_factory, tmp_path: Path, qtbot: QtBot, monkeypatch
 ) -> None:

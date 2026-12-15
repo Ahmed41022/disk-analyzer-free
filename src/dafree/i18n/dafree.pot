@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-15 18:55+0200\n"
+"POT-Creation-Date: 2026-12-15 21:05+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -194,6 +194,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "Cannot access preferences: {error}"
+msgstr ""
+
+msgid "Capacity unavailable"
 msgstr ""
 
 msgid "Categories by size"
@@ -722,6 +725,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "Folder is unavailable: {path}"
+msgstr ""
+
+msgid "Folder or network share path"
 msgstr ""
 
 msgid "Folder path"

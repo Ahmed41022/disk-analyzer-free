@@ -3,6 +3,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <future>
@@ -363,6 +364,72 @@ TEST_CASE("engine_hardlink_identity_and_platform_policy") {
     auto policy = dafree::start_scan(options(), dafree::make_mock_backend(spec));
     REQUIRE(policy.wait(5s));
     CHECK(policy.take_result().summary.bytes == (dafree::platform::windows_paths() ? 1u : 3u));
+}
+
+TEST_CASE("network_scan_retains_bounded_read_timings_and_counts_unstable_file_ids") {
+    auto spec = broad(16, 5ms);
+    spec.volume.emplace();
+    spec.volume->mount = root_path();
+    spec.volume->is_network = true;
+    spec.volume->stable_file_ids = false;
+    auto file = entry(dafree::EntryKind::File, 7);
+    file.ino_lo = 100;
+    file.nlink = 2;
+    spec.entries.push_back({root_path() + "/linked-one", file});
+    spec.entries.push_back({root_path() + "/linked-two", file});
+    spec.errors.emplace(root_path() + "/dir-0", dafree::IssueKind::Io);
+    auto opts = options();
+    opts.threads = 0;
+    auto handle = dafree::start_scan(opts, dafree::make_mock_backend(std::move(spec)));
+    REQUIRE(handle.wait(5s));
+    const auto result = handle.take_result();
+    CHECK(result.tree->meta().options.threads == 16);
+    CHECK(result.summary.bytes == 164);
+    CHECK(result.summary.issues.counts[static_cast<std::size_t>(dafree::IssueKind::Io)] == 1);
+    const auto disconnected = result.tree->find_path(root_path() + "/dir-0");
+    REQUIRE(disconnected.has_value());
+    CHECK((result.tree->node(*disconnected).flags & (dafree::kError | dafree::kPartial)) ==
+          (dafree::kError | dafree::kPartial));
+    CHECK_FALSE(result.tree->find_path(root_path() + "/dir-0/file").has_value());
+    CHECK(result.tree->find_path(root_path() + "/dir-1/file").has_value());
+    for (dafree::NodeId id = 0; id < result.tree->size(); ++id) {
+        CHECK((result.tree->node(id).flags & dafree::kAllocUnreliable) != 0);
+        CHECK((result.tree->node(id).flags & dafree::kHardlinkDup) == 0);
+    }
+    REQUIRE(result.summary.slowest_dirs.size() == 10);
+    CHECK(std::is_sorted(
+        result.summary.slowest_dirs.begin(), result.summary.slowest_dirs.end(),
+        [](const auto &left, const auto &right) { return left.elapsed_us > right.elapsed_us; }));
+    for (const auto &timing : result.summary.slowest_dirs) {
+        CHECK(timing.elapsed_us > 0);
+        const auto node = result.tree->find_path(timing.path);
+        REQUIRE(node.has_value());
+        CHECK((result.tree->node(*node).flags & dafree::kDir) != 0);
+    }
+    const auto notices = handle.drain_notices();
+    CHECK(std::count_if(notices.begin(), notices.end(), [](const auto &notice) {
+              return notice.kind == dafree::Notice::HardlinkDedupDisabled;
+          }) == 1);
+}
+
+TEST_CASE("smb_scan_deduplicates_stable_ids_with_missing_link_counts") {
+    const auto root = root_path();
+    auto file = entry(dafree::EntryKind::File, 7);
+    file.ino_lo = 100;
+    file.nlink = 1;
+    dafree::MockSpec spec;
+    spec.volume.emplace();
+    spec.volume->mount = root;
+    spec.volume->fs_type = "cifs";
+    spec.volume->is_network = true;
+    spec.entries = {
+        {root, entry(dafree::EntryKind::Dir)}, {root + "/original", file}, {root + "/link", file}};
+    auto handle = dafree::start_scan(options(), dafree::make_mock_backend(std::move(spec)));
+    REQUIRE(handle.wait(5s));
+    const auto result = handle.take_result();
+    CHECK(result.summary.bytes == 7);
+    CHECK(result.summary.files == 2);
+    CHECK(result.summary.issues.total == 0);
 }
 
 TEST_CASE("engine_symlink_loop_and_default_policy") {
