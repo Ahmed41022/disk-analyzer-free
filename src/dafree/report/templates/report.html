@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="$lang" dir="$direction">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>$title</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 1rem/1.55 system-ui, sans-serif;
+      color: #102332;
+      background: #edf3f4;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 78rem; margin-inline: auto; padding: clamp(1rem, 4vw, 3rem); }
+    header { border-block-end: .22rem solid #247c77; margin-block-end: 1.6rem; }
+    h1 {
+      font-size: clamp(1.85rem, 4.5vw, 3rem);
+      letter-spacing: -.025em;
+      overflow-wrap: anywhere;
+      margin: 0 0 .8rem;
+    }
+    h2 { font-size: 1.28rem; margin: 0 0 1rem; }
+    section {
+      background: #fff;
+      border: 1px solid #cbdcde;
+      border-radius: .8rem;
+      padding: clamp(.85rem, 3vw, 1.65rem);
+      margin-block: 1rem;
+    }
+    .totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .7rem; margin: 0; }
+    .totals div { background: #eef6f4; border-radius: .45rem; padding: .65rem .85rem; }
+    dt, .empty { color: #425968; }
+    dd { margin: 0; font: 700 1.3rem/1.5 system-ui, sans-serif; }
+    .locations { margin-block: .95rem 0; padding-inline-start: 1.15rem; overflow-wrap: anywhere; }
+    table { border-collapse: collapse; table-layout: fixed; width: 100%; }
+    th, td { border-block-end: 1px solid #dce7e8; text-align: start; padding: .55rem .65rem; vertical-align: middle; }
+    th { color: #304c5b; }
+    td { overflow-wrap: anywhere; }
+    .size-column { width: 27%; }
+    .quantity { text-align: end; font-variant-numeric: tabular-nums; }
+    meter { display: block; width: 100%; height: .55rem; margin-block-start: .2rem; accent-color: #247c77; }
+    svg { display: block; max-width: 100%; height: auto; }
+    @media print {
+      :root, section { background: #fff; color: #000; }
+      main { max-width: none; padding: 0; }
+      header { border-color: #777; }
+      section { padding: .7rem; border-color: #aaa; }
+      h2 { break-after: avoid; }
+      tr, svg, .totals { break-inside: avoid; }
+      svg, meter { print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header><h1>$title</h1></header>
+    $sections
+  </main>
+</body>
+</html>

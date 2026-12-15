@@ -1648,3 +1648,21 @@ msgstr "لم يعد المجلد المحدد متاحًا."
 
 msgid "The selected path is no longer an ordinary folder."
 msgstr "لم يعد المسار المحدد لمجلد عادي."
+
+msgid "(no extension)"
+msgstr "(بلا امتداد)"
+
+msgid "Disk usage report"
+msgstr "تقرير استخدام القرص"
+
+msgid "Largest files"
+msgstr "أكبر الملفات"
+
+msgid "Largest folders"
+msgstr "أكبر المجلدات"
+
+msgid "No items to show."
+msgstr "لا توجد عناصر لعرضها."
+
+msgid "Summary"
+msgstr "الملخص"

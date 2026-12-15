@@ -1649,3 +1649,21 @@ msgstr "Der ausgewählte Ordner ist nicht mehr verfügbar."
 
 msgid "The selected path is no longer an ordinary folder."
 msgstr "Der ausgewählte Pfad ist kein gewöhnlicher Ordner mehr."
+
+msgid "(no extension)"
+msgstr "(keine Erweiterung)"
+
+msgid "Disk usage report"
+msgstr "Datenträgernutzungsbericht"
+
+msgid "Largest files"
+msgstr "Größte Dateien"
+
+msgid "Largest folders"
+msgstr "Größte Ordner"
+
+msgid "No items to show."
+msgstr "Keine Elemente anzuzeigen."
+
+msgid "Summary"
+msgstr "Zusammenfassung"
