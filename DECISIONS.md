@@ -2,6 +2,14 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0113 — 2026-12-15 — Persist schedules and match cron previews to calendar rules
+
+Question: How should schedule files preserve scan options and calendar behavior?
+
+Choice: Write one TOML file per schedule under the configuration directory. Validate the schedule before an atomic replacement. Preserve native path strings that TOML cannot encode directly using a tagged UTF-8 representation. Use the recorded scan completion time to pick a baseline, with snapshot creation time and filename as tie-breakers. Cron previews use the input timezone, skip local-time gaps, and preserve both occurrences in a repeated hour. Cron treats Sunday as zero internally and uses either restricted day field to match a date.
+
+Reasoning: The same spec can serve the CLI and desktop. Native paths survive a save and reload. Exact byte and percentage comparisons avoid rounding threshold decisions. Calendar previews follow the documented cron day and daylight-saving rules.
+
 ## D-0112 — 2026-12-14 — Use the same export options in the desktop and CLI
 
 Question: How should the desktop and CLI share export behavior across formats?
