@@ -69,6 +69,27 @@ The explicit slow repaint test runs without coverage instrumentation; its Linux
 leg runs on every event, with additional Windows/macOS legs nightly. Thresholds
 and assertions are unchanged. Report every job's duration in the PR summary.
 
+The Nightly workflow runs every Hypothesis property in `tests/property` and
+`tests/unit` on Linux, Windows, and macOS. Four batches each require 2,500
+passing generated examples per property. The workflow retains the counts in
+JUnit and records each seed, formed by appending the batch number to the
+workflow run ID. With the native package installed, use Bash and enter the run
+ID from the Actions run URL to reproduce all four batches locally.
+
+```bash
+(
+  set -e
+  read -r -p "GitHub Actions run ID: " run_id
+  mkdir -p build
+  for batch in 1 2 3 4; do
+    DAFREE_NIGHTLY_EXAMPLES=2500 python -m pytest -p no:pytest-qt tests/property tests/unit \
+      -m hypothesis --hypothesis-profile=nightly --hypothesis-seed="$run_id$batch" \
+      --hypothesis-show-statistics --junitxml="build/property-junit-$batch.xml"
+  done
+  python tools/junit_summary.py --min-hypothesis-examples 10000 build/property-junit-{1,2,3,4}.xml
+)
+```
+
 ## Common checks
 
 ```console

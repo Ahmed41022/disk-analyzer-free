@@ -1,9 +1,19 @@
-"""Turn JUnit XML reports into a compact Markdown failure table."""
+"""Summarize JUnit failures and verify Hypothesis campaign counts."""
 
 import argparse
+import base64
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+_STATISTICS_PREFIX = "hypothesis-statistics-"
+_PASSING_EXAMPLES = re.compile(
+    r"^  - during (?:generate|target) phase [^\n]+\n"
+    r"    - Typical runtimes:[^\n]+\n"
+    r"    - (\d+) passing, \d+ failing, and \d+ invalid test cases$",
+    re.MULTILINE,
+)
 
 
 def _clean_cell(value: str) -> str:
@@ -53,16 +63,82 @@ def render_summary(paths: list[Path]) -> str:
     return "\n".join(lines)
 
 
+def _hypothesis_counts(path: Path) -> dict[str, int]:
+    root = ET.parse(path).getroot()  # noqa: S314
+    cases = list(root.iter("testcase"))
+    if not cases or any(
+        case.find(tag) is not None for case in cases for tag in ("error", "failure", "skipped")
+    ):
+        raise ValueError("The property campaign must contain only passing tests.")
+
+    counts: dict[str, int] = {}
+    entries = (
+        entry for suite in root.iter("testsuite") for entry in suite.findall("properties/property")
+    )
+    for entry in entries:
+        name = entry.get("name", "")
+        if not name.startswith(_STATISTICS_PREFIX):
+            continue
+        node = name.removeprefix(_STATISTICS_PREFIX)
+        if node in counts:
+            raise ValueError(f"Duplicate Hypothesis statistics for {node}.")
+        # Hypothesis writes its pytest statistics to JUnit as base64 text.
+        statistics = base64.b64decode(entry.get("value", ""), validate=True).decode()
+        counts[node] = sum(map(int, _PASSING_EXAMPLES.findall(statistics)))
+
+    if len(counts) != len(cases):
+        raise ValueError(
+            f"Expected Hypothesis statistics for {len(cases)} tests, found {len(counts)}."
+        )
+    return counts
+
+
+def verify_hypothesis_campaign(paths: list[Path], minimum: int) -> str:
+    """Require the same passing properties and an equal share of examples in each batch."""
+    minimum_per_batch, remainder = divmod(minimum, len(paths))
+    minimum_per_batch += bool(remainder)
+    total: dict[str, int] = {}
+    for path in paths:
+        try:
+            counts = _hypothesis_counts(path)
+        except (ET.ParseError, OSError, ValueError) as error:
+            raise ValueError(f"{path} could not verify the property campaign. {error}") from error
+        if total and total.keys() != counts.keys():
+            raise ValueError(f"{path} contained different property test IDs than the first report.")
+        for node, count in counts.items():
+            if count < minimum_per_batch:
+                raise ValueError(
+                    f"{path} expected at least {minimum_per_batch:,} passing generated examples "
+                    f"per property. {node} ran {count:,}."
+                )
+            total[node] = total.get(node, 0) + count
+
+    lines = [f"## Hypothesis campaign ({len(paths)} run(s))", ""]
+    lines.extend(f"- `{node}` ran {count:,} passing examples." for node, count in total.items())
+    return "\n".join(lines)
+
+
 def main() -> int:
     """Parse report paths and print their Markdown summary."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reports", nargs="*", type=Path)
+    parser.add_argument("--min-hypothesis-examples", type=int)
     args = parser.parse_args()
 
     try:
-        summary = render_summary(args.reports)
+        if args.min_hypothesis_examples is None:
+            summary = render_summary(args.reports)
+        else:
+            if args.min_hypothesis_examples < 1 or not args.reports:
+                parser.error("--min-hypothesis-examples needs a positive count and report paths")
+            if len(set(args.reports)) != len(args.reports):
+                parser.error("Hypothesis campaign reports must be distinct")
+            summary = verify_hypothesis_campaign(args.reports, args.min_hypothesis_examples)
     except ET.ParseError as error:
         print(f"Invalid JUnit XML: {error}", file=sys.stderr)
+        return 1
+    except (OSError, ValueError) as error:
+        print(error, file=sys.stderr)
         return 1
 
     print(summary)

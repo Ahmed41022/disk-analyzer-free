@@ -85,9 +85,73 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  property-long:
+    name: Hypothesis 10,000 examples (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-26]
+    concurrency:
+      group: ${{ matrix.os == 'macos-26' && 'macos-arm64-validation' || format('nightly-property-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
+      queue: max
+    env:
+      HYPOTHESIS_PROFILE: nightly
+      DAFREE_NIGHTLY_EXAMPLES: '2500'
+      PYTHONUTF8: 1
+      SKBUILD_CMAKE_BUILD_TYPE: Release
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            requirements/dev.txt
+            pyproject.toml
+      # Keep FetchContent in the wheel build directory so its generated files
+      # use the same CMake generator as the wheel.
+      - name: Install test dependencies and the native package
+        run: |
+          python -m pip install --require-hashes -r requirements/dev.txt
+          python -m pip install . -Ccmake.define.DAFREE_BUILD_TESTS=OFF
+      - name: Run the nightly property campaign
+        run: |
+          for batch in 1 2 3 4; do
+            seed="$GITHUB_RUN_ID$batch"
+            {
+              printf 'Hypothesis batch %s with seed %s\n' "$batch" "$seed"
+              python -m pytest -p no:pytest-qt tests/property tests/unit -m hypothesis \
+                --hypothesis-profile="$HYPOTHESIS_PROFILE" --hypothesis-seed="$seed" \
+                --hypothesis-show-statistics --junitxml="property-junit-$batch.xml"
+            } 2>&1 | tee "property-campaign-$batch.log"
+          done
+      - name: Verify the property campaign counts
+        run: |
+          python tools/junit_summary.py --min-hypothesis-examples 10000 property-junit-{1,2,3,4}.xml \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Summarize property failures
+        if: failure()
+        run: python tools/junit_summary.py property-junit-*.xml >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: property-reports-${{ matrix.os }}-${{ github.run_attempt }}
+          path: |
+            property-junit-*.xml
+            property-campaign-*.log
+          retention-days: 14
+
   report-failure:
-    if: always() && github.ref == 'refs/heads/main' && (needs.fuzz.result == 'failure' || needs.fuzz.result == 'success')
-    needs: fuzz
+    if: >-
+      always() && github.ref == 'refs/heads/main' &&
+      (contains(needs.*.result, 'failure') ||
+       (needs.fuzz.result == 'success' && needs.property-long.result == 'success'))
+    needs: [fuzz, property-long]
     runs-on: ubuntu-24.04
     permissions:
       actions: read
@@ -95,7 +159,7 @@ jobs:
     steps:
       - uses: actions/github-script@v9
         env:
-          FUZZ_RESULT: ${{ needs.fuzz.result }}
+          NIGHTLY_RESULT: ${{ contains(needs.*.result, 'failure') && 'failure' || 'success' }}
         with:
           script: |
             const repository = context.repo;
@@ -105,7 +169,7 @@ jobs:
               ...repository, state: 'open', per_page: 100,
             });
             const issue = open.find(item => item.title === title && !item.pull_request);
-            if (process.env.FUZZ_RESULT === 'failure') {
+            if (process.env.NIGHTLY_RESULT === 'failure') {
               try {
                 await github.rest.issues.getLabel({ ...repository, name: label });
               } catch (error) {
@@ -118,7 +182,7 @@ jobs:
               });
               const failed = jobs.filter(job => ['failure', 'timed_out'].includes(job.conclusion));
               const links = failed.map(job => `- [${job.name}](${job.html_url})`).join('\n');
-              const body = `[Nightly fuzzing failed](${url}). Check the failed target's log and reproducer artifact.\n\n${links}`;
+              const body = `[Nightly CI failed](${url}). Check the failed jobs' logs and artifacts.\n\n${links}`;
               if (issue) {
                 await github.rest.issues.update({ ...repository, issue_number: issue.number, body });
                 await github.rest.issues.addLabels({ ...repository, issue_number: issue.number, labels: [label] });
@@ -128,4 +192,4 @@ jobs:
             } else if (issue) {
               await github.rest.issues.update({ ...repository, issue_number: issue.number, state: 'closed' });
             }
-            await core.summary.addHeading('Nightly fuzzing').addRaw(`Result ${process.env.FUZZ_RESULT}`).write();
+            await core.summary.addHeading('Nightly CI').addRaw(`Result ${process.env.NIGHTLY_RESULT}`).write();

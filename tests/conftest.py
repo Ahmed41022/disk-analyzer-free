@@ -15,8 +15,23 @@ if sys.platform == "win32" and os.environ["QT_QPA_PLATFORM"] == "offscreen":
     )
 
 
+@pytest.hookimpl(tryfirst=True)
 def pytest_configure(config: pytest.Config) -> None:
-    """Register project markers when configuration is loaded outside the repo."""
+    """Register project markers and the optional nightly Hypothesis profile."""
+    if config.getoption("--hypothesis-profile", default=None) == "nightly":
+        # Frozen-bundle jobs use pytest without Hypothesis.
+        from hypothesis import settings  # noqa: PLC0415
+
+        max_examples = int(os.environ.get("DAFREE_NIGHTLY_EXAMPLES", "10000"))
+        seeded = config.getoption("--hypothesis-seed", default=None) is not None
+        settings.register_profile(
+            "nightly",
+            parent=settings.get_profile("ci"),
+            max_examples=max_examples,
+            # Hypothesis checks derandomize before the CLI seed.
+            derandomize=not seeded,
+        )
+
     markers = (
         "gui: requires the Qt GUI dependencies",
         "slow: long-running tests",

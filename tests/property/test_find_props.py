@@ -41,7 +41,7 @@ def test_find_equals_python_filter(
             ):
                 expectations.append((path, size))
         backend = make_mock_backend(MockSpec(entries))
-        tree = api.scan(api.ScanRequest([root]), backend=backend).tree
+        tree = api.scan(api.ScanRequest([root], threads=1), backend=backend).tree
         scope = tree.roots()[0] if location == "all" else tree.find_path(root / location)
         assert scope is not None
         expected: list[tuple[int, int]] = []

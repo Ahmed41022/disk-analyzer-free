@@ -1,4 +1,4 @@
-"""A thousand generated scans check saturation, exclusions, and physical identities."""
+"""Generated scans check saturation, exclusions, and physical identities."""
 
 import sys
 from collections import Counter
@@ -24,7 +24,12 @@ def _files(draw: st.DrawFn) -> tuple[list[int], list[tuple[int, bool, bool]]]:
     return sizes, entries
 
 
-@settings(max_examples=1000, database=None, derandomize=True, deadline=None)
+@settings(
+    max_examples=max(1_000, settings.default.max_examples),
+    database=None,
+    derandomize=settings.get_current_profile_name() != "nightly" or settings.default.derandomize,
+    deadline=None,
+)
 @given(case=_files(), dedup=st.booleans(), exclude_hidden=st.booleans(), exclude_tmp=st.booleans())
 def test_scan_matches_generated_accounting(
     case: tuple[list[int], list[tuple[int, bool, bool]]],
