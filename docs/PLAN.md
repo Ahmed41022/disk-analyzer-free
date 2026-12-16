@@ -1784,7 +1784,7 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
   - **Depends on:** T9.1, T9.2, T2.3, T2.4
   - **Acceptance:** CLI `test_export_each_format_creates_valid_file`; GUI `test_export_dialog_passes_options`.
 
-- [ ] **T9.4 — Schedule spec, cron, alerts**
+- [x] **T9.4 — Schedule spec, cron, alerts**
   - **Files:** C `src/dafree/schedule/{spec.py,cron.py,alerts.py}`, `tests/unit/test_cron.py`, `tests/unit/test_alerts.py`.
   - **Interface:** §2.17; `class CronSet: def next_runs(self, after: datetime, n: int) -> list[datetime]; def expand(self) -> list[tuple[int,int,int,int,int]]`; `def parse_cron(text: str) -> CronSet` (raises `CronError` with position); `def evaluate(rules: Sequence[AlertRule], tree: TreeHandle, prev: TreeHandle | None, vol: VolumeInfo | None) -> list[AlertHit]`.
   - **Behavior:** cron supports `*`, `a-b`, `a,b`, `*/n`, `a-b/n`, names, dow 0–7; growth rules compare with the newest snapshot in `snapshot_dir`.

@@ -52,6 +52,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Added
 
+- Added TOML schedule specifications, cron previews, and disk-space alerts.
+
 - Added an Export dialog and command for CSV, JSON, HTML, and PDF reports from live and saved scans.
 
 - Added paginated PDF reports with A4 and Letter options, vector charts, and selectable Arabic text.

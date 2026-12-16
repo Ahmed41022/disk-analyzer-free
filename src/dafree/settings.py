@@ -232,6 +232,19 @@ def _encode(value: Any) -> Any:
     return value
 
 
+def decode_model[T](schema: type[T], data: object, key: str) -> T:
+    """Decode a typed configuration model from its persisted representation."""
+    return cast(T, _decode(schema, data, key))
+
+
+def encode_model(value: object) -> dict[str, object]:
+    """Encode a configuration dataclass as a mapping with symbolic enum values."""
+    encoded = _encode(value)
+    if not isinstance(encoded, dict):
+        raise TypeError("configuration model must encode a mapping")
+    return encoded
+
+
 def migrate(data: dict[str, Any]) -> dict[str, Any]:
     """Upgrade unversioned/v0 preferences in memory, preserving known values.
 
@@ -251,7 +264,7 @@ def migrate(data: dict[str, Any]) -> dict[str, Any]:
 def _from_data(data: Any) -> Settings:
     if not isinstance(data, dict):
         raise _invalid("settings", _("object"))
-    settings = cast(Settings, _decode(Settings, migrate(data), "settings"))
+    settings = decode_model(Settings, migrate(data), "settings")
     if not settings.columns or len({c.id for c in settings.columns}) != len(settings.columns):
         raise _invalid("columns", _("non-empty list of unique column IDs"))
     if any(c.width < 1 or c.order < 0 for c in settings.columns):
@@ -312,7 +325,7 @@ def validate_settings(settings: Settings) -> Settings:
 
 def save_settings(settings: Settings, paths: AppPaths) -> None:
     """Validate and atomically replace settings using a flushed sibling temp file."""
-    data = _encode(validate_settings(settings))
+    data = encode_model(validate_settings(settings))
     paths.config.mkdir(parents=True, exist_ok=True)
     path = paths.config / "settings.json"
     temporary: Path | None = None

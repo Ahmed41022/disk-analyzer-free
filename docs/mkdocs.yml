@@ -29,6 +29,7 @@ nav:
   - CSV export: reference/csv-export.md
   - HTML report: reference/html-report.md
   - PDF report: reference/pdf-report.md
+  - Schedule configuration: reference/schedules.md
   - Treemap API: reference/treemap.md
   - Chart data: reference/charts.md
   - Largest files and folders: reference/top-view.md
