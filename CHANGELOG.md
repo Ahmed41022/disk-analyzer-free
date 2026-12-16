@@ -44,6 +44,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Fixed
 
+- Duplicate searches stop processing content when an in-flight read returns after cancellation.
+
 - Tree rendering reuses frame colours, font and delegate context while preserving standalone rendering, RTL, selection and disabled text.
 
 - Native mock delays now enforce their minimum steady-clock duration; completed GUI tasks and context menus release captured tree owners promptly.

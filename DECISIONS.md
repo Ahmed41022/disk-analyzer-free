@@ -2,6 +2,14 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0119 — 2026-12-16 — Check duplicate search cancellation after each read
+
+Question: How should a duplicate search respond to cancellation requested during a content read?
+
+Choice: Count bytes returned by the active read, then check cancellation before hashing or comparing them. Synchronize the native test with the first and final reads of a file and keep the 200 ms completion deadline.
+
+Reasoning: A cancellation request can arrive during a synchronous read. Checking when it returns avoids further hashing, comparison or final metadata validation. Synchronizing with the reader exercises an in-progress read without a timed sleep consuming the cancellation budget.
+
 ## D-0113 — 2026-12-15 — Persist schedules and match cron previews to calendar rules
 
 Question: How should schedule files preserve scan options and calendar behavior?
