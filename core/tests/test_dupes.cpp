@@ -11,7 +11,6 @@
 #include <map>
 #include <random>
 #include <semaphore>
-#include <thread>
 
 namespace {
 
@@ -58,43 +57,37 @@ struct Source {
 
 class MemFile final : public dafree::ContentFile {
   public:
-    MemFile(const Source &source, std::function<void()> callback)
-        : source_(source), callback_(std::move(callback)) {}
+    MemFile(const Source &source, std::function<void(std::uint64_t)> on_read)
+        : source_(source), on_read_(std::move(on_read)) {}
 
     [[nodiscard]] auto info() const -> ContentInfo override { return source_.info; }
 
     auto read(std::uint64_t offset, std::span<std::byte> bytes) -> std::size_t override {
-        callback_();
         const auto from =
             std::as_bytes(std::span(source_.bytes)).subspan(static_cast<std::size_t>(offset));
         const auto count = std::min(bytes.size(), from.size());
+        if (on_read_)
+            on_read_(offset + count);
         std::ranges::copy(from.first(count), bytes.begin());
         return count;
     }
 
   private:
     const Source &source_;
-    std::function<void()> callback_;
+    std::function<void(std::uint64_t)> on_read_;
 };
 
 class MemReader final : public dafree::ContentReader {
   public:
     std::map<std::string, Source, std::less<>> entries;
     std::atomic<unsigned> opens{0};
-    std::atomic<bool> first_read{true};
-    std::binary_semaphore began_read{0};
-    std::chrono::milliseconds delay{0};
+    std::function<void(std::uint64_t)> on_read;
 
     auto inspect(std::string_view path) -> ContentInfo override { return entry(path).info; }
 
     auto open(std::string_view path) -> std::unique_ptr<dafree::ContentFile> override {
         opens.fetch_add(1, std::memory_order_relaxed);
-        return std::make_unique<MemFile>(entry(path), [this] {
-            if (first_read.exchange(false, std::memory_order_relaxed))
-                began_read.release();
-            if (delay.count() != 0)
-                std::this_thread::sleep_for(delay);
-        });
+        return std::make_unique<MemFile>(entry(path), on_read);
     }
 
   private:
@@ -255,18 +248,34 @@ TEST_CASE("changed_file_skipped") {
 
 TEST_CASE("cancel_stops_within_200ms") {
     const std::string bytes(12u << 20u, 'a');
-    const auto data = fixture({bytes, bytes});
-    data.reader->delay = 20ms;
     auto options = config();
     options.partial_bytes = 0;
-    auto job = dafree::start_find_duplicates(data.tree, dafree::kRoot, options, data.reader);
-    REQUIRE(data.reader->began_read.try_acquire_for(2s));
-    job.cancel();
-    REQUIRE(job.wait(200ms));
-    const auto result = job.take_result();
-    CHECK(result.cancelled);
-    CHECK(result.groups.empty());
-    CHECK(result.files_hashed == 0);
+    for (const bool final_read : {false, true}) {
+        CAPTURE(final_read);
+        std::binary_semaphore began_read{0};
+        std::binary_semaphore finish_read{0};
+        std::uint64_t read_end = 0;
+        const auto data = fixture({bytes, bytes});
+        data.reader->on_read = [&](std::uint64_t end) {
+            if (read_end != 0 || (final_read && end != bytes.size()))
+                return;
+            read_end = end;
+            began_read.release();
+            finish_read.acquire();
+        };
+        auto job = dafree::start_find_duplicates(data.tree, dafree::kRoot, options, data.reader);
+        const bool reading = began_read.try_acquire_for(2s);
+        job.cancel();
+        finish_read.release();
+        REQUIRE(reading);
+        REQUIRE(job.wait(200ms));
+        const auto result = job.take_result();
+        CHECK(result.cancelled);
+        CHECK(result.groups.empty());
+        CHECK(result.files_hashed == 0);
+        CHECK(result.bytes_read == read_end);
+        CHECK(data.reader->opens == 1);
+    }
 }
 
 TEST_CASE("verify_bytes_splits_collision") {

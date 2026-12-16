@@ -393,6 +393,7 @@ class Search {
             if (count == 0 || count > dest.size())
                 throw FailedRead{file.id, IssueKind::Changed};
             work_.bytes_read.fetch_add(count, std::memory_order_relaxed);
+            work_.check();
             offset += count;
             dest = dest.subspan(count);
         }
