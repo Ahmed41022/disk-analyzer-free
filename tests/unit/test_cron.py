@@ -180,7 +180,12 @@ _DOM = [("*", set(range(1, 32))), ("*/5", {1, 6, 11, 16, 21, 26, 31}), ("1,15", 
 _DOW = [("*", set(range(7))), ("MON-FRI", {1, 2, 3, 4, 5}), ("0,7,3", {0, 3})]
 
 
-@settings(max_examples=50, deadline=None)
+@settings(
+    max_examples=max(50, settings.default.max_examples)
+    if settings.get_current_profile_name() == "nightly"
+    else 50,
+    deadline=None,
+)
 @given(
     st.sampled_from(_MINUTES),
     st.sampled_from(_HOURS),

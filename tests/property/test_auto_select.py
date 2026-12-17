@@ -24,7 +24,8 @@ def test_auto_select_never_selects_all(
     entries.extend(
         MockEntry(path, mtime=mtime) for path, (_, mtime) in zip(paths, choices, strict=True)
     )
-    tree = api.scan(api.ScanRequest([root]), backend=make_mock_backend(MockSpec(entries))).tree
+    request = api.ScanRequest([root], threads=1)
+    tree = api.scan(request, backend=make_mock_backend(MockSpec(entries))).tree
     files = tuple(node for path in paths if (node := tree.find_path(path)) is not None)
     assert len(files) == len(choices)
     group = api.DupGroup(0, b"", files)

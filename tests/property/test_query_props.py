@@ -34,7 +34,7 @@ _QUERIES = st.recursive(
 
 
 @given(_QUERIES, st.booleans())
-@settings(max_examples=250)
+@settings(max_examples=max(250, settings.default.max_examples))
 def test_str_parse_roundtrip(text: str, si: bool) -> None:
     original = query.parse(text, now=_CLOCK, si=si)
     canonical = str(original)

@@ -10,6 +10,16 @@ Choice: Count bytes returned by the active read, then check cancellation before 
 
 Reasoning: A cancellation request can arrive during a synchronous read. Checking when it returns avoids further hashing, comparison or final metadata validation. Synchronizing with the reader exercises an in-progress read without a timed sleep consuming the cancellation budget.
 
+## D-0118 — 2026-12-16 — Verify the nightly Hypothesis campaign size
+
+Question: How should Nightly verify the 10,000-example property campaign?
+
+Choice: Run the nightly Hypothesis profile on Linux, Windows, and macOS. Test the same properties in four sequential batches of at least 2,500 passing examples each. Derive a separate seed per batch from the workflow run ID. Keep the 120-second timeout. Use one worker in the mock scans feeding find and automatic selection properties. Run the cron oracle with the batch budget in Nightly and 50 examples in ordinary tests. Preserve the other ordinary CI and local example budgets. The unpartitioned nightly profile keeps a 10,000-example limit.
+
+Reasoning: Verify the same property IDs and the generated and targeted example counts in every JUnit report. Reject skips and missing statistics, retain reports and logs, and include property failures in the existing nightly issue on main. Batching leaves time for slower runners within the existing timeout. Both find and automatic selection exceeded the ordinary Windows Hypothesis deadline in two full runs. In two 100-example samples per property using the same seed, one worker reduced the 95th-percentile native scan time from 21.94 to 7.86 ms for automatic selection and from 18.88 to 6.60 ms for find. These properties check completed trees. The integration and GUI cases still exercise automatic worker selection.
+
+Verification: Before integrating cron, all four Windows batches reported 2,500 passing generated examples for each of the four properties. The longest property in a single batch took 51.09 seconds.
+
 ## D-0113 — 2026-12-15 — Persist schedules and match cron previews to calendar rules
 
 Question: How should schedule files preserve scan options and calendar behavior?
