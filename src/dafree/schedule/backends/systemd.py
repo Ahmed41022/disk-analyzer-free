@@ -70,7 +70,7 @@ def _units(spec: ScheduleSpec, exe: Sequence[str]) -> tuple[bytes, bytes]:
     if not exe or not exe[0]:
         raise ValueError("a command is required")
     entries = parse_cron(spec.cron).expand(max_entries=100)
-    command = " ".join(_quote_argument(arg) for arg in (*exe, "schedule", "run", spec.name))
+    command = " ".join(_quote_argument(arg) for arg in (*exe, "schedule", "run", "--", spec.name))
     service = (
         "[Unit]\n"
         f"Description=Disk Analyzer Free scheduled scan {spec.name}\n\n"

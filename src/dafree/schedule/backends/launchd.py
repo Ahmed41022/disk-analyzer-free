@@ -48,7 +48,7 @@ def launchd_plist(spec: ScheduleSpec, exe: Sequence[str]) -> bytes:
         )
     data = {
         "Label": _PREFIX + spec.name,
-        "ProgramArguments": [*exe, "schedule", "run", spec.name],
+        "ProgramArguments": [*exe, "schedule", "run", "--", spec.name],
         "StartCalendarInterval": intervals,
     }
     try:

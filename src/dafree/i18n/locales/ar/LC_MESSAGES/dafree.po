@@ -1710,3 +1710,37 @@ msgstr "الصف المحدد"
 
 msgid "Whole scan"
 msgstr "الفحص بالكامل"
+
+msgid "Cron"
+msgstr "جدول كرون"
+
+msgid "Installed"
+msgstr "مثبّت"
+
+#, python-brace-format
+msgid "Report written to {path}"
+msgstr "تم حفظ التقرير في {path}"
+
+#, python-brace-format
+msgid "Scan completed with {count} issues."
+msgstr "اكتمل الفحص. عدد المشكلات {count}."
+
+msgid "Scheduler"
+msgstr "المُجدوِل"
+
+#, python-brace-format
+msgid "Snapshot saved to {path}"
+msgstr "تم حفظ اللقطة في {path}"
+
+msgid "Use csv:PATH, json:PATH, html:PATH, or pdf:PATH."
+msgstr "استخدم csv:PATH أو json:PATH أو html:PATH أو pdf:PATH."
+
+msgid "Use none, desktop, webhook=URL, or both=URL."
+msgstr "استخدم none أو desktop أو webhook=URL أو both=URL."
+
+msgid "Yes"
+msgstr "نعم"
+
+#, python-brace-format
+msgid "{rule}: {value}"
+msgstr "{rule}: {value}"

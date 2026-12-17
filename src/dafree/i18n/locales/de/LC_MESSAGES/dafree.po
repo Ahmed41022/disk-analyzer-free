@@ -1711,3 +1711,37 @@ msgstr "Ausgewählte Zeile"
 
 msgid "Whole scan"
 msgstr "Gesamter Scan"
+
+msgid "Cron"
+msgstr "Cron-Ausdruck"
+
+msgid "Installed"
+msgstr "Installiert"
+
+#, python-brace-format
+msgid "Report written to {path}"
+msgstr "Bericht in {path} gespeichert"
+
+#, python-brace-format
+msgid "Scan completed with {count} issues."
+msgstr "Scan abgeschlossen. Anzahl der Probleme {count}."
+
+msgid "Scheduler"
+msgstr "Aufgabenplanung"
+
+#, python-brace-format
+msgid "Snapshot saved to {path}"
+msgstr "Snapshot in {path} gespeichert"
+
+msgid "Use csv:PATH, json:PATH, html:PATH, or pdf:PATH."
+msgstr "csv:PATH, json:PATH, html:PATH oder pdf:PATH verwenden."
+
+msgid "Use none, desktop, webhook=URL, or both=URL."
+msgstr "none, desktop, webhook=URL oder both=URL verwenden."
+
+msgid "Yes"
+msgstr "Ja"
+
+#, python-brace-format
+msgid "{rule}: {value}"
+msgstr "{rule}: {value}"

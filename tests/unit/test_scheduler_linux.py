@@ -80,7 +80,7 @@ def test_systemd_units_snapshot(tmp_path: Path) -> None:
         "Description=Disk Analyzer Free scheduled scan daily\n\n"
         "[Service]\n"
         "Type=oneshot\n"
-        'ExecStart=:"/opt/My App/dafree" "-m" "a\\"$%%\\\\b" "schedule" "run" "daily"\n'
+        'ExecStart=:"/opt/My App/dafree" "-m" "a\\"$%%\\\\b" "schedule" "run" "--" "daily"\n'
     )
     assert (tmp_path / "dafree-daily.timer").read_text(encoding="utf-8") == (
         "# Managed by Disk Analyzer Free\n"
@@ -175,6 +175,7 @@ def test_crontab_add_remove_idempotent() -> None:
     installed = runner.crontab
     assert installed is not None
     assert installed.startswith(existing)
+    assert "schedule run -- daily" in installed
     assert r"\%" in installed
     assert scheduler.list() == [
         InstalledTask("daily", "crontab"),

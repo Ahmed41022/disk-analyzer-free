@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 17:55+0200\n"
+"POT-Creation-Date: 2026-12-15 18:29+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -416,6 +416,9 @@ msgstr ""
 msgid "Creation times are unavailable for this selection."
 msgstr ""
 
+msgid "Cron"
+msgstr ""
+
 msgid "Cross filesystems"
 msgstr ""
 
@@ -779,6 +782,9 @@ msgid "Include nested empty folders"
 msgstr ""
 
 msgid "Inside a mount point"
+msgstr ""
+
+msgid "Installed"
 msgstr ""
 
 msgid "Integer is outside the supported range."
@@ -1188,6 +1194,10 @@ msgstr ""
 msgid "Replace files at destination"
 msgstr ""
 
+#, python-brace-format
+msgid "Report written to {path}"
+msgstr ""
+
 msgid "Resolve shortcut conflicts before saving."
 msgstr ""
 
@@ -1245,6 +1255,10 @@ msgstr ""
 msgid "Scan complete."
 msgstr ""
 
+#, python-brace-format
+msgid "Scan completed with {count} issues."
+msgstr ""
+
 msgid "Scan controls"
 msgstr ""
 
@@ -1288,6 +1302,9 @@ msgid "Scanning…"
 msgstr ""
 
 msgid "Scheduled scans"
+msgstr ""
+
+msgid "Scheduler"
 msgstr ""
 
 msgid "Scope"
@@ -1373,6 +1390,10 @@ msgid "Snapshot"
 msgstr ""
 
 msgid "Snapshot comparison"
+msgstr ""
+
+#, python-brace-format
+msgid "Snapshot saved to {path}"
 msgstr ""
 
 #, python-brace-format
@@ -1554,7 +1575,13 @@ msgstr ""
 msgid "Use between one and 14 age cutoffs."
 msgstr ""
 
+msgid "Use csv:PATH, json:PATH, html:PATH, or pdf:PATH."
+msgstr ""
+
 msgid "Use current scan"
+msgstr ""
+
+msgid "Use none, desktop, webhook=URL, or both=URL."
 msgstr ""
 
 msgid "Validate and save a setting."
@@ -1603,6 +1630,9 @@ msgid "Wrote {path}"
 msgstr ""
 
 msgid "XXH3 128"
+msgstr ""
+
+msgid "Yes"
 msgstr ""
 
 msgid "Zero-byte files"
@@ -1756,6 +1786,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "{rate} files/s"
+msgstr ""
+
+#, python-brace-format
+msgid "{rule}: {value}"
 msgstr ""
 
 #, python-brace-format

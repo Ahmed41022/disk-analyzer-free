@@ -59,7 +59,7 @@ def test_windows_xml_snapshot() -> None:
     )
     assert (
         root.findtext("t:Actions/t:Exec/t:Arguments", namespaces=ns)
-        == "-m dafree schedule run daily"
+        == "-m dafree schedule run -- daily"
     )
     trigger = root.find("t:Triggers/t:CalendarTrigger", ns)
     assert trigger is not None
@@ -83,7 +83,7 @@ def test_windows_repetition_months_and_quoting() -> None:
     assert len(root.findall("t:Triggers/t:CalendarTrigger", ns)) == 1
     assert root.findtext(".//t:Repetition/t:Interval", namespaces=ns) == "PT5M"
     assert root.findtext(".//t:Repetition/t:Duration", namespaces=ns) == "PT1435M"
-    assert root.findtext(".//t:Arguments", namespaces=ns) == '"a b" x\\"y schedule run daily'
+    assert root.findtext(".//t:Arguments", namespaces=ns) == '"a b" x\\"y schedule run -- daily'
     monthly = ET.fromstring(task_xml(spec("15 9 1,15 JAN,MAR *"), ["app"], "user"))
     assert [node.text for node in monthly.findall(".//t:DaysOfMonth/t:Day", ns)] == ["1", "15"]
     assert monthly.find(".//t:Months/t:January", ns) is not None
@@ -209,7 +209,15 @@ def test_launchd_plist_snapshot() -> None:
     data = plistlib.loads(raw)
     assert data == {
         "Label": "io.github.Ahmed41022.diskanalyzerfree.daily",
-        "ProgramArguments": ["/Applications/A&B/app", "-m", "dafree", "schedule", "run", "daily"],
+        "ProgramArguments": [
+            "/Applications/A&B/app",
+            "-m",
+            "dafree",
+            "schedule",
+            "run",
+            "--",
+            "daily",
+        ],
         "StartCalendarInterval": [
             {"Minute": 15, "Hour": 9, "Day": 1, "Month": 1},
             {"Minute": 15, "Hour": 9, "Day": 1, "Month": 3},

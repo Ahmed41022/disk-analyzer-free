@@ -27,6 +27,34 @@ Report paths support `{name}` and `{date}`. Scans can retain snapshots in a
 chosen directory and use desktop or webhook notifications. Webhook
 configuration requires an HTTP or HTTPS URL.
 
+## Run schedules from the command line
+
+```sh
+dafree schedule add --name weekly-archive --cron '0 3 * * SUN' \
+  --target /data/archive --report 'html:~/reports/{name}-{date}.html' \
+  --snapshot-dir ~/snapshots --keep 10 --alert 'growth>10%' --notify desktop
+dafree --format json schedule list
+dafree schedule run weekly-archive
+dafree schedule remove weekly-archive
+```
+
+Repeat `--target`, `--report`, or `--alert` to provide several values. Reports can
+use CSV, JSON, HTML, or PDF. Relative paths are interpreted when the schedule is
+added. Report names use the schedule name and local date in `YYYY-MM-DD` format.
+Each report needs a new output path. An existing report is preserved.
+
+The list shows the cron expression and whether each saved schedule is installed.
+Use `schedule run` to run a saved definition immediately. Removing a schedule
+unregisters it and removes its TOML definition. Its reports and snapshots stay in
+their output directories.
+
+Snapshots rotate independently for each named schedule. Growth comparisons use
+the newest readable snapshot for that name. Set `--keep 0` to keep no snapshots.
+Free-space alerts use the recorded capacity when all scan targets are on the
+same volume. `--notify` accepts `none`, `desktop`, `webhook=URL`, and `both=URL`.
+A manual or scheduled run exits with status 3 if it triggers an alert, or 4 if
+the scan reports recoverable issues and no alert fires.
+
 ## Cron previews
 
 The fields are minute, hour, day of month, month, and day of week. Use

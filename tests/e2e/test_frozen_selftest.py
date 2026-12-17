@@ -230,3 +230,44 @@ def test_self_test_does_not_touch_caller_config_or_qpa(
     )
     assert settings.read_bytes() == original
     assert list(caller_config.iterdir()) == [settings]
+
+
+def test_frozen_schedule_run(tmp_path: Path) -> None:
+    from dafree.paths import detect  # noqa: PLC0415 -- only the schedule smoke needs this.
+    from dafree.schedule.spec import (  # noqa: PLC0415 -- only the schedule smoke needs this.
+        ReportSpec,
+        ScheduleSpec,
+        save_schedule,
+    )
+
+    target = tmp_path / "scan"
+    target.mkdir()
+    (target / "sample.bin").write_bytes(b"schedule smoke")
+    config = tmp_path / "config"
+    report = tmp_path / "scheduled.html"
+    spec = ScheduleSpec(
+        "--smoke",
+        "0 3 * * *",
+        [str(target)],
+        reports=[ReportSpec("html", str(report))],
+    )
+    env = os.environ.copy()
+    env["DAFREE_CONFIG_DIR"] = str(config)
+    save_schedule(spec, detect(env=env))
+    launcher = (
+        _command()
+        if os.environ.get("DAFREE_FROZEN_EXECUTABLE")
+        else [sys.executable, "-m", "dafree"]
+    )
+    completed = subprocess.run(  # noqa: S603 -- project launcher and fixture schedule name.
+        [*launcher, "schedule", "run", "--", "--smoke"],
+        capture_output=True,
+        text=True,
+        env=env,
+        cwd=tmp_path,
+        timeout=_TIMEOUT_SECONDS,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert json.loads(completed.stdout)["reports"] == [str(report)]
+    assert "sample.bin" in report.read_text(encoding="utf-8")

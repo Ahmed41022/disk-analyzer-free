@@ -1797,7 +1797,7 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
   - **Depends on:** T9.4
   - **Acceptance:** `test_windows_xml_snapshot`, `test_launchd_plist_snapshot`, `test_systemd_units_snapshot`, `test_crontab_add_remove_idempotent` (fake runner); integration `test_install_list_remove_roundtrip` per OS (`needs_scheduler`; on the Linux runner the test asserts which backend was selected — systemd user if a user bus exists, otherwise crontab — and that it works).
 
-- [ ] **T9.6 — `schedule` CLI and runner**
+- [x] **T9.6 — `schedule` CLI and runner**
   - **Files:** C `src/dafree/cli/commands/schedule.py`, `tests/cli/test_schedule.py`.
   - **Behavior:** `schedule add --name N --cron "0 3 * * 0" --target PATH... --report html:~/reports/{name}-{date}.html --snapshot-dir DIR --keep 10 --alert "total>500GB" --alert "growth>10%" --notify desktop|webhook=URL|none [--elevated]`; `list` (table/json incl. installed state); `remove N`; `run N`: scan → snapshot (rotate) → reports → alerts → notify; exit 3 if any alert fired.
   - **Depends on:** T9.5, T9.3

@@ -46,7 +46,7 @@ def _entry(spec: ScheduleSpec, exe: Sequence[str]) -> str:
     parse_cron(spec.cron)
     if not exe or not exe[0]:
         raise ValueError("a command is required")
-    command = " ".join(_quote_argument(arg) for arg in (*exe, "schedule", "run", spec.name))
+    command = " ".join(_quote_argument(arg) for arg in (*exe, "schedule", "run", "--", spec.name))
     cron = " ".join(spec.cron.split())
     return f"{cron} {command} # dafree:{spec.name}\n"
 

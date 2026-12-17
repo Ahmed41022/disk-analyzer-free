@@ -20,6 +20,7 @@ from dafree.cli.commands.export import export_command
 from dafree.cli.commands.find import find_command
 from dafree.cli.commands.mv import mv_command
 from dafree.cli.commands.scan import scan_command
+from dafree.cli.commands.schedule import schedule_command
 from dafree.cli.commands.snapshot import snapshot_command
 from dafree.cli.commands.top import top_command
 from dafree.cli.commands.types import types_command
@@ -186,6 +187,7 @@ cli.add_command(completion_command)
 cli.add_command(config_command)
 cli.add_command(scan_command)
 cli.add_command(snapshot_command)
+cli.add_command(schedule_command)
 cli.add_command(top_command)
 cli.add_command(types_command)
 cli.add_command(age_command)
@@ -198,10 +200,10 @@ cli.add_command(delete_command)
 cli.add_command(mv_command)
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     """Run the command and preserve exit 130 even if interrupted during parsing."""
     try:
-        return int(cli.main(standalone_mode=False) or Exit.OK)
+        return int(cli.main(args=argv, standalone_mode=False) or Exit.OK)
     except click.ClickException as error:
         error.show()
         return error.exit_code
