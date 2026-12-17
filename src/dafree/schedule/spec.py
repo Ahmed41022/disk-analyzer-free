@@ -50,10 +50,15 @@ class ScheduleSpec:
     elevated: bool = False
 
 
-def schedule_path(paths: AppPaths, name: str) -> Path:
-    """Return the configured TOML path for a valid schedule name."""
+def validate_schedule_name(name: str) -> None:
+    """Require the schedule name to be a safe cross-platform identifier."""
     if not _NAME.fullmatch(name):
         raise ValueError("schedule name must match [a-z0-9-]{1,40}")
+
+
+def schedule_path(paths: AppPaths, name: str) -> Path:
+    """Return the configured TOML path for a valid schedule name."""
+    validate_schedule_name(name)
     return paths.config / "schedules" / f"{name}.toml"
 
 

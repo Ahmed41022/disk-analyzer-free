@@ -9,6 +9,10 @@ extend-exclude = [
     "core/tests/golden/mft/*.bin",
 ]
 
+[default]
+# Windows schtasks and whoami use /FO followed by the CSV output format.
+extend-ignore-re = ['"/FO", "CSV"']
+
 [default.extend-identifiers]
 # Valid standard-library, Windows SDK, and C++20 API names.
 setp = "setp"
