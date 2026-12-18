@@ -27,6 +27,23 @@ Report paths support `{name}` and `{date}`. Scans can retain snapshots in a
 chosen directory and use desktop or webhook notifications. Webhook
 configuration requires an HTTP or HTTPS URL.
 
+## Manage schedules on the desktop
+
+Open **File → Scheduled scans** or the **Scheduled scans** page in Settings.
+Create or edit a definition to preview the next three matching local times.
+The list shows whether each saved scan is registered with the operating system.
+
+![Scheduled scans manager showing two registered schedules](../assets/scheduled-scans.png)
+
+The editor shows the next three runs as you change the cron expression.
+
+![Schedule editor with a weekly cron expression and upcoming runs](../assets/scheduled-scan-editor.png)
+
+Changes to definitions are staged until Save in the manager or OK in Settings.
+Cancel discards those edits. **Run now** starts an unchanged saved definition in
+the background and shows the number of reports, alerts, and scan issues when it
+finishes.
+
 ## Run schedules from the command line
 
 ```sh

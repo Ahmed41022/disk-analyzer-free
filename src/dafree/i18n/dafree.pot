@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-15 18:29+0200\n"
+"POT-Creation-Date: 2026-12-15 18:55+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -53,6 +53,9 @@ msgid "A background thread terminated unexpectedly."
 msgstr ""
 
 msgid "A scan is already running."
+msgstr ""
+
+msgid "A schedule with this name already exists."
 msgstr ""
 
 msgid "Access denied"
@@ -100,6 +103,9 @@ msgid "Age cutoffs must fit in unsigned 64-bit seconds."
 msgstr ""
 
 msgid "Age cutoffs need a positive whole number followed by d, w, m, or y."
+msgstr ""
+
+msgid "Alert rules, one per line"
 msgstr ""
 
 msgid "All kinds"
@@ -389,6 +395,10 @@ msgid "Could not save scan options: {error}"
 msgstr ""
 
 #, python-brace-format
+msgid "Could not save schedule: {error}"
+msgstr ""
+
+#, python-brace-format
 msgid "Could not save settings: {error}"
 msgstr ""
 
@@ -410,6 +420,9 @@ msgstr ""
 msgid "Count once"
 msgstr ""
 
+msgid "Create scheduled scan"
+msgstr ""
+
 msgid "Created"
 msgstr ""
 
@@ -417,6 +430,9 @@ msgid "Creation times are unavailable for this selection."
 msgstr ""
 
 msgid "Cron"
+msgstr ""
+
+msgid "Cron expression"
 msgstr ""
 
 msgid "Cross filesystems"
@@ -454,6 +470,12 @@ msgid "Delete to Trash"
 msgstr ""
 
 msgid "Depth"
+msgstr ""
+
+msgid "Desktop"
+msgstr ""
+
+msgid "Desktop and webhook"
 msgstr ""
 
 msgid "Destination exists"
@@ -518,6 +540,12 @@ msgstr ""
 msgid "Eager"
 msgstr ""
 
+msgid "Edit scheduled scan"
+msgstr ""
+
+msgid "Edit…"
+msgstr ""
+
 #, python-brace-format
 msgid "Elapsed: {time}"
 msgstr ""
@@ -538,6 +566,9 @@ msgstr ""
 msgid "English"
 msgstr ""
 
+msgid "Enter a nonnegative snapshot count."
+msgstr ""
+
 msgid "Enter a query to search."
 msgstr ""
 
@@ -548,6 +579,9 @@ msgid "Enter a valid size for the minimum change."
 msgstr ""
 
 msgid "Exabytes"
+msgstr ""
+
+msgid "Example alert rules (free<10%, total>100GiB)"
 msgstr ""
 
 msgid "Excel-compatible CSV"
@@ -794,6 +828,10 @@ msgid "Invalid Unicode escape."
 msgstr ""
 
 #, python-brace-format
+msgid "Invalid cron expression: {error}"
+msgstr ""
+
+#, python-brace-format
 msgid "Invalid duplicate search options: {error}"
 msgstr ""
 
@@ -894,6 +932,9 @@ msgstr ""
 msgid "Light"
 msgstr ""
 
+msgid "Loading schedules…"
+msgstr ""
+
 msgid "Loading volumes…"
 msgstr ""
 
@@ -932,6 +973,9 @@ msgid "Minimum size in bytes"
 msgstr ""
 
 msgid "Minimum size:"
+msgstr ""
+
+msgid "Minute, hour, day of month, month, day of week"
 msgstr ""
 
 msgid "Missing"
@@ -980,7 +1024,16 @@ msgstr ""
 msgid "New scan"
 msgstr ""
 
+msgid "New schedule…"
+msgstr ""
+
 msgid "New size"
+msgstr ""
+
+msgid "Next runs"
+msgstr ""
+
+msgid "Next three runs"
 msgstr ""
 
 msgid "No"
@@ -993,6 +1046,9 @@ msgid "No destination selected"
 msgstr ""
 
 msgid "No extension"
+msgstr ""
+
+msgid "No future runs match this expression."
 msgstr ""
 
 msgid "No items to show."
@@ -1016,7 +1072,16 @@ msgstr ""
 msgid "Nodes"
 msgstr ""
 
+msgid "None"
+msgstr ""
+
 msgid "Not found"
+msgstr ""
+
+msgid "Notification mode"
+msgstr ""
+
+msgid "Notifications"
 msgstr ""
 
 msgid "Off"
@@ -1086,6 +1151,9 @@ msgid "Pause"
 msgstr ""
 
 msgid "Paused"
+msgstr ""
+
+msgid "Pending"
 msgstr ""
 
 msgid "Percent change"
@@ -1182,6 +1250,12 @@ msgstr ""
 msgid "Refreshing folder…"
 msgstr ""
 
+msgid "Reload schedules"
+msgstr ""
+
+msgid "Remove"
+msgstr ""
+
 msgid "Remove targets"
 msgstr ""
 
@@ -1196,6 +1270,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "Report written to {path}"
+msgstr ""
+
+msgid "Reports, FORMAT:PATH per line"
 msgstr ""
 
 msgid "Resolve shortcut conflicts before saving."
@@ -1231,7 +1308,16 @@ msgstr ""
 msgid "Row density"
 msgstr ""
 
+msgid "Run now"
+msgstr ""
+
+msgid "Run with elevated privileges"
+msgstr ""
+
 msgid "Running as administrator"
+msgstr ""
+
+msgid "Running schedule…"
 msgstr ""
 
 msgid "SHA-256"
@@ -1244,6 +1330,9 @@ msgid "Save snapshot"
 msgstr ""
 
 msgid "Save snapshot…"
+msgstr ""
+
+msgid "Saving schedules…"
 msgstr ""
 
 msgid "Scan"
@@ -1274,13 +1363,16 @@ msgstr ""
 msgid "Scan failed."
 msgstr ""
 
+#, python-brace-format
+msgid ""
+"Scan finished with {reports} reports, {alerts} alerts, and {issues} "
+"issues."
+msgstr ""
+
 msgid "Scan issues"
 msgstr ""
 
 msgid "Scan progress"
-msgstr ""
-
-msgid "Scan scheduling is not available yet."
 msgstr ""
 
 msgid "Scan started."
@@ -1301,10 +1393,22 @@ msgstr ""
 msgid "Scanning…"
 msgstr ""
 
+msgid "Schedule changes apply when you save."
+msgstr ""
+
+msgid "Schedule name"
+msgstr ""
+
 msgid "Scheduled scans"
 msgstr ""
 
+msgid "Scheduled scans…"
+msgstr ""
+
 msgid "Scheduler"
+msgstr ""
+
+msgid "Schedules are unavailable or busy."
 msgstr ""
 
 msgid "Scope"
@@ -1392,6 +1496,9 @@ msgstr ""
 msgid "Snapshot comparison"
 msgstr ""
 
+msgid "Snapshot directory"
+msgstr ""
+
 #, python-brace-format
 msgid "Snapshot saved to {path}"
 msgstr ""
@@ -1414,6 +1521,9 @@ msgid "Snapshots (*.dafsnap)"
 msgstr ""
 
 msgid "Snapshots cannot be refreshed."
+msgstr ""
+
+msgid "Snapshots to keep"
 msgstr ""
 
 msgid "Sparse"
@@ -1445,6 +1555,9 @@ msgid "System files"
 msgstr ""
 
 msgid "System language"
+msgstr ""
+
+msgid "Targets, one per line"
 msgstr ""
 
 msgid "Terabytes"
@@ -1572,6 +1685,9 @@ msgstr ""
 msgid "Up"
 msgstr ""
 
+msgid "Use 1 to 40 lowercase letters, numbers, or hyphens."
+msgstr ""
+
 msgid "Use between one and 14 age cutoffs."
 msgstr ""
 
@@ -1622,6 +1738,12 @@ msgstr ""
 msgid "Wasted bytes"
 msgstr ""
 
+msgid "Webhook"
+msgstr ""
+
+msgid "Webhook URL"
+msgstr ""
+
 msgid "Whole scan"
 msgstr ""
 
@@ -1640,6 +1762,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "and {count} more"
+msgstr ""
+
+#, python-brace-format
+msgid "csv, json, html, or pdf. Paths support {name} and {date}."
 msgstr ""
 
 msgid "dotted setting name"

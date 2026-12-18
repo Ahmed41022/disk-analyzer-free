@@ -6,6 +6,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Changed
 
+- Added a Scheduled scans manager and Settings page with cron previews, staged edits, and Run Now.
+
 - Added schedule commands to register and run scans, rotate snapshots, write reports, and raise alerts.
 
 - Added the Duplicates desktop tab and `dupes` command, with grouped results, keep rules, and byte verification before moving selected copies to Trash.

@@ -44,6 +44,7 @@ from dafree.gui.dialogs.export_dialog import ExportDialog
 from dafree.gui.dialogs.move_dialog import MoveDialog
 from dafree.gui.dialogs.properties_dialog import PropertiesDialog
 from dafree.gui.dialogs.scan_dialog import ScanDialog
+from dafree.gui.dialogs.schedules_dialog import SchedulesDialog
 from dafree.gui.dialogs.settings_dialog import SettingsDialog
 from dafree.gui.shortcuts import ShortcutRegistry, shortcut_specs
 from dafree.gui.theme.palette import ThemeController
@@ -128,6 +129,7 @@ class MainWindow(QMainWindow):
         self._elevation_provider = elevation_provider
         self._scan_dialog: ScanDialog | None = None
         self._settings_dialog: SettingsDialog | None = None
+        self._schedules_dialog: SchedulesDialog | None = None
         self._theme = ThemeController(
             cast(QApplication, QApplication.instance()), self._settings.theme, self
         )
@@ -200,6 +202,9 @@ class MainWindow(QMainWindow):
         self.open_snapshot_action.triggered.connect(self.open_snapshot_dialog)
         file_menu.addSeparator()
         self.export_action = file_menu.addAction(_("Export…"))
+        self.schedules_action = file_menu.addAction(_("Scheduled scans…"))
+        self.schedules_action.setEnabled(self._paths is not None)
+        self.schedules_action.triggered.connect(self.open_schedules)
         self.export_action.setObjectName("file.export")
         self.export_action.triggered.connect(self.open_export_dialog)
 
@@ -314,13 +319,37 @@ class MainWindow(QMainWindow):
             self._settings_dialog.activateWindow()
             return
         dialog = SettingsDialog(
-            self._settings, self, paths=self._paths, theme_controller=self._theme
+            self._settings,
+            self,
+            paths=self._paths,
+            theme_controller=self._theme,
+            runner=self.runner,
         )
         self._settings_dialog = dialog
         dialog.accepted.connect(self._settings_changed)
 
         def finished(result: int) -> None:
             self._settings_dialog = None
+            dialog.deleteLater()
+
+        dialog.finished.connect(finished)
+        dialog.open()
+
+    def open_schedules(self) -> None:
+        """Open the named schedules manager independently of Settings."""
+        if self._paths is None:
+            return
+        if self._schedules_dialog is not None:
+            self._schedules_dialog.raise_()
+            self._schedules_dialog.activateWindow()
+            return
+        dialog = SchedulesDialog(
+            self._paths, self, default_scan=self._settings.default_scan, runner=self.runner
+        )
+        self._schedules_dialog = dialog
+
+        def finished(_result: int) -> None:
+            self._schedules_dialog = None
             dialog.deleteLater()
 
         dialog.finished.connect(finished)
@@ -1365,6 +1394,8 @@ class MainWindow(QMainWindow):
         """Cancel read-only work and keep servicing Qt until workers deliver their results."""
         if self._settings_dialog is not None:
             self._settings_dialog.reject()
+        if self._schedules_dialog is not None:
+            self._schedules_dialog.reject()
         for dialog in tuple(self._properties_dialogs):
             dialog.reject()
         if self.controller.running or self.runner.busy:

@@ -704,9 +704,6 @@ msgstr "Scan issues"
 msgid "Scan progress"
 msgstr "Scan progress"
 
-msgid "Scan scheduling is not available yet."
-msgstr "Scan scheduling is not available yet."
-
 msgid "Scan started."
 msgstr "Scan started."
 
@@ -1739,3 +1736,134 @@ msgstr "Yes"
 #, python-brace-format
 msgid "{rule}: {value}"
 msgstr "{rule}: {value}"
+
+msgid "A schedule with this name already exists."
+msgstr "A schedule with this name already exists."
+
+msgid "Alert rules, one per line"
+msgstr "Alert rules, one per line"
+
+#, python-brace-format
+msgid "Could not save schedule: {error}"
+msgstr "Could not save schedule: {error}"
+
+msgid "Create scheduled scan"
+msgstr "Create scheduled scan"
+
+msgid "Cron expression"
+msgstr "Cron expression"
+
+msgid "Desktop"
+msgstr "Desktop"
+
+msgid "Desktop and webhook"
+msgstr "Desktop and webhook"
+
+msgid "Edit scheduled scan"
+msgstr "Edit scheduled scan"
+
+msgid "Edit…"
+msgstr "Edit…"
+
+msgid "Enter a nonnegative snapshot count."
+msgstr "Enter a nonnegative snapshot count."
+
+msgid "Example alert rules (free<10%, total>100GiB)"
+msgstr "Example alert rules (free<10%, total>100GiB)"
+
+#, python-brace-format
+msgid "Invalid cron expression: {error}"
+msgstr "Invalid cron expression: {error}"
+
+msgid "Loading schedules…"
+msgstr "Loading schedules…"
+
+msgid "Minute, hour, day of month, month, day of week"
+msgstr "Minute, hour, day of month, month, day of week"
+
+msgid "New schedule…"
+msgstr "New schedule…"
+
+msgid "Next runs"
+msgstr "Next runs"
+
+msgid "Next three runs"
+msgstr "Next three runs"
+
+msgid "No future runs match this expression."
+msgstr "No future runs match this expression."
+
+msgid "None"
+msgstr "None"
+
+msgid "Notification mode"
+msgstr "Notification mode"
+
+msgid "Notifications"
+msgstr "Notifications"
+
+msgid "Pending"
+msgstr "Pending"
+
+msgid "Reload schedules"
+msgstr "Reload schedules"
+
+msgid "Remove"
+msgstr "Remove"
+
+msgid "Reports, FORMAT:PATH per line"
+msgstr "Reports, FORMAT:PATH per line"
+
+msgid "Run now"
+msgstr "Run now"
+
+msgid "Run with elevated privileges"
+msgstr "Run with elevated privileges"
+
+msgid "Running schedule…"
+msgstr "Running schedule…"
+
+msgid "Saving schedules…"
+msgstr "Saving schedules…"
+
+#, python-brace-format
+msgid ""
+"Scan finished with {reports} reports, {alerts} alerts, and {issues} "
+"issues."
+msgstr ""
+"Scan finished with {reports} reports, {alerts} alerts, and {issues} "
+"issues."
+
+msgid "Schedule changes apply when you save."
+msgstr "Schedule changes apply when you save."
+
+msgid "Schedule name"
+msgstr "Schedule name"
+
+msgid "Scheduled scans…"
+msgstr "Scheduled scans…"
+
+msgid "Schedules are unavailable or busy."
+msgstr "Schedules are unavailable or busy."
+
+msgid "Snapshot directory"
+msgstr "Snapshot directory"
+
+msgid "Snapshots to keep"
+msgstr "Snapshots to keep"
+
+msgid "Targets, one per line"
+msgstr "Targets, one per line"
+
+msgid "Use 1 to 40 lowercase letters, numbers, or hyphens."
+msgstr "Use 1 to 40 lowercase letters, numbers, or hyphens."
+
+msgid "Webhook"
+msgstr "Webhook"
+
+msgid "Webhook URL"
+msgstr "Webhook URL"
+
+#, python-brace-format
+msgid "csv, json, html, or pdf. Paths support {name} and {date}."
+msgstr "csv, json, html, or pdf. Paths support {name} and {date}."

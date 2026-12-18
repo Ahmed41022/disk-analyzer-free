@@ -1803,7 +1803,7 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
   - **Depends on:** T9.5, T9.3
   - **Acceptance:** `test_run_writes_reports_and_snapshot`, `test_run_alert_exit_3`, `test_snapshot_rotation_keeps_n`, `test_add_invalid_cron_exit_2`.
 
-- [ ] **T9.7 — Scheduled scans UI**
+- [x] **T9.7 — Scheduled scans UI**
   - **Files:** C `src/dafree/gui/dialogs/schedules_dialog.py` (also embedded as a Settings page).
   - **Behavior:** list/create/edit/delete/run-now schedules using the same library; cron field shows the next 3 run times live.
   - **Depends on:** T9.6, T4.10

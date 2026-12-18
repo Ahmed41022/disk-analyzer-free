@@ -2,6 +2,28 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0120 — 2026-12-18 — Stage schedule edits until Save
+
+**Question**
+
+How should the schedule manager share Settings' save and cancel behavior?
+
+**Choice**
+
+Stage new, edited, and removed schedules until the dialog is saved. Check affected
+definitions and OS registrations before applying the batch. Restore the prior
+definitions and installation state if applying schedules or saving preferences
+fails. Reinstated tasks use the current application launcher. Run Now uses the saved
+definition and runs the scan in the background. Deliver Windows and macOS
+desktop alerts on the GUI thread. Use the system time zone for cron previews
+when its IANA data is available, with a local wall-time preview otherwise.
+
+**Reasoning**
+
+Cancel can discard edits before they reach disk or the OS. Checking the prior
+state prevents one window from replacing changes another process made.
+Background work keeps the interface responsive during scans and OS registration.
+
 ## D-0119 — 2026-12-16 — Check duplicate search cancellation after each read
 
 Question: How should a duplicate search respond to cancellation requested during a content read?

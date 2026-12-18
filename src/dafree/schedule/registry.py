@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import os
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
 from dafree.paths import AppPaths
 from dafree.schedule._locking import exclusive_lock, regular_entry
-from dafree.schedule.runner import OsScheduler, scheduled_executable
+from dafree.schedule.runner import OsScheduler, SchedulerError, scheduled_executable, write_atomic
 from dafree.schedule.spec import (
     ScheduleSpec,
     load_schedule,
@@ -118,3 +118,174 @@ def remove_schedule(name: str, paths: AppPaths, scheduler: OsScheduler) -> None:
             if not os.path.samestat(original, current):
                 raise ValueError(f"schedule config changed during removal: {name}")
             output.unlink()
+
+
+@dataclass
+class _Change:
+    name: str
+    original: ScheduleEntry | None
+    original_bytes: bytes | None
+    current_identity: os.stat_result | None
+    current_bytes: bytes | None
+    file_changed: bool = False
+    task_changed: bool = False
+
+
+def _check_file(path: Path, change: _Change) -> None:
+    identity = _config_identity(path)
+    if identity is None and change.current_identity is None:
+        return
+    if (
+        identity is None
+        or change.current_identity is None
+        or not os.path.samestat(identity, change.current_identity)
+        or path.read_bytes() != change.current_bytes
+    ):
+        raise ValueError(f"schedule config changed during update: {change.name}")
+
+
+def _restore_file(path: Path, change: _Change) -> None:
+    _check_file(path, change)
+    if change.original_bytes is None:
+        path.unlink()
+    elif change.current_identity is not None:
+        write_atomic(path, change.original_bytes)
+    else:
+        # Publish without replacing a file created by an independent writer.
+        with tempfile.TemporaryDirectory(prefix=".registry-", dir=path.parent) as temporary:
+            staged = Path(temporary) / path.name
+            write_atomic(staged, change.original_bytes)
+            os.link(staged, path)
+
+
+def _rollback(changes: list[_Change], paths: AppPaths, scheduler: OsScheduler) -> list[str]:
+    errors: list[str] = []
+
+    def restore_file(change: _Change) -> None:
+        try:
+            _restore_file(schedule_path(paths, change.name), change)
+        except Exception as error:  # Continue restoring other entries.
+            errors.append(f"{change.name} config: {error}")
+
+    for change in reversed(changes):
+        # A re-registered task may run immediately. Restore its original definition first.
+        if change.file_changed and change.original_bytes is not None:
+            restore_file(change)
+        if change.task_changed:
+            try:
+                if change.original is not None and change.original.backend is not None:
+                    scheduler.install(change.original.spec, scheduled_executable())
+                else:
+                    scheduler.remove(change.name)
+            except Exception as error:  # Continue restoring other entries.
+                errors.append(f"{change.name} task: {error}")
+        if change.file_changed and change.original_bytes is None:
+            restore_file(change)
+    return errors
+
+
+def _apply_change(
+    change: _Change,
+    spec: ScheduleSpec | None,
+    paths: AppPaths,
+    staged_paths: AppPaths,
+    scheduler: OsScheduler,
+) -> None:
+    path = schedule_path(paths, change.name)
+    _check_file(path, change)
+    if spec is None:
+        if change.original is not None and change.original.backend is not None:
+            scheduler.remove(change.name)
+            change.task_changed = True
+        _check_file(path, change)
+        path.unlink()
+        change.file_changed = True
+        change.current_identity = None
+        change.current_bytes = None
+        return
+    staged = schedule_path(staged_paths, change.name)
+    if change.current_identity is None:
+        os.link(staged, path)
+    else:
+        staged.replace(path)
+    change.file_changed = True
+    change.current_identity = regular_entry(path)
+    change.current_bytes = path.read_bytes()
+    scheduler.install(spec, scheduled_executable())
+    change.task_changed = True
+
+
+def _prepare_changes(
+    names: Sequence[str],
+    before: dict[str, ScheduleEntry],
+    paths: AppPaths,
+    scheduler: OsScheduler,
+) -> list[_Change]:
+    installed = {task.name: task.backend for task in scheduler.list()}
+    changes: list[_Change] = []
+    for name in names:
+        path = schedule_path(paths, name)
+        identity = _config_identity(path)
+        entry = before.get(name)
+        if entry is None:
+            if identity is not None or name in installed:
+                raise ValueError(f"schedule changed since settings opened: {name}")
+        elif (
+            identity is None
+            or load_schedule(paths, name) != entry.spec
+            or installed.get(name) != entry.backend
+        ):
+            raise ValueError(f"schedule changed since settings opened: {name}")
+        content = path.read_bytes() if identity is not None else None
+        changes.append(_Change(name, entry, content, identity, content))
+    return changes
+
+
+def apply_schedule_changes(
+    original: Sequence[ScheduleEntry],
+    desired: Sequence[ScheduleSpec],
+    paths: AppPaths,
+    scheduler: OsScheduler,
+    *,
+    on_applied: Callable[[], None] | None = None,
+) -> None:
+    """Apply staged schedule edits and save settings, restoring changes on failure."""
+    before = {entry.spec.name: entry for entry in original}
+    after = {spec.name: spec for spec in desired}
+    if len(before) != len(original) or len(after) != len(desired):
+        raise ValueError("duplicate schedule name")
+    names = sorted(
+        name
+        for name in before.keys() | after.keys()
+        if name not in before or name not in after or before[name].spec != after[name]
+    )
+    if not names:
+        if on_applied is not None:
+            on_applied()
+        return
+    for name in names:
+        validate_schedule_name(name)
+    directory = paths.config / "schedules"
+    with exclusive_lock(_registry_lock_path(directory), timeout=_LOCK_TIMEOUT):
+        changes = _prepare_changes(names, before, paths, scheduler)
+
+        # Validate and round-trip every new config before touching any native task.
+        with tempfile.TemporaryDirectory(prefix=".registry-", dir=directory) as temporary:
+            staged_paths = replace(paths, config=Path(temporary))
+            for name in names:
+                if name in after:
+                    save_schedule(after[name], staged_paths)
+                    if load_schedule(staged_paths, name) != after[name]:
+                        raise ValueError(f"schedule did not round-trip: {name}")
+            try:
+                for change in changes:
+                    _apply_change(change, after.get(change.name), paths, staged_paths, scheduler)
+                if on_applied is not None:
+                    on_applied()
+            except BaseException as error:
+                failures = _rollback(changes, paths, scheduler)
+                if failures:
+                    raise SchedulerError(
+                        f"{error}; schedule rollback failed: {'; '.join(failures)}"
+                    ) from error
+                raise

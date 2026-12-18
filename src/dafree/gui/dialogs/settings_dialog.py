@@ -1,4 +1,4 @@
-"""Transactional shared preferences; future analysis services remain inactive."""
+"""Transactional shared preferences and scheduled scans."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import sys
 from collections.abc import Sequence
 from copy import deepcopy
 from dataclasses import dataclass
+from functools import partial
 from typing import Literal, cast
 
 from PySide6.QtCore import Qt, QUrl
@@ -31,6 +32,8 @@ from PySide6.QtWidgets import (
 
 from dafree import api
 from dafree.gui import _display_text
+from dafree.gui.controllers.task_runner import TaskRunner
+from dafree.gui.dialogs.schedules_dialog import SchedulesPage
 from dafree.gui.shortcuts import effective_shortcuts, shortcut_conflicts, shortcut_specs
 from dafree.gui.theme.palette import ThemeController
 from dafree.i18n import _
@@ -76,12 +79,14 @@ class SettingsDialog(QDialog):
         *,
         paths: AppPaths | None = None,
         theme_controller: ThemeController | None = None,
+        runner: TaskRunner | None = None,
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle(_("Settings"))
         self.setWindowModality(Qt.WindowModality.WindowModal)
         self.resize(820, 660)
         self._settings, self._initial, self._paths = settings, deepcopy(settings), paths
+        self._pending_settings: Settings | None = None
         self._initial_rule_text: dict[QPlainTextEdit, str] = {}
         app = QApplication.instance()
         if not isinstance(app, QApplication):
@@ -95,7 +100,12 @@ class SettingsDialog(QDialog):
         self._scanning()
         self._duplicates()
         self._shortcuts()
-        self._placeholder(_("Scheduled scans"), _("Scan scheduling is not available yet."))
+        self.schedules = SchedulesPage(
+            paths, self.pages, default_scan=self._initial.default_scan, runner=runner
+        )
+        self.schedules.applied.connect(self._schedules_applied)
+        self.schedules.apply_failed.connect(self._schedules_failed)
+        self.pages.addTab(self.schedules, _("Scheduled scans"))
         self._advanced()
         self.error = QLabel("", self)
         self.error.setTextFormat(Qt.TextFormat.PlainText)
@@ -318,12 +328,6 @@ class SettingsDialog(QDialog):
         self._initial_filter_text = self.dupe_filter.text()
         self._row(form, _("Duplicate filter"), self.dupe_filter)
 
-    def _placeholder(self, title: str, message: str) -> None:
-        form = self._page(title)
-        label = QLabel(message, self)
-        label.setWordWrap(True)
-        form.addRow(label)
-
     def _advanced(self) -> None:
         form = self._page(_("Advanced"))
         self.metafiles = QCheckBox(_("Show NTFS metafiles (Windows only)"), self)
@@ -419,15 +423,45 @@ class SettingsDialog(QDialog):
 
     def accept(self) -> None:
         """Persist before changing live state; failures leave the original preferences intact."""
+        if self._pending_settings is not None or self.schedules.busy:
+            return
         try:
             candidate = self._candidate()
-            if self._paths is not None:
-                save_settings(candidate, self._paths)
+            paths = self._paths
+            if self.schedules.changed and paths is not None:
+                self._pending_settings = candidate
+                self.pages.setEnabled(False)
+                self.buttons.setEnabled(False)
+                self.schedules.apply(on_applied=partial(save_settings, candidate, paths))
+                return
+            if paths is not None:
+                save_settings(candidate, paths)
         except (OSError, ValueError) as error:
-            self.error.setText(
-                _("Could not save settings: {error}").format(error=_display_text(str(error)))
-            )
+            self._show_save_error(str(error))
             return
+        self._apply_settings(candidate)
+
+    def reject(self) -> None:
+        if self._pending_settings is None and not self.schedules.busy:
+            super().reject()
+
+    def _show_save_error(self, message: str) -> None:
+        self.error.setText(
+            _("Could not save settings: {error}").format(error=_display_text(message))
+        )
+
+    def _schedules_applied(self) -> None:
+        candidate, self._pending_settings = self._pending_settings, None
+        if candidate is not None:
+            self._apply_settings(candidate)
+
+    def _schedules_failed(self, message: str) -> None:
+        self._pending_settings = None
+        self.pages.setEnabled(True)
+        self.buttons.setEnabled(True)
+        self._show_save_error(message)
+
+    def _apply_settings(self, candidate: Settings) -> None:
         for name in (
             "theme",
             "locale",

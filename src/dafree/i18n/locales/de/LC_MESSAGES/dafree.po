@@ -706,9 +706,6 @@ msgstr "Scanprobleme"
 msgid "Scan progress"
 msgstr "Scanfortschritt"
 
-msgid "Scan scheduling is not available yet."
-msgstr "Die Scanplanung ist noch nicht verfügbar."
-
 msgid "Scan started."
 msgstr "Scan gestartet."
 
@@ -1745,3 +1742,134 @@ msgstr "Ja"
 #, python-brace-format
 msgid "{rule}: {value}"
 msgstr "{rule}: {value}"
+
+msgid "A schedule with this name already exists."
+msgstr "Ein Zeitplan mit diesem Namen ist bereits vorhanden."
+
+msgid "Alert rules, one per line"
+msgstr "Alarmregeln, eine pro Zeile"
+
+#, python-brace-format
+msgid "Could not save schedule: {error}"
+msgstr "Zeitplan konnte nicht gespeichert werden: {error}"
+
+msgid "Create scheduled scan"
+msgstr "Geplanten Scan erstellen"
+
+msgid "Cron expression"
+msgstr "Cron-Ausdruck"
+
+msgid "Desktop"
+msgstr "Desktop"
+
+msgid "Desktop and webhook"
+msgstr "Desktop und Webhook"
+
+msgid "Edit scheduled scan"
+msgstr "Geplanten Scan bearbeiten"
+
+msgid "Edit…"
+msgstr "Bearbeiten…"
+
+msgid "Enter a nonnegative snapshot count."
+msgstr "Geben Sie eine nichtnegative Anzahl von Snapshots ein."
+
+msgid "Example alert rules (free<10%, total>100GiB)"
+msgstr "Beispiele für Alarmregeln (free<10%, total>100GiB)"
+
+#, python-brace-format
+msgid "Invalid cron expression: {error}"
+msgstr "Ungültiger Cron-Ausdruck: {error}"
+
+msgid "Loading schedules…"
+msgstr "Zeitpläne werden geladen…"
+
+msgid "Minute, hour, day of month, month, day of week"
+msgstr "Minute, Stunde, Tag des Monats, Monat, Wochentag"
+
+msgid "New schedule…"
+msgstr "Neuer Zeitplan…"
+
+msgid "Next runs"
+msgstr "Nächste Ausführungen"
+
+msgid "Next three runs"
+msgstr "Nächste drei Ausführungen"
+
+msgid "No future runs match this expression."
+msgstr "Zu diesem Ausdruck gibt es keine zukünftigen Ausführungen."
+
+msgid "None"
+msgstr "Keine"
+
+msgid "Notification mode"
+msgstr "Benachrichtigungsart"
+
+msgid "Notifications"
+msgstr "Benachrichtigungen"
+
+msgid "Pending"
+msgstr "Ausstehend"
+
+msgid "Reload schedules"
+msgstr "Zeitpläne neu laden"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "Reports, FORMAT:PATH per line"
+msgstr "Berichte, FORMAT:PATH pro Zeile"
+
+msgid "Run now"
+msgstr "Jetzt ausführen"
+
+msgid "Run with elevated privileges"
+msgstr "Mit erhöhten Rechten ausführen"
+
+msgid "Running schedule…"
+msgstr "Geplanter Scan wird ausgeführt…"
+
+msgid "Saving schedules…"
+msgstr "Zeitpläne werden gespeichert…"
+
+#, python-brace-format
+msgid ""
+"Scan finished with {reports} reports, {alerts} alerts, and {issues} "
+"issues."
+msgstr ""
+"Scan abgeschlossen. Berichte: {reports}, Alarme: {alerts}, Probleme: "
+"{issues}."
+
+msgid "Schedule changes apply when you save."
+msgstr "Änderungen an Zeitplänen werden beim Speichern übernommen."
+
+msgid "Schedule name"
+msgstr "Name des Zeitplans"
+
+msgid "Scheduled scans…"
+msgstr "Geplante Scans…"
+
+msgid "Schedules are unavailable or busy."
+msgstr "Zeitpläne sind nicht verfügbar oder werden gerade verarbeitet."
+
+msgid "Snapshot directory"
+msgstr "Snapshot-Ordner"
+
+msgid "Snapshots to keep"
+msgstr "Anzahl aufzubewahrender Snapshots"
+
+msgid "Targets, one per line"
+msgstr "Scan-Ziele, eines pro Zeile"
+
+msgid "Use 1 to 40 lowercase letters, numbers, or hyphens."
+msgstr "Verwenden Sie 1 bis 40 Kleinbuchstaben, Ziffern oder Bindestriche."
+
+msgid "Webhook"
+msgstr "Webhook"
+
+msgid "Webhook URL"
+msgstr "Webhook-URL"
+
+#, python-brace-format
+msgid "csv, json, html, or pdf. Paths support {name} and {date}."
+msgstr "csv, json, html oder pdf. Pfade unterstützen {name} und {date}."
