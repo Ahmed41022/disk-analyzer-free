@@ -60,6 +60,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Added
 
+- Added release verification for six platform wheels and a clean build from the source distribution.
+
 - Added native scheduler backends and desktop or webhook alert notifications.
 
 - Added TOML schedule specifications, cron previews, and disk-space alerts.

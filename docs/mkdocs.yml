@@ -31,6 +31,7 @@ nav:
   - PDF report: reference/pdf-report.md
   - Schedule configuration: reference/schedules.md
   - Network shares: reference/network-shares.md
+  - Python distributions: reference/python-distributions.md
   - Treemap API: reference/treemap.md
   - Chart data: reference/charts.md
   - Largest files and folders: reference/top-view.md

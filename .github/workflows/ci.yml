@@ -416,6 +416,18 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
         if: runner.os == 'Windows'
       - uses: pypa/cibuildwheel@v4.3.5
+        env:
+          # The Windows MFT tests launch the installed CLI with a restricted token.
+          CIBW_TEST_COMMAND_WINDOWS: 'python "{project}/tools/wheel_smoke.py"'
+          CIBW_TEST_EXTRAS_WINDOWS: ""
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: runner.os == 'Windows'
+        with:
+          python-version: "3.12.10"
+          architecture: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
+      - name: Run installed-wheel tests on Windows
+        if: runner.os == 'Windows'
+        run: python tools/test_windows_wheel.py wheelhouse
       - uses: actions/upload-artifact@v7
         with:
           name: wheel-${{ matrix.os }}

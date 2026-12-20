@@ -1817,7 +1817,7 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
 
 ### M10 — Packaging, portable mode, polish, release v1.0
 
-- [ ] **T10.1 — Wheels (pip distribution)**
+- [x] **T10.1 — Wheels (pip distribution)**
   - **Files:** M `pyproject.toml` (`[tool.cibuildwheel]`: `build = "cp312-*"` (abi3), `skip = "*-musllinux_* *-win32 *-manylinux_i686"`, `test-extras = ["dev"]`, `test-command = "pytest {project}/tests/unit {project}/tests/integration -m 'not slow and not gui' -q"`, `linux.manylinux-x86_64-image = "manylinux_2_28"`, `macos.archs = ["arm64", "x86_64"]`, `macos.environment = {MACOSX_DEPLOYMENT_TARGET="13.0"}`, `windows.archs = ["AMD64", "ARM64"]` (ARM64 tests skipped when cross-compiling)).
   - **Behavior:** sdist includes `core/`, `bindings/`, `cmake/`, `src/`, locales; wheels contain compiled `.mo` files and `_core` abi3 module. Optional publishing to PyPI via trusted publishing when the repository variable `PUBLISH_PYPI=true` (§7.4).
   - **Depends on:** M2

@@ -1,9 +1,12 @@
 """Exercise the installed abi3 wheel outside the source checkout."""
 
+import argparse
+import gettext
 import importlib.metadata
 import importlib.util
 import platform
 import sys
+import sysconfig
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -19,21 +22,60 @@ from dafree.api import (
 )
 
 
-def main() -> None:
-    """Reject incorrect wheel tags, checkout imports, and broken native scanning."""
-    metadata = importlib.metadata.distribution("disk-analyzer-free").read_text("WHEEL")
-    if metadata is None or "Tag: cp312-abi3-" not in metadata:
+def verify_wheel_layout() -> None:
+    """Verify ABI tags, import location, notices, and compiled message catalogues."""
+    distribution = importlib.metadata.distribution("disk-analyzer-free")
+    metadata = distribution.read_text("WHEEL") or ""
+    tags = [line for line in metadata.splitlines() if line.startswith("Tag: ")]
+    if not tags or any(not tag.startswith("Tag: cp312-abi3-") for tag in tags):
         raise RuntimeError("Expected a cp312-abi3 wheel")
+
     spec = importlib.util.find_spec("dafree._core")
     if spec is None or spec.origin is None:
         raise RuntimeError("Native extension is missing")
-    if not Path(spec.origin).resolve().is_relative_to(Path(sys.prefix).resolve()):
+    extension = Path(spec.origin).resolve()
+    if not extension.is_relative_to(Path(sysconfig.get_path("platlib")).resolve()):
         raise RuntimeError("Native extension must come from the installed wheel")
-    license_path = Path(spec.origin).parent / "licenses" / "PCRE2.txt"
-    if not license_path.is_file() or "Redistribution" not in license_path.read_text(
-        encoding="utf-8"
+
+    files = distribution.files or ()
+    installed_licenses = {
+        path.as_posix().split(".dist-info/licenses/", 1)[1]
+        for path in files
+        if ".dist-info/licenses/" in path.as_posix() and path.locate().is_file()
+    }
+    missing = {
+        "LICENSE",
+        "LICENSES/Unicode-Data-Files-and-Software-License.txt",
+    } - installed_licenses
+    if missing:
+        raise RuntimeError(
+            f"Installed wheel is missing license files: {', '.join(sorted(missing))}"
+        )
+
+    package = extension.parent
+    notices = package / "licenses"
+    for filename in (
+        "BLAKE3.txt",
+        "nanobind.txt",
+        "PCRE2.txt",
+        "robin-map.txt",
+        "xxHash.txt",
+        "ZSTD.txt",
     ):
+        if not (notices / filename).read_bytes():
+            raise RuntimeError(f"Installed wheel license file is empty: {filename}")
+    if "Redistribution" not in (notices / "PCRE2.txt").read_text(encoding="utf-8"):
         raise RuntimeError("Installed wheel must include the linked PCRE2 license")
+
+    for locale in ("en_US", "ar", "de"):
+        catalogue = package / "i18n" / "locales" / locale / "LC_MESSAGES" / "dafree.mo"
+        with catalogue.open("rb") as stream:
+            gettext.GNUTranslations(stream)
+
+
+def main() -> None:
+    """Exercise native scanning, regular expressions, and units from the installed wheel."""
+    verify_wheel_layout()
     with TemporaryDirectory(prefix="dafree-wheel-") as directory:
         root = Path(directory)
         payload = b"wheel verification"
@@ -58,5 +100,33 @@ def main() -> None:
     print(f"Verified cp312-abi3 wheel on {platform.system()} / Python {platform.python_version()}")
 
 
+def run_tests(*, skip_mounts: bool) -> int:
+    """Run headless tests against the wheel already loaded by the smoke checks."""
+    import pytest  # noqa: PLC0415 -- The smoke check also runs in runtime-only installs.
+
+    project = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(project))  # Source checkout uses a src/ layout; import tests and tools.
+    markers = "not slow and not gui"
+    if skip_mounts:
+        markers += " and not needs_mounts"
+    return pytest.main(
+        [
+            "-p",
+            "no:pytest-qt",
+            "-q",
+            "-m",
+            markers,
+            str(project / "tests" / "unit"),
+            str(project / "tests" / "integration"),
+        ]
+    )
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--pytest", action="store_true", help="Run the headless test suite")
+    parser.add_argument("--skip-mounts", action="store_true", help="Skip the mount tests in pytest")
+    args = parser.parse_args()
     main()
+    if args.pytest:
+        raise SystemExit(run_tests(skip_mounts=args.skip_mounts))
