@@ -6,6 +6,7 @@ import ntpath
 import os
 import re
 import secrets
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -177,7 +178,11 @@ def _common_volume(tree: api.Tree) -> api.VolumeInfo | None:
 
 
 def run_scheduled(
-    name: str, *, paths: AppPaths | None = None, locale: str | None = None
+    name: str,
+    *,
+    paths: AppPaths | None = None,
+    locale: str | None = None,
+    notifier: Callable[[ScheduleSpec, Sequence[AlertHit], Sequence[Path]], None] | None = None,
 ) -> RunOutcome:
     """Run a schedule, publishing only a completed scan and never replacing reports.
 
@@ -211,5 +216,6 @@ def run_scheduled(
             if any(isinstance(rule, (FreeBelow, FreePctBelow)) for rule in spec.alerts):
                 volume = _common_volume(result.tree)
             hits = evaluate(spec.alerts, result.tree, previous, volume)
-            notify(spec, hits, reports)
+            publish = notify if notifier is None else notifier
+            publish(spec, hits, reports)
         return RunOutcome(snapshot, reports, tuple(hits), result.summary.issues.total)

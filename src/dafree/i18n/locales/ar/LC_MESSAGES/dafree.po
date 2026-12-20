@@ -705,9 +705,6 @@ msgstr "مشكلات الفحص"
 msgid "Scan progress"
 msgstr "تقدم الفحص"
 
-msgid "Scan scheduling is not available yet."
-msgstr "جدولة الفحوصات غير متاحة بعد."
-
 msgid "Scan started."
 msgstr "بدأ الفحص."
 
@@ -1744,3 +1741,134 @@ msgstr "نعم"
 #, python-brace-format
 msgid "{rule}: {value}"
 msgstr "{rule}: {value}"
+
+msgid "A schedule with this name already exists."
+msgstr "يوجد جدول بهذا الاسم بالفعل."
+
+msgid "Alert rules, one per line"
+msgstr "قواعد التنبيه، قاعدة لكل سطر"
+
+#, python-brace-format
+msgid "Could not save schedule: {error}"
+msgstr "تعذر حفظ الجدول: {error}"
+
+msgid "Create scheduled scan"
+msgstr "إنشاء فحص مجدول"
+
+msgid "Cron expression"
+msgstr "تعبير كرون"
+
+msgid "Desktop"
+msgstr "سطح المكتب"
+
+msgid "Desktop and webhook"
+msgstr "سطح المكتب وإشعار ويب"
+
+msgid "Edit scheduled scan"
+msgstr "تعديل فحص مجدول"
+
+msgid "Edit…"
+msgstr "تعديل…"
+
+msgid "Enter a nonnegative snapshot count."
+msgstr "أدخل عددًا غير سالب للقطات."
+
+msgid "Example alert rules (free<10%, total>100GiB)"
+msgstr "أمثلة على قواعد التنبيه (free<10%، total>100GiB)"
+
+#, python-brace-format
+msgid "Invalid cron expression: {error}"
+msgstr "تعبير كرون غير صالح: {error}"
+
+msgid "Loading schedules…"
+msgstr "جارٍ تحميل الجداول…"
+
+msgid "Minute, hour, day of month, month, day of week"
+msgstr "الدقيقة، الساعة، يوم الشهر، الشهر، يوم الأسبوع"
+
+msgid "New schedule…"
+msgstr "جدول جديد…"
+
+msgid "Next runs"
+msgstr "مرات التشغيل التالية"
+
+msgid "Next three runs"
+msgstr "مرات التشغيل الثلاث التالية"
+
+msgid "No future runs match this expression."
+msgstr "لا توجد مرات تشغيل مستقبلية تطابق هذا التعبير."
+
+msgid "None"
+msgstr "بلا إشعارات"
+
+msgid "Notification mode"
+msgstr "طريقة الإشعار"
+
+msgid "Notifications"
+msgstr "الإشعارات"
+
+msgid "Pending"
+msgstr "قيد الانتظار"
+
+msgid "Reload schedules"
+msgstr "إعادة تحميل الجداول"
+
+msgid "Remove"
+msgstr "إزالة"
+
+msgid "Reports, FORMAT:PATH per line"
+msgstr "التقارير، FORMAT:PATH في كل سطر"
+
+msgid "Run now"
+msgstr "تشغيل الآن"
+
+msgid "Run with elevated privileges"
+msgstr "التشغيل بامتيازات مرتفعة"
+
+msgid "Running schedule…"
+msgstr "جارٍ تشغيل الفحص المجدول…"
+
+msgid "Saving schedules…"
+msgstr "جارٍ حفظ الجداول…"
+
+#, python-brace-format
+msgid ""
+"Scan finished with {reports} reports, {alerts} alerts, and {issues} "
+"issues."
+msgstr ""
+"اكتمل الفحص. عدد التقارير {reports} والتنبيهات {alerts} والمشكلات "
+"{issues}."
+
+msgid "Schedule changes apply when you save."
+msgstr "تُطبّق تغييرات الجداول عند الحفظ."
+
+msgid "Schedule name"
+msgstr "اسم الجدول"
+
+msgid "Scheduled scans…"
+msgstr "الفحوصات المجدولة…"
+
+msgid "Schedules are unavailable or busy."
+msgstr "الجداول غير متاحة أو قيد المعالجة."
+
+msgid "Snapshot directory"
+msgstr "مجلد اللقطات"
+
+msgid "Snapshots to keep"
+msgstr "عدد اللقطات المراد الاحتفاظ بها"
+
+msgid "Targets, one per line"
+msgstr "أهداف الفحص، هدف لكل سطر"
+
+msgid "Use 1 to 40 lowercase letters, numbers, or hyphens."
+msgstr "استخدم من 1 إلى 40 حرفًا لاتينيًا صغيرًا أو رقمًا أو شرطة."
+
+msgid "Webhook"
+msgstr "إشعار ويب"
+
+msgid "Webhook URL"
+msgstr "عنوان إشعار الويب"
+
+#, python-brace-format
+msgid "csv, json, html, or pdf. Paths support {name} and {date}."
+msgstr "csv أو json أو html أو pdf. تدعم المسارات {name} و{date}."
