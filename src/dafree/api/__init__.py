@@ -63,6 +63,7 @@ from dafree.api.treemap import (
 )
 from dafree.api.types import (
     Backend,
+    DirectoryTiming,
     EntryKind,
     ExcludeRules,
     ExtCategory,
@@ -227,6 +228,7 @@ __all__ = [
     "DiffStatus",
     "DiffTree",
     "DiffView",
+    "DirectoryTiming",
     "DupGroup",
     "DupJob",
     "DupOptions",

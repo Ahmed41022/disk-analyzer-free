@@ -236,6 +236,14 @@ class ScanProgress:
 
 
 @dataclass(frozen=True)
+class DirectoryTiming:
+    """Elapsed directory-read time on a network volume."""
+
+    path: str
+    elapsed_us: int
+
+
+@dataclass(frozen=True)
 class ScanSummary:
     """Final scan totals and cancellation status."""
 
@@ -246,6 +254,7 @@ class ScanSummary:
     elapsed_ms: int
     issues: IssueSummary
     cancelled: bool
+    slowest_dirs: tuple[DirectoryTiming, ...] = ()
 
 
 @dataclass(frozen=True)

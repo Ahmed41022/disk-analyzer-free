@@ -105,11 +105,15 @@ class VolumeList(QWidget):
             self.loaded.emit()
 
     def set_volumes(self, volumes: list[api.VolumeInfo]) -> None:
-        """Offer positive-capacity mounts once; omit kernel pseudo-filesystems."""
+        """Show mounted volumes with capacity and detected network volumes."""
         self.list.clear()
         seen: set[str] = set()
         for volume in volumes:
-            if not volume.mount or volume.total <= 0 or volume.mount in seen:
+            if (
+                not volume.mount
+                or (volume.total <= 0 and not volume.is_network)
+                or volume.mount in seen
+            ):
                 continue
             seen.add(volume.mount)
             self._add_volume(volume)
@@ -140,19 +144,27 @@ class VolumeList(QWidget):
         label = QLabel(title, row)
         label.setTextFormat(Qt.TextFormat.PlainText)
         details.addWidget(label)
-        bar = QProgressBar(row)
-        bar.setRange(0, 1000)
-        bar.setValue(round((volume.total - min(volume.free, volume.total)) / volume.total * 1000))
-        free = _format_size(volume.free, self._settings.units, self._settings.unit_style)
-        total = _format_size(volume.total, self._settings.units, self._settings.unit_style)
-        description = _("{free} free of {total}").format(free=free, total=total)
-        bar.setFormat(description)
-        bar.setAccessibleName(_("{mount}: {capacity}").format(mount=mount, capacity=description))
+        if volume.total > 0:
+            bar = QProgressBar(row)
+            bar.setRange(0, 1000)
+            bar.setValue(
+                round((volume.total - min(volume.free, volume.total)) / volume.total * 1000)
+            )
+            free = _format_size(volume.free, self._settings.units, self._settings.unit_style)
+            total = _format_size(volume.total, self._settings.units, self._settings.unit_style)
+            description = _("{free} free of {total}").format(free=free, total=total)
+            bar.setFormat(description)
+            bar.setAccessibleName(
+                _("{mount}: {capacity}").format(mount=mount, capacity=description)
+            )
+            details.addWidget(bar)
+        else:
+            description = _("Capacity unavailable")
+            details.addWidget(QLabel(description, row))
         item.setData(
             Qt.ItemDataRole.AccessibleTextRole,
             _("{mount}: {capacity}").format(mount=mount, capacity=description),
         )
-        details.addWidget(bar)
         layout.addLayout(details, 1)
         item.setSizeHint(row.sizeHint())
         self.list.setItemWidget(item, row)

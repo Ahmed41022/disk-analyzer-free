@@ -93,6 +93,7 @@ struct VolumeInfo {
     std::uint32_t cluster_size = 0;
     bool is_network = false, is_removable = false, supports_mft = false;
     std::optional<bool> is_rotational;
+    bool stable_file_ids = true;
 };
 
 /// Provenance, effective options, and diagnostics associated with a tree.

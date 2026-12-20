@@ -140,7 +140,9 @@ class ScanDialog(QDialog):
     def _build_target_controls(self, layout: QVBoxLayout) -> None:
         row = QHBoxLayout()
         self.path = QLineEdit(self)
-        self.path.setPlaceholderText(_("Folder path"))
+        self.path.setPlaceholderText(
+            _("Folder or network share path") if _WINDOWS else _("Folder path")
+        )
         self.path.setAccessibleName(_("Folder path"))
         row.addWidget(self.path, 1)
         self.add_path = QPushButton(_("Add path"), self)

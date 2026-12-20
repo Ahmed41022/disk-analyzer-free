@@ -173,6 +173,10 @@ void bind_scan_types(nb::module_ &module) {
         .def_ro("state", &ScanProgress::state)
         .def_ro("est_total", &ScanProgress::est_total)
         .def_ro("mode", &ScanProgress::mode);
+    nb::class_<DirectoryTiming>(module, "DirectoryTiming", nb::is_final(),
+                                "Time spent reading one directory on a network volume.")
+        .def_prop_ro("path", [](const DirectoryTiming &value) { return decode_native(value.path); })
+        .def_ro("elapsed_us", &DirectoryTiming::elapsed_us);
     nb::class_<ScanSummary>(module, "ScanSummary", nb::is_final(),
                             "Final scan entry and byte totals.")
         .def_ro("files", &ScanSummary::files)
@@ -181,7 +185,8 @@ void bind_scan_types(nb::module_ &module) {
         .def_ro("alloc", &ScanSummary::alloc)
         .def_ro("elapsed_ms", &ScanSummary::elapsed_ms)
         .def_ro("issues", &ScanSummary::issues)
-        .def_ro("cancelled", &ScanSummary::cancelled);
+        .def_ro("cancelled", &ScanSummary::cancelled)
+        .def_ro("slowest_dirs", &ScanSummary::slowest_dirs);
 
     nb::register_exception_translator([](const std::exception_ptr &exception, void *) {
         try {

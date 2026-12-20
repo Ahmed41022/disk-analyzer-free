@@ -88,6 +88,9 @@ constexpr auto case_insensitive_paths() noexcept -> bool {
 /// Convert an absolute Windows drive or UNC path to verbatim form.
 auto to_verbatim(std::string_view path) -> std::string;
 
+/// Recognize known network filesystem names or Linux statfs magic values.
+auto is_network_fs(std::string_view type, std::uint64_t magic = 0) noexcept -> bool;
+
 /// List direct children without following symbolic links.
 auto read_dir(std::string_view dir) -> DirListing;
 /// List direct children while explicitly following the final directory link.

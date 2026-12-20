@@ -142,6 +142,8 @@ def _wait(ctx: click.Context, handle: api.ScanHandle, show_progress: bool) -> ap
     for notice in handle.drain_notices():
         if notice.kind is api.NoticeKind.FAST_MODE_UNAVAILABLE:
             click.echo(f"FastModeUnavailable: {notice.detail}", err=True)
+        elif notice.kind is api.NoticeKind.HARDLINK_DEDUP_DISABLED:
+            click.echo(f"HardlinkDedupDisabled: {notice.detail}", err=True)
     return handle.take_result()
 
 
@@ -256,12 +258,17 @@ def scan_command(  # noqa: PLR0913 -- Click supplies independent scan options.
                 )
             stream.flush()
         if stats_json is not None:
-            stats = {
+            stats: dict[str, object] = {
                 "wall_ms": (perf_counter_ns() - started) / 1_000_000,
                 "peak_rss_bytes": api.platform.peak_rss(),
                 "nodes": len(tree) - 1,
                 "mode": tree.meta().mode.name.lower(),
             }
+            if result.summary.slowest_dirs:
+                stats["slowest_dirs"] = [
+                    {"path": timing.path, "elapsed_us": timing.elapsed_us}
+                    for timing in result.summary.slowest_dirs
+                ]
             with stats_json.open("x", encoding="utf-8") as stats_file:
                 json.dump(stats, stats_file)
                 stats_file.write("\n")

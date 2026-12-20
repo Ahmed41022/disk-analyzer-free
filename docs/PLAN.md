@@ -1809,7 +1809,7 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
   - **Depends on:** T9.6, T4.10
   - **Acceptance:** `test_schedule_form_validates_cron_and_previews_next_runs`.
 
-- [ ] **T9.8 — Network shares**
+- [x] **T9.8 — Network shares**
   - **Files:** M `core/src/platform/*/volume*.cpp`, M `core/src/scan/engine.cpp`, M `scan_dialog.py`, C `tests/integration/test_network.py`.
   - **Behavior:** UNC paths and mapped drives accepted on Windows; network volumes listed in the sidebar (Windows mapped drives via `GetLogicalDriveStringsW` + `GetDriveTypeW`; POSIX via mount table + fs type). Network FS: default 16 threads, `kAllocUnreliable` on all nodes, MFT never attempted, per-directory latency tracked (summary lists the 10 slowest dirs). Disconnects produce `Io` issues; scan continues. On Linux SMB/CIFS mounts without `serverino`, inode numbers may collide ⇒ hard-link dedup disabled with `Notice::HardlinkDedupDisabled`.
   - **Depends on:** T1.12
