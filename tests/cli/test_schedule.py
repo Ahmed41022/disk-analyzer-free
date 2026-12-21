@@ -19,10 +19,12 @@ from dafree.schedule.spec import ScheduleSpec
 class _Scheduler:
     def __init__(self) -> None:
         self.tasks: set[str] = set()
+        self.install_command: tuple[str, ...] = ()
 
     def install(self, spec: ScheduleSpec, exe: Sequence[str]) -> None:
         assert exe
         self.tasks.add(spec.name)
+        self.install_command = tuple(exe)
 
     def list(self) -> list[InstalledTask]:
         return [InstalledTask(name, "fake") for name in sorted(self.tasks)]
@@ -165,3 +167,35 @@ def test_relative_target_is_bound_at_registration(
     result = CliRunner().invoke(cli, ["schedule", "run", "daily"])
     assert result.exit_code == Exit.ALERT, result.output
     assert scheduler.tasks == {"daily"}
+
+
+def test_explicit_portable_schedule_uses_its_data_and_passes_flag_to_worker(
+    target: Path, tmp_path: Path, scheduler: _Scheduler, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    directory = tmp_path / "portable install"
+    directory.mkdir()
+    launcher = directory / ("dafree.exe" if sys.platform == "win32" else "dafree")
+    launcher.touch()
+    monkeypatch.setattr(sys, "argv", [str(launcher)])
+    runner = CliRunner()
+    result = runner.invoke(
+        cli,
+        [
+            "--portable",
+            "schedule",
+            "add",
+            "--name",
+            "daily",
+            "--cron",
+            "0 3 * * *",
+            "--target",
+            str(target),
+        ],
+    )
+
+    assert result.exit_code == Exit.OK, result.output
+    assert scheduler.install_command == (str(directory.resolve() / launcher.name), "--portable")
+    assert (directory / "data" / "schedules" / "daily.toml").is_file()
+    result = runner.invoke(cli, [*scheduler.install_command[1:], "schedule", "run", "daily"])
+    assert result.exit_code == Exit.OK, result.output
+    assert not (tmp_path / "config").exists()

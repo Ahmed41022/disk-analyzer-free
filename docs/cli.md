@@ -15,7 +15,7 @@ for scan-specific options.
 | `--progress auto\|always\|never` | Select progress output policy for commands that report progress. |
 | `--threads N` | Set the requested worker count. `0` selects it automatically. |
 | `--config FILE` | Read global option defaults from TOML. Explicit command-line options take precedence. |
-| `--portable` | Request portable mode. This currently reports a usage error until T10.2 supplies portable storage. |
+| `--portable` | Use portable storage beside the executable. See [portable mode](guide/portable.md). |
 
 The TOML file uses top-level long option names without the leading dashes.
 For example, `threads = 4`, `format = "json"` and `no-color = true` set three
@@ -260,8 +260,9 @@ Preferences include theme (`system`, `light`, `dark`), locale, unit mode/style,
 column visibility/width/order, scan defaults, duplicate defaults, window geometry,
 shortcuts, and treemap defaults. Recent targets retain at most ten entries, most
 recent first. These preferences do not enable features from deferred tasks.
-Portable detection is a stub until T10.2; explicit portable requests report an
-error rather than silently use normal directories.
+Portable mode stores settings beside the executable in `data/settings.json`.
+If portable storage cannot be used, a warning is displayed and normal
+application folders are used for the session. See [portable mode](guide/portable.md).
 
 ## Test isolation
 

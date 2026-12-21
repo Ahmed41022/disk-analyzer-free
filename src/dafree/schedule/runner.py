@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
+from dafree.paths import AppPaths
 from dafree.schedule.spec import ScheduleSpec
 
 
@@ -125,13 +126,23 @@ def write_atomic(path: Path, data: bytes) -> None:
             pending.unlink(missing_ok=True)
 
 
-def scheduled_executable() -> list[str]:
+def scheduled_executable(paths: AppPaths | None = None) -> list[str]:
     """Return the application launcher that the OS task should invoke."""
-    if not getattr(sys, "frozen", False):
-        return [sys.executable, "-m", "dafree"]
     current = Path(sys.executable)
-    console = current.with_name("dafree.exe" if sys.platform == "win32" else "dafree")
-    return [str(console if console.is_file() else current)]
+    name = "dafree.exe" if sys.platform == "win32" else "dafree"
+    portable_directory = paths.data.parent if paths is not None and paths.portable else None
+    console = (portable_directory or current.parent) / name
+    if getattr(sys, "frozen", False):
+        command = [str(console if console.is_file() else current)]
+    elif portable_directory is not None and console.is_file():
+        command = [str(console)]
+    else:
+        if portable_directory is not None and current.parent.resolve() != portable_directory:
+            raise SchedulerError(f"Could not find the portable CLI launcher at {console}")
+        command = [sys.executable, "-m", "dafree"]
+    if portable_directory is not None:
+        command.append("--portable")
+    return command
 
 
 def default_scheduler(runner: CommandRunner | None = None) -> OsScheduler:

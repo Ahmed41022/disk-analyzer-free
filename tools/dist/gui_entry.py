@@ -9,7 +9,8 @@ from dafree.gui.app import main as gui_main
 def main(argv: list[str] | None = None) -> int:
     """Allow installed scheduler jobs to run without opening a window."""
     args = sys.argv[1:] if argv is None else argv
-    if args[:2] == ["schedule", "run"]:
+    command = args[1:] if args[:1] == ["--portable"] else args
+    if command[:2] == ["schedule", "run"]:
         return cli_main(args)
     return gui_main(args)
 

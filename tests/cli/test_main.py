@@ -118,11 +118,54 @@ def test_keyboard_interrupt_cancels_once_and_preserves_output(
     assert events == ["cancelled"]
 
 
-def test_unit_flags_conflict_and_portable_is_explicit() -> None:
+def test_unit_flags_conflict() -> None:
     runner = CliRunner()
     conflict = runner.invoke(cli, ["--si", "--iec-labels", "config", "path"])
     assert conflict.exit_code == Exit.USAGE
     assert "cannot be combined" in conflict.stderr
-    portable = runner.invoke(cli, ["--portable", "config", "path"])
-    assert portable.exit_code == Exit.USAGE
-    assert "Portable mode is not available yet" in portable.stderr
+
+
+def test_portable_flag_selects_and_saves_preferences(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    install = tmp_path / "portable install"
+    install.mkdir()
+    launcher = install / "dafree.exe"
+    launcher.touch()
+    fallback = tmp_path / "fallback"
+    monkeypatch.setattr("sys.argv", [str(launcher)])
+    monkeypatch.setenv("DAFREE_CONFIG_DIR", str(fallback))
+    monkeypatch.delenv("DAFREE_PORTABLE", raising=False)
+    runner = CliRunner()
+    target = install.resolve() / "data" / "settings.json"
+
+    result = runner.invoke(cli, ["--portable", "config", "path"])
+    assert result.exit_code == Exit.OK
+    assert Path(result.stdout.strip()) == target
+    assert not target.parent.exists()
+
+    result = runner.invoke(cli, ["--portable", "config", "set", "theme", "dark"])
+    assert result.exit_code == Exit.OK
+    assert target.is_file()
+    assert runner.invoke(cli, ["--portable", "config", "get", "theme"]).stdout.strip() == '"dark"'
+    assert Path(runner.invoke(cli, ["config", "path"]).stdout.strip()) == fallback / "settings.json"
+    assert not fallback.exists()
+
+
+def test_portable_fallback_warns_once_on_stderr(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    install = tmp_path / "portable install"
+    install.mkdir()
+    launcher = install / "dafree.exe"
+    launcher.touch()
+    (install / "data").touch()
+    fallback = tmp_path / "fallback"
+    monkeypatch.setattr("sys.argv", [str(launcher)])
+    monkeypatch.setenv("DAFREE_CONFIG_DIR", str(fallback))
+    result = CliRunner().invoke(cli, ["--locale", "en", "--portable", "config", "path"])
+
+    assert result.exit_code == Exit.OK
+    assert Path(result.stdout.strip()) == fallback / "settings.json"
+    assert result.stderr.count("Using normal application folders for this session.") == 1
+    assert not fallback.exists()

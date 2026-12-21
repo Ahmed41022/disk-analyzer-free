@@ -258,8 +258,6 @@ def test_paths_detection_is_non_creating(tmp_path: Path) -> None:
     assert all(p.is_relative_to(root) for p in (paths.data, paths.logs, paths.snapshots))
     assert not root.exists()
     assert not paths.portable
-    with pytest.raises(NotImplementedError, match="Portable"):
-        detect(cli_flag=True, env={})
 
 
 def test_normal_paths_use_platformdirs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -287,13 +285,19 @@ def test_normal_paths_use_platformdirs(tmp_path: Path, monkeypatch: pytest.Monke
 def test_config_path_does_not_create_directory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Path inspection is read-only, including an unsupported portable request."""
+    """Path inspection leaves normal and portable directories uncreated."""
     directory = tmp_path / "not-created"
+    launcher = tmp_path / "dafree.exe"
+    launcher.touch()
+    monkeypatch.setattr("sys.argv", [str(launcher)])
     monkeypatch.setenv("DAFREE_CONFIG_DIR", str(directory))
+    monkeypatch.delenv("DAFREE_PORTABLE", raising=False)
     result = CliRunner().invoke(cli, ["config", "path"])
     assert result.exit_code == 0
     assert Path(result.output.strip()) == directory / "settings.json"
     monkeypatch.setenv("DAFREE_PORTABLE", "1")
     result = CliRunner().invoke(cli, ["config", "path"])
-    assert result.exit_code == Exit.USAGE
+    assert result.exit_code == Exit.OK
+    assert Path(result.stdout.strip()) == tmp_path.resolve() / "data" / "settings.json"
     assert not directory.exists()
+    assert not (tmp_path / "data").exists()

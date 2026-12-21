@@ -1171,7 +1171,14 @@ msgstr ""
 msgid "Pie chart"
 msgstr ""
 
-msgid "Portable mode is not available yet"
+msgid ""
+"Portable application folders cannot be used safely. Using normal "
+"application folders for this session."
+msgstr ""
+
+msgid ""
+"Portable mode is unavailable in macOS app bundles. Using normal "
+"application folders for this session."
 msgstr ""
 
 msgid "Prefix bytes"

@@ -2,6 +2,28 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0124 — 2026-12-21 — Keep portable application data beside the launcher
+
+**Question**
+
+How should portable sessions select and protect application storage?
+
+**Choice**
+
+Use the executable's directory when `--portable`, `DAFREE_PORTABLE=1` or a
+regular `portable.txt` marker requests portable mode. Store settings, logs,
+snapshots and schedules beneath `data`. Check existing managed paths and write
+access before selecting them. Warn and use normal application folders for the
+session when portable storage is unsafe or unavailable. macOS app bundles use
+normal folders. Bind the chosen paths for the CLI or GUI session.
+
+**Reasoning**
+
+The shared data directory lets the CLI and desktop use the same preferences.
+Checking paths and write access avoids following redirected storage and gives
+users a clear warning before fallback. Application bundles can be read-only
+and are unsuitable for storing mutable portable data.
+
 ## D-0123 — 2026-12-20 — Verify Python release distributions
 
 **Question**

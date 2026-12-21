@@ -1,0 +1,5 @@
+Disk Analyzer Free portable mode
+
+Keep this file beside DiskAnalyzerFree.exe to enable portable mode.
+The application stores its settings, logs, and snapshots in the data folder
+beside the executable. Extract the complete ZIP into a folder you can write to.

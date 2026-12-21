@@ -146,12 +146,61 @@ jobs:
             property-campaign-*.log
           retention-days: 14
 
+  portable-e2e:
+    name: Windows portable ZIP
+    if: github.event_name != 'pull_request'
+    runs-on: windows-2025
+    timeout-minutes: 35
+    env:
+      PYTHONUTF8: "1"
+      QT_QPA_PLATFORM: offscreen
+      CMAKE_BUILD_PARALLEL_LEVEL: "3"
+      SKBUILD_CMAKE_BUILD_TYPE: Release
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements/freeze.txt
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+      - name: Install locked freezing tools
+        run: python -m pip install --require-hashes -r requirements/freeze.txt
+      - name: Install package (MSVC)
+        env:
+          CMAKE_GENERATOR: Ninja
+          CC: cl
+          CXX: cl
+          SKBUILD_CMAKE_ARGS: -DDAFREE_REQUIRE_MSVC=ON
+        run: python -m pip install ".[gui]" pytest pytest-timeout
+      - name: Freeze actual GUI
+        run: python tools/dist/build_frozen.py --out dist/frozen-smoke
+      - name: Verify the Windows portable ZIP
+        env:
+          DAFREE_PORTABLE_ZIP: ${{ github.workspace }}/dist/DiskAnalyzerFree-portable.zip
+        run: |
+          python tools/dist/make_portable.py --bundle dist/frozen-smoke/DiskAnalyzerFree --out "$DAFREE_PORTABLE_ZIP"
+          python -m pytest tests/e2e/test_portable_zip.py --junitxml=portable-junit.xml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: windows-portable-zip-results
+          path: portable-junit.xml
+          if-no-files-found: warn
+          retention-days: 14
+
   report-failure:
     if: >-
       always() && github.ref == 'refs/heads/main' &&
       (contains(needs.*.result, 'failure') ||
-       (needs.fuzz.result == 'success' && needs.property-long.result == 'success'))
-    needs: [fuzz, property-long]
+       (needs.fuzz.result == 'success' && needs.property-long.result == 'success' &&
+        needs.portable-e2e.result == 'success'))
+    needs: [fuzz, property-long, portable-e2e]
     runs-on: ubuntu-24.04
     permissions:
       actions: read

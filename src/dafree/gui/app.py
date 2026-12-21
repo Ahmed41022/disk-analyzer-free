@@ -41,7 +41,7 @@ from dafree.gui.main_window import MainWindow, create_main_window
 from dafree.gui.theme.palette import apply_palette
 from dafree.gui.views.tree_tab import TreeTab
 from dafree.i18n import _, is_rtl, setup
-from dafree.paths import AppPaths, detect
+from dafree.paths import AppPaths, detect, using_paths
 from dafree.settings import Settings, load_settings
 
 _STATE_NAME = "dafree.application"
@@ -177,7 +177,8 @@ def _self_test(arguments: list[str]) -> int:
         with TemporaryDirectory(prefix="dafree-self-test-") as directory:
             root = Path(directory)
             paths = AppPaths(root / "config", root / "data", root / "logs", root / "snaps", False)
-            report = _run_self_test(target, expected, paths)
+            with using_paths(paths):
+                report = _run_self_test(target, expected, paths)
     except Exception as error:
         report.update(ok=False, error=str(error))
     print(json.dumps(report, ensure_ascii=True))
@@ -428,20 +429,53 @@ def build_app(argv: list[str], paths: AppPaths, settings: Settings) -> QApplicat
     return app
 
 
-def main(argv: list[str] | None = None) -> int:
+def _portable_arguments(arguments: list[str]) -> tuple[bool, list[str]]:
+    """Remove the portable option from launch targets while honoring a literal separator."""
+    portable = False
+    targets: list[str] = []
+    for index, argument in enumerate(arguments):
+        if argument == "--":
+            targets.extend(arguments[index + 1 :])
+            break
+        if argument == "--portable":
+            portable = True
+        else:
+            targets.append(argument)
+    return portable, targets
+
+
+def main(argv: list[str] | None = None, *, portable: bool = False) -> int:
     """Launch one desktop instance; explicit argv contains arguments after the program name."""
     # Validate the optional runtime before reading configuration, including when
     # an embedding process has already cached this bootstrap module.
-    from PySide6.QtWidgets import QApplication  # noqa: PLC0415
+    from PySide6.QtWidgets import QApplication  # noqa: F401, PLC0415
 
-    arguments = sys.argv[1:] if argv is None else argv
-    if any(arg.split("=", maxsplit=1)[0] in {"--self-test", "--expect-size"} for arg in arguments):
+    launch_arguments = sys.argv[1:] if argv is None else argv
+    portable_option, arguments = _portable_arguments(launch_arguments)
+    portable = portable or portable_option
+    options = (
+        launch_arguments[: launch_arguments.index("--")]
+        if "--" in launch_arguments
+        else launch_arguments
+    )
+    if any(arg.split("=", maxsplit=1)[0] in {"--self-test", "--expect-size"} for arg in options):
         return _self_test(arguments)
-    paths = detect()
+    warnings: list[str] = []
+    paths = detect(cli_flag=portable, warn=warnings.append)
+    with using_paths(paths):
+        return _run_gui(arguments, paths, warnings)
+
+
+def _run_gui(arguments: list[str], paths: AppPaths, warnings: list[str]) -> int:
+    """Run the desktop session with the selected paths bound for shared actions."""
     settings = load_settings(paths)
     app = build_app([sys.argv[0], *arguments], paths, settings)
     guard = _SingleInstance(paths, app)
     if not guard.acquire():
+        # The requesting executable owns this warning. The running instance may
+        # have been launched from a different directory.
+        if warnings:
+            QMessageBox.warning(app.activeWindow(), _("Disk Analyzer Free"), _(warnings[0]))
         if guard.forward(arguments):
             return 0
         QMessageBox.warning(
@@ -462,6 +496,9 @@ def main(argv: list[str] | None = None) -> int:
         window.activateWindow()
 
     guard.argumentsReceived.connect(activate)
+    if warnings:
+        window.show()
+        QMessageBox.warning(window, _("Disk Analyzer Free"), _(warnings[0]))
     window.receive_arguments(arguments)
     window.show()
     try:

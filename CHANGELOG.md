@@ -60,6 +60,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Added
 
+- Added portable mode with shared CLI and desktop settings, logs, snapshots and schedules.
+
 - Added release verification for six platform wheels and a clean build from the source distribution.
 
 - Added native scheduler backends and desktop or webhook alert notifications.
