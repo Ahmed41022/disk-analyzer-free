@@ -17,9 +17,24 @@ from dafree.api import ScanRequest, Tree, VolumeInfo, load_snapshot, save_snapsh
 from dafree.api.actions import capture_path_nofollow
 from dafree.api.errors import ScanError
 from dafree.api.types import EntryKind, NodeFlags, NodeInfo, ScanMeta
+from dafree.paths import detect, using_paths
 
 _TOKEN_BYTES = 8
 _PAYLOAD = b"data"
+
+
+def test_portable_installation_is_protected_during_session(tmp_path: Path) -> None:
+    install = tmp_path / "portable"
+    install.mkdir()
+    launcher = install / "dafree.exe"
+    launcher.touch()
+    paths = detect(launcher, cli_flag=True, env={})
+
+    with using_paths(paths):
+        policy = ProtectedPaths.system_default()
+    assert policy.check(paths.config / "settings.json") == BlockReason.PROTECTED_PATH
+    assert policy.check(paths.data.parent) == BlockReason.PROTECTED_PATH
+    assert policy.check(tmp_path / "other") is None
 
 
 @dataclass

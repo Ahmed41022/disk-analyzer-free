@@ -11,7 +11,7 @@ import click
 from dafree.cli.exit_codes import Exit
 from dafree.cli.output import write_analysis
 from dafree.i18n import _
-from dafree.paths import AppPaths, detect
+from dafree.paths import detect
 from dafree.report.pdf import ReportUnavailable
 from dafree.schedule.alerts import PathAbove, format_alert, parse_alert
 from dafree.schedule.cron import parse_cron
@@ -28,13 +28,6 @@ if TYPE_CHECKING:
 @click.group("schedule")
 def schedule_command() -> None:
     """Create, inspect, or run scheduled disk scans."""
-
-
-def _paths() -> AppPaths:
-    try:
-        return detect()
-    except NotImplementedError as error:
-        raise click.UsageError(str(error)) from error
 
 
 def _absolute(value: str | Path) -> str:
@@ -111,7 +104,7 @@ def schedule_add(  # noqa: PLR0913 -- Click supplies each schedule option by nam
             webhook_url=url,
             elevated=elevated,
         )
-        add_schedule(spec, _paths(), default_scheduler())
+        add_schedule(spec, detect(), default_scheduler())
     except ValueError as error:
         raise click.UsageError(str(error)) from error
     except (OSError, SchedulerError) as error:
@@ -123,7 +116,7 @@ def schedule_add(  # noqa: PLR0913 -- Click supplies each schedule option by nam
 def schedule_list(state: CliState) -> None:
     """List saved schedules and their operating-system installation status."""
     try:
-        entries = list_schedules(_paths(), default_scheduler())
+        entries = list_schedules(detect(), default_scheduler())
     except (OSError, ValueError, SchedulerError) as error:
         raise click.ClickException(str(error)) from error
     columns = (
@@ -153,7 +146,7 @@ def schedule_remove(name: str) -> None:
     """Unregister a schedule and remove its saved definition."""
     try:
         validate_schedule_name(name)
-        remove_schedule(name, _paths(), default_scheduler())
+        remove_schedule(name, detect(), default_scheduler())
     except ValueError as error:
         raise click.UsageError(str(error)) from error
     except (OSError, SchedulerError) as error:
@@ -197,7 +190,7 @@ def schedule_run(ctx: click.Context, name: str) -> None:
     except ValueError as error:
         raise click.UsageError(str(error)) from error
     try:
-        outcome = run_scheduled(name, paths=_paths(), locale=state.locale)
+        outcome = run_scheduled(name, paths=detect(), locale=state.locale)
     except InterruptedError:
         ctx.exit(Exit.INTERRUPTED)
     except (OSError, ValueError, ReportUnavailable) as error:

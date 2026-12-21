@@ -1823,7 +1823,7 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
   - **Depends on:** M2
   - **Acceptance:** release dry run produces wheels for linux x86_64/aarch64, macOS arm64/x86_64, Windows AMD64/ARM64 and an sdist; `test_sdist_builds_from_scratch` (CI job builds a wheel from the sdist in a clean venv).
 
-- [ ] **T10.2 — Portable mode**
+- [x] **T10.2 — Portable mode**
   - **Files:** M `src/dafree/paths.py`, C `packaging/windows/portable.txt`, `tests/unit/test_paths.py`.
   - **Interface:** `@dataclass(frozen=True) class AppPaths: config: Path; data: Path; logs: Path; snapshots: Path; portable: bool`; `def detect(exe: Path | None = None, *, cli_flag: bool = False, env: Mapping[str, str] = os.environ) -> AppPaths`.
   - **Behavior:** portable iff `--portable` OR `portable.txt` beside the executable (frozen builds: `Path(sys.executable).parent`) OR `DAFREE_PORTABLE=1`. Then all dirs live under `<exe_dir>/data/`; Qt settings are not used (we never call `QSettings`), so nothing goes to the registry/plist. If `<exe_dir>` is not writable → warning dialog/stderr and normal mode for this session. Portable ZIPs contain `portable.txt`. macOS app bundles do not support portable mode (documented).

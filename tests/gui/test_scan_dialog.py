@@ -27,7 +27,7 @@ from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.dialogs import scan_dialog as module
 from dafree.gui.dialogs.scan_dialog import ScanDialog
 from dafree.gui.main_window import MainWindow
-from dafree.paths import AppPaths
+from dafree.paths import AppPaths, using_paths
 from dafree.settings import ExcludeRulesModel, ScanOptionsModel, Settings, load_settings
 
 pytestmark = pytest.mark.gui
@@ -369,6 +369,23 @@ def test_default_relaunch_arguments(monkeypatch, frozen: bool) -> None:
         assert exit_status.value.code == 0
         assert executed == [[module.sys.executable, "-m", "dafree.gui.app", *targets]]
     assert targets == ["folder with spaces", "العربية", "bad-\ud800"]
+
+
+@pytest.mark.parametrize("frozen", [False, True])
+def test_portable_relaunch_preserves_mode(tmp_path, monkeypatch, frozen: bool) -> None:
+    """Elevated restarts preserve portable storage and literal target arguments."""
+    monkeypatch.setattr(module.sys, "frozen", frozen, raising=False)
+    calls = []
+    monkeypatch.setattr(api.platform, "relaunch_elevated", calls.append)
+    paths = AppPaths(tmp_path, tmp_path, tmp_path / "logs", tmp_path / "snapshots", True)
+    with using_paths(paths):
+        module._relaunch_elevated(["--portable", "folder"])
+    expected = ["--portable", "--", "--portable", "folder"]
+    if frozen:
+        assert calls == [expected]
+    else:
+        assert calls[0][0] == "-c"
+        assert calls[0][2:] == [module.sys.executable, *expected]
 
 
 def test_source_restart_reenters_virtual_environment(tmp_path, monkeypatch, qtbot):

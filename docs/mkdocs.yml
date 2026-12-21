@@ -41,6 +41,7 @@ nav:
   - Duplicate finder API: reference/duplicate-engine.md
   - Snapshot format: reference/snapshot-format.md
   - Desktop bootstrap: gui.md
+  - Portable mode: guide/portable.md
   - Keyboard shortcuts: guide/shortcuts.md
   - Performance and fixtures: performance.md
   - Implementation plan: PLAN.md

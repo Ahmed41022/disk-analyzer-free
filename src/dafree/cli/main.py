@@ -27,7 +27,7 @@ from dafree.cli.commands.types import types_command
 from dafree.cli.exit_codes import Exit
 from dafree.cli.output import OutputFormat, output_format, use_color
 from dafree.cli.progress import interrupt
-from dafree.paths import detect
+from dafree.paths import detect, using_paths
 
 
 @dataclass(frozen=True)
@@ -137,12 +137,12 @@ def cli(  # noqa: PLR0913 -- Click supplies each declared global option by name.
         if explicit_si == explicit_iec:
             raise click.UsageError("--si and --iec-labels cannot be combined.")
         si, iec_labels = explicit_si, explicit_iec
-    if portable:
-        try:
-            detect(cli_flag=True)
-        except NotImplementedError as error:
-            raise click.UsageError(str(error)) from error
     selected_locale = i18n.setup(locale)
+    if ctx.invoked_subcommand != "gui":
+        paths = detect(
+            cli_flag=portable, warn=lambda message: click.echo(i18n._(message), err=True)
+        )
+        ctx.with_resource(using_paths(paths))
     resolved_format = output_format(format_)
     color = use_color(resolved_format, no_color)
     system = (
@@ -168,19 +168,21 @@ def cli(  # noqa: PLR0913 -- Click supplies each declared global option by name.
 
 
 @cli.command("gui")
-def gui_command() -> None:
+@click.pass_context
+def gui_command(ctx: click.Context) -> None:
     """Launch the desktop interface."""
     try:
         # Keep the optional Qt dependency out of CLI startup unless requested.
         from dafree.gui.app import main as gui_main  # noqa: PLC0415
 
-        exit_code = gui_main([])
+        state: CliState = ctx.obj
+        exit_code = gui_main([], portable=state.portable)
     except ImportError as error:
         raise click.UsageError(
             'GUI dependencies are not installed. Install "disk-analyzer-free[gui]".'
         ) from error
 
-    click.get_current_context().exit(exit_code)
+    ctx.exit(exit_code)
 
 
 cli.add_command(completion_command)

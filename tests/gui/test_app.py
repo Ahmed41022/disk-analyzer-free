@@ -33,7 +33,7 @@ from dafree.gui.app import _ApplicationState, _SingleInstance, build_app
 from dafree.gui.controllers.task_runner import TaskRunner, _Signals, _Task
 from dafree.gui.main_window import MainWindow
 from dafree.i18n import current_locale, setup
-from dafree.paths import AppPaths
+from dafree.paths import AppPaths, detect
 from dafree.settings import Settings
 
 pytestmark = pytest.mark.gui
@@ -102,15 +102,18 @@ def test_app_initial_locale_sets_layout_direction(qapp: QApplication, tmp_path: 
 
 
 @pytest.mark.parametrize("expected", [4, 5])
+@pytest.mark.parametrize("portable", [False, True])
 def test_self_test_runs_real_model_in_process(
-    tmp_path: Path, monkeypatch, capsys, expected: int
+    tmp_path: Path, monkeypatch, capsys, expected: int, portable: bool
 ) -> None:
     """Exercise the hook itself, including event-loop shutdown and size mismatch diagnostics."""
     target = tmp_path / "target"
     target.mkdir()
     (target / "payload").write_bytes(b"data")
     monkeypatch.setattr(bootstrap, "TemporaryDirectory", partial(TemporaryDirectory, dir=tmp_path))
-    code = bootstrap.main(["--self-test", str(target), "--expect-size", str(expected)])
+    monkeypatch.setattr(bootstrap, "detect", lambda **kwargs: pytest.fail("Used normal paths"))
+    options = ["--portable"] if portable else []
+    code = bootstrap.main([*options, "--self-test", str(target), "--expect-size", str(expected)])
     result = json.loads(capsys.readouterr().out)
     assert code == (0 if expected == len(b"data") else 1)
     assert result["ok"] == (code == 0)
@@ -361,7 +364,7 @@ def test_first_window_retains_lossless_launch_arguments(
     initial, forwarded = ["initial-\ud800"], ["next-\udcff"]
     with TemporaryDirectory(prefix="da-") as directory:
         monkeypatch.setattr(QDir, "tempPath", lambda: directory)
-        monkeypatch.setattr(bootstrap, "detect", lambda: paths_at(tmp_path))
+        monkeypatch.setattr(bootstrap, "detect", lambda **kwargs: paths_at(tmp_path))
         monkeypatch.setattr(bootstrap, "create_main_window", lambda **kwargs: window)
 
         def event_loop() -> int:
@@ -374,6 +377,106 @@ def test_first_window_retains_lossless_launch_arguments(
 
         monkeypatch.setattr(QApplication, "exec", event_loop)
         assert bootstrap.main(initial) == 0
+
+
+@pytest.mark.parametrize("via_cli", [False, True])
+def test_portable_fallback_warns_once_and_removes_option(
+    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, via_cli: bool
+) -> None:
+    """Standalone and CLI launches show the fallback before delivering scan targets."""
+    paths = paths_at(tmp_path)
+    warnings: list[str] = []
+    targets: list[list[str]] = []
+    window = MainWindow(paths=paths, volume_provider=lambda: [])
+
+    def detect_fallback(*, cli_flag: bool, warn) -> AppPaths:
+        assert cli_flag
+        warn("Portable fallback")
+        return paths
+
+    monkeypatch.setattr(bootstrap, "detect", detect_fallback)
+    monkeypatch.setattr(bootstrap, "create_main_window", lambda **kwargs: window)
+    monkeypatch.setattr(window, "receive_arguments", targets.append)
+    monkeypatch.setattr(
+        bootstrap.QMessageBox, "warning", lambda _parent, _title, message: warnings.append(message)
+    )
+    monkeypatch.setattr(QApplication, "exec", lambda: 0)
+    arguments = ["target"] if via_cli else ["--portable", "target"]
+    with TemporaryDirectory(prefix="da-") as directory:
+        monkeypatch.setattr(QDir, "tempPath", lambda: directory)
+        assert bootstrap.main(arguments, portable=via_cli) == 0
+    assert warnings == ["Portable fallback"]
+    assert targets == [["target"]]
+
+
+@pytest.mark.parametrize("by_marker", [False, True])
+def test_portable_gui_uses_executable_storage(
+    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, by_marker: bool
+) -> None:
+    """The actual GUI startup writes logs beside the selected portable executable."""
+    executable = tmp_path / "DiskAnalyzerFree.exe"
+    executable.touch()
+    if by_marker:
+        executable.with_name("portable.txt").touch()
+    fallback = tmp_path / "normal"
+    monkeypatch.setenv("DAFREE_CONFIG_DIR", str(fallback))
+    monkeypatch.delenv("DAFREE_PORTABLE", raising=False)
+    monkeypatch.setattr(bootstrap.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(bootstrap.sys, "executable", str(executable))
+    monkeypatch.setattr(
+        bootstrap.QMessageBox, "warning", lambda *args: pytest.fail("Unexpected warning")
+    )
+
+    def create_window(**kwargs) -> MainWindow:
+        paths = kwargs["paths"]
+        assert paths.portable and paths.data == tmp_path.resolve() / "data"
+        return MainWindow(**kwargs, volume_provider=lambda: [])
+
+    def event_loop() -> int:
+        paths = detect()
+        assert paths.portable
+        assert len(list(paths.logs.glob("dafree-*.log"))) == 1
+        assert not fallback.exists()
+        return 0
+
+    monkeypatch.setattr(bootstrap, "create_main_window", create_window)
+    monkeypatch.setattr(QApplication, "exec", event_loop)
+    with TemporaryDirectory(prefix="da-") as directory:
+        monkeypatch.setattr(QDir, "tempPath", lambda: directory)
+        assert bootstrap.main([] if by_marker else ["--portable"]) == 0
+
+
+def test_forwarded_launch_preserves_literal_options_and_warns_at_caller(
+    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The requesting process warns and forwards literal target names unchanged."""
+    warnings: list[str] = []
+    forwarded: list[list[str]] = []
+
+    class ExistingInstance:
+        def __init__(self, paths, app) -> None:
+            pass
+
+        def acquire(self) -> bool:
+            return False
+
+        def forward(self, arguments: list[str]) -> bool:
+            forwarded.append(arguments)
+            return True
+
+    def detect_fallback(*, cli_flag: bool, warn) -> AppPaths:
+        assert cli_flag
+        warn("Portable fallback")
+        return paths_at(tmp_path)
+
+    monkeypatch.setattr(bootstrap, "_SingleInstance", ExistingInstance)
+    monkeypatch.setattr(bootstrap, "detect", detect_fallback)
+    monkeypatch.setattr(
+        bootstrap.QMessageBox, "warning", lambda _parent, _title, message: warnings.append(message)
+    )
+    assert bootstrap.main(["--portable", "--", "--portable", "--self-test"]) == 0
+    assert warnings == ["Portable fallback"]
+    assert forwarded == [["--portable", "--self-test"]]
 
 
 def test_elevated_instance_does_not_forward_to_restarting_process(qtbot, tmp_path, monkeypatch):

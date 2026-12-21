@@ -66,7 +66,7 @@ def add_schedule(
             except FileExistsError:
                 raise ValueError(f"schedule already exists: {spec.name}") from None
             try:
-                scheduler.install(spec, scheduled_executable() if exe is None else exe)
+                scheduler.install(spec, scheduled_executable(paths) if exe is None else exe)
             except BaseException:
                 # Never delete a file replaced by another writer.
                 try:
@@ -174,7 +174,7 @@ def _rollback(changes: list[_Change], paths: AppPaths, scheduler: OsScheduler) -
         if change.task_changed:
             try:
                 if change.original is not None and change.original.backend is not None:
-                    scheduler.install(change.original.spec, scheduled_executable())
+                    scheduler.install(change.original.spec, scheduled_executable(paths))
                 else:
                     scheduler.remove(change.name)
             except Exception as error:  # Continue restoring other entries.
@@ -211,7 +211,7 @@ def _apply_change(
     change.file_changed = True
     change.current_identity = regular_entry(path)
     change.current_bytes = path.read_bytes()
-    scheduler.install(spec, scheduled_executable())
+    scheduler.install(spec, scheduled_executable(paths))
     change.task_changed = True
 
 

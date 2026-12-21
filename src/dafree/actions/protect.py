@@ -12,6 +12,8 @@ from dataclasses import dataclass, replace
 from enum import Enum
 from pathlib import Path, PureWindowsPath
 
+from dafree.paths import active_paths
+
 type PathInput = str | os.PathLike[str]
 
 
@@ -114,6 +116,8 @@ class ProtectedPaths:
                 protected.extend(("/System", "/Library"))
                 exact.append(_normalise("/Applications", system))
         protected.append(os.fspath(actual_install))
+        if (paths := active_paths()) is not None and paths.portable:
+            protected.append(os.fspath(paths.data.parent))
         return cls(
             system,
             tuple(exact),

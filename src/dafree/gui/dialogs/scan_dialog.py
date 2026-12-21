@@ -38,7 +38,7 @@ from dafree.gui import _display_text
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.widgets.volume_list import VolumeList
 from dafree.i18n import _
-from dafree.paths import AppPaths
+from dafree.paths import AppPaths, active_paths
 from dafree.settings import ExcludeRulesModel, ScanOptionsModel, Settings, save_settings
 
 _WINDOWS = sys.platform == "win32"
@@ -67,6 +67,9 @@ def _directory(path: str) -> bool:
 
 def _relaunch_elevated(targets: list[str]) -> None:
     """Relaunch the GUI with arguments appropriate to its current Python or frozen image."""
+    paths = active_paths()
+    if paths is not None and paths.portable:
+        targets = ["--portable", "--", *targets]
     # Windows venv redirectors run inside the base Python image. Re-enter the chosen environment.
     arguments = (
         targets
