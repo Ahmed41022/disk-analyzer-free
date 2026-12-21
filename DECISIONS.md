@@ -2,6 +2,44 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0123 — 2026-12-20 — Verify Python release distributions
+
+**Question**
+
+How should the release workflow verify the complete wheel and source inventory?
+
+**Choice**
+
+Require one cp312-abi3 wheel for each of the six supported targets and one
+matching source distribution. Check wheel metadata, native module headers and
+compiled gettext catalogues. Build and install a wheel from the produced sdist
+in a fresh environment. Allow PyPI publication only for a matching version tag
+when the repository enables trusted publishing and verification succeeds.
+
+**Reasoning**
+
+Platform tags and archive contents can differ from the intended build. A source
+build in a clean environment detects missing build inputs and stale cache
+dependencies. Manual dry runs can verify the same artifacts without publishing.
+
+The release jobs pin their actions by commit. The MIT-licensed build 1.6.1
+frontend creates the source archive. The existing development lock supplies
+pytest 9.2.0 and pytest-timeout 2.4.0 for source verification. The BSD-3-Clause
+PyPI publishing action uses the `pypi` environment and a short-lived identity
+token for trusted publishing.
+
+Build and test the ARM64 wheels on native runners, including Windows ARM64.
+The Linux wheel test excludes mount-dependent cases that require privileges
+unavailable in the manylinux container. The existing host CI suite retains
+those cases.
+
+The Windows cibuildwheel jobs run the native smoke test. CI and release then
+install the same repaired wheel in a fresh virtual environment under
+`RUNNER_TEMP` using native CPython from setup-python. This environment runs the
+full headless wheel suite, including the restricted-token MFT cases. On both
+Windows architectures the first dry run's CLI launcher failed under that token
+in cibuildwheel's runner-profile environment. [Release dry run](https://github.com/Ahmed41022/disk-analyzer-free/actions/runs/50641163402)
+
 ## D-0122 — 2026-12-18 — Report network volume limits and read latency
 
 **Question**

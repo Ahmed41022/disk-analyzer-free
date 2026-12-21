@@ -1,9 +1,16 @@
 name: Release bundle verification
 
-# T4.14 verifies actual frozen GUIs. T10.1 adds installers, size budgets, tags,
-# signing, and publication; this workflow cannot publish a release.
+# PRs retain the existing frozen GUI checks. The Python release matrix runs
+# on demand and on release tags.
 on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build and verify release artifacts without publishing
+        type: boolean
+        default: true
   pull_request:
     paths:
       - .github/workflows/release.yml
@@ -23,10 +30,6 @@ concurrency:
 env:
   PYTHONUTF8: "1"
   QT_QPA_PLATFORM: offscreen
-  DAFREE_REQUIRE_GUI: "1"
-  FETCHCONTENT_BASE_DIR: ${{ github.workspace }}/.deps
-  CMAKE_BUILD_PARALLEL_LEVEL: "3"
-  SKBUILD_CMAKE_BUILD_TYPE: Release
 
 defaults:
   run:
@@ -35,6 +38,11 @@ defaults:
 jobs:
   frozen:
     name: Frozen GUI (${{ matrix.os }})
+    env:
+      DAFREE_REQUIRE_GUI: "1"
+      FETCHCONTENT_BASE_DIR: ${{ github.workspace }}/.deps
+      CMAKE_BUILD_PARALLEL_LEVEL: "3"
+      SKBUILD_CMAKE_BUILD_TYPE: Release
     strategy:
       fail-fast: false
       matrix:
@@ -84,3 +92,147 @@ jobs:
           path: frozen-junit.xml
           if-no-files-found: error
           retention-days: 14
+
+  prepare:
+    name: Validate Python release request
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      publish_eligible: ${{ steps.request.outputs.publish_eligible }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Check release event and version
+        id: request
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: python tools/dist/validate_release_request.py
+
+  wheels:
+    name: Release wheel (${{ matrix.target }})
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, arch: x86_64, target: linux-x86_64 }
+          - { os: ubuntu-24.04-arm, arch: aarch64, target: linux-aarch64 }
+          - { os: macos-26, arch: arm64, target: macos-arm64 }
+          - { os: macos-15-intel, arch: x86_64, target: macos-x86_64 }
+          - { os: windows-2025, arch: AMD64, target: windows-amd64 }
+          - { os: windows-11-arm, arch: ARM64, target: windows-arm64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    concurrency:
+      group: ${{ startsWith(matrix.os, 'macos-') && 'macos-arm64-validation' || format('release-wheel-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.target) }}
+      queue: max
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+        if: runner.os == 'Windows'
+        with:
+          arch: ${{ matrix.arch == 'ARM64' && 'arm64' || 'x64' }}
+      - uses: pypa/cibuildwheel@f9b966cfadf4109556cadc5bb39ddb72d0ce664e # v4.3.5
+        env:
+          CIBW_ARCHS: ${{ matrix.arch }}
+          # The Windows MFT tests launch the installed CLI with a restricted token.
+          CIBW_TEST_COMMAND_WINDOWS: 'python "{project}/tools/wheel_smoke.py"'
+          CIBW_TEST_EXTRAS_WINDOWS: ""
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: runner.os == 'Windows'
+        with:
+          python-version: "3.12.10"
+          architecture: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
+      - name: Run installed-wheel tests on Windows
+        if: runner.os == 'Windows'
+        run: python tools/test_windows_wheel.py wheelhouse
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: py-dist-${{ matrix.target }}
+          path: wheelhouse/*.whl
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+
+  sdist:
+    name: Source distribution
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CMAKE_BUILD_PARALLEL_LEVEL: "3"
+      SKBUILD_CMAKE_BUILD_TYPE: Release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Build source distribution
+        run: |
+          python -m pip install build==1.6.1 pytest==9.2.0 pytest-timeout==2.4.0
+          python -m build --sdist
+      - name: Build and test a wheel from the source distribution
+        run: |
+          archives=(dist/*.tar.gz)
+          if [ "${#archives[@]}" -ne 1 ] || [ ! -f "${archives[0]}" ]; then
+            echo "::error::Expected exactly one source distribution"
+            exit 1
+          fi
+          DAFREE_TEST_SDIST="${archives[0]}" python -m pytest tests/integration/test_sdist.py::test_sdist_builds_from_scratch -q
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: py-dist-sdist
+          path: dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+
+  distributions:
+    name: Verify Python release artifacts
+    needs: [wheels, sdist]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: py-dist-*
+          path: dist
+      - name: Check platform coverage and package contents
+        run: python tools/dist/check_wheels.py dist
+
+  pypi:
+    name: Publish Python distributions to PyPI
+    needs: [prepare, distributions, frozen]
+    if: >-
+      github.repository == 'Ahmed41022/disk-analyzer-free' &&
+      github.event_name == 'push' &&
+      github.ref_type == 'tag' &&
+      needs.prepare.outputs.publish_eligible == 'true' &&
+      vars.PUBLISH_PYPI == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: py-dist-*
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

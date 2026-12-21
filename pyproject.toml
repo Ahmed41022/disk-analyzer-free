@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "Cross-platform disk space analyzer"
 requires-python = ">=3.12"
 license = "MIT"
+license-files = ["LICENSE", "LICENSES/*.txt"]
 authors = [{ name = "Disk Analyzer Free contributors" }]
 dependencies = [
   "numpy>=2.0",
@@ -53,13 +54,32 @@ minimum-version = "build-system.requires"
 build-dir = "build/{wheel_tag}"
 cmake.version = ">=3.26"
 cmake.build-type = "Debug"
-sdist.include = ["core/**", "bindings/**", "cmake/**", "src/dafree/i18n/**", "CMakeLists.txt", "CMakePresets.json"]
+sdist.include = [
+  "CMakeLists.txt",
+  "CMakePresets.json",
+  "LICENSE",
+  "LICENSES/**",
+  "README.md",
+  "bindings/**",
+  "cmake/**",
+  "core/**",
+  "src/dafree/i18n/**/*.po",
+  "src/dafree/i18n/*.pot",
+  "tools/wheel_smoke.py",
+]
 
 [tool.cibuildwheel]
-build = "cp312-manylinux* cp312-macosx* cp312-win_amd64"
+build = "cp312-manylinux_{x86_64,aarch64} cp312-macosx_{arm64,x86_64} cp312-win_{amd64,arm64}"
 archs = ["native"]
-test-command = "python {project}/tools/wheel_smoke.py"
+test-extras = ["dev"]
+test-command = 'python "{project}/tools/wheel_smoke.py" --pytest'
 environment = { CMAKE_BUILD_PARALLEL_LEVEL = "3", SKBUILD_CMAKE_BUILD_TYPE = "Release", SKBUILD_CMAKE_ARGS = "-DDAFREE_BUILD_TESTS=OFF" }
+
+[tool.cibuildwheel.linux]
+manylinux-x86_64-image = "manylinux_2_28"
+manylinux-aarch64-image = "manylinux_2_28"
+# The container cannot mount filesystems. The native Linux CI suite covers those tests.
+test-command = 'python "{project}/tools/wheel_smoke.py" --pytest --skip-mounts'
 
 [tool.cibuildwheel.windows]
 environment = { CMAKE_BUILD_PARALLEL_LEVEL = "3", CMAKE_GENERATOR = "Ninja", CC = "cl", CXX = "cl", SKBUILD_CMAKE_BUILD_TYPE = "Release", SKBUILD_CMAKE_ARGS = "-DDAFREE_BUILD_TESTS=OFF;-DDAFREE_REQUIRE_MSVC=ON" }
