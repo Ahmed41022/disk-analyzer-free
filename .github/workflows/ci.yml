@@ -415,7 +415,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ilammy/msvc-dev-cmd@v1
         if: runner.os == 'Windows'
-      - uses: pypa/cibuildwheel@v4.3.5
+      - uses: pypa/cibuildwheel@v4.4.0
         env:
           # The Windows MFT tests launch the installed CLI with a restricted token.
           CIBW_TEST_COMMAND_WINDOWS: 'python "{project}/tools/wheel_smoke.py"'
