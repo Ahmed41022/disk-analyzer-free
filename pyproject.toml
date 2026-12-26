@@ -20,7 +20,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-gui = ["PySide6-Essentials>=6.8,<7", "pypdf>=6.21.4,<7"]
+gui = ["PySide6-Essentials>=6.8,<7", "pypdf>=7.2.0,<8"]
 dev = [
   "pytest",
   "pytest-qt",
@@ -28,7 +28,7 @@ dev = [
   "hypothesis",
   "syrupy",
   "jsonschema",
-  "pypdf",
+  "pypdf>=7.2.0,<8",
   "ruff",
   "mypy",
   "coverage[toml]",

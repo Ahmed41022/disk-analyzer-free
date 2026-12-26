@@ -2,6 +2,24 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0125 — 2026-12-26 — Update PDF dependency after the security audit
+
+**Question**
+
+How should the optional PDF dependency be updated after the audit finding?
+
+**Choice**
+
+Require pypdf 7.2.0 or newer within the 7.x series and refresh the locked
+version. Retain the PDF export and Arabic text-extraction regression tests.
+
+**Reasoning**
+
+The audit reported [CVE-2026-150312](https://github.com/py-pdf/pypdf/security/advisories/GHSA-vxwm-8m4v-3m2w)
+for the previously locked pypdf version.
+The fixed version remains BSD-3-Clause licensed. The application uses the
+public reader and writer interfaces for PDF text mapping.
+
 ## D-0124 — 2026-12-21 — Keep portable application data beside the launcher
 
 **Question**

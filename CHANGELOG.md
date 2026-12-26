@@ -6,6 +6,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Changed
 
+- Updated the optional PDF dependency to pypdf 7.2.0 for the security audit finding.
+
 - Added network share detection, safer logical-size accounting on CIFS, and directory read timings.
 
 - Added a Scheduled scans manager and Settings page with cron previews, staged edits, and Run Now.
