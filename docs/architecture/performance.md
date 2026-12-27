@@ -51,7 +51,7 @@ cores than the plan's reference hardware.
 | Desktop | Sort 1M rows by name | 110 ms | ≤ 300 ms |
 | Desktop | Sort 1M rows by size | 105 ms | ≤ 300 ms |
 | Desktop | Sort 1M rows by extension | 145 ms | ≤ 300 ms |
-| Desktop | Filter 1M rows | 130 ms | ≤ 200 ms |
+| Desktop | Filter 1M rows | 81 ms | ≤ 200 ms |
 | Desktop | Treemap layout | 12.8 ms | ≤ 100 ms |
 | Desktop | Treemap rendering, 1920 by 1080 | 23.4 ms | ≤ 60 ms |
 | Desktop | Idle CPU after a scan | 0.0057 % of one core | ≤ 1 % of one core |
@@ -74,6 +74,7 @@ Both versions were built and measured on the reference computer. Values are roun
 | First sort of 1M rows by size | 640 ms | 105 ms |
 | Totals for 10M nodes | 210 ms | 100 ms |
 | Parse and build 1M MFT records | 1,300 ms | 410 ms |
+| Filter 1M rows by a name pattern | 130 ms | 81 ms |
 
 - **Sorting.** The first sort of a column compared both full names for every pair of rows.
   Each row now gets a 16-byte key with the same order, and only equal keys need the full
@@ -84,6 +85,8 @@ Both versions were built and measured on the reference computer. Values are roun
 - **MFT scans.** Every record used several small allocations and hash table entries. Records
   now take 64 bytes in large blocks, and uncommon details are stored separately. The peak
   is 195 bytes for each record, including the finished tree.
+- **Name patterns.** Patterns with only text, `*` and `?` use a direct matcher. Character
+  classes and path patterns still use the general one.
 - **Command start.** Every command loaded all commands and the native module. Each command
   now loads when it is used, and `dafree --version` reads a version file from the build.
 
