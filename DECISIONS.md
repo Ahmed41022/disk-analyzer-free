@@ -76,8 +76,10 @@ key against the comparison. Import commands on first use. The build writes
 
 Divide the MFT time by the volume's record count, because the scanner reads the whole file
 table. The hosted job scans the system drive, which is always NTFS. The same code took
-between 2.7 and 3.8 seconds there while parsing stayed at 0.4 seconds, so the limit also
-allows for the measured disk speed below the reference disk's 3 GB/s. Keep parsed records in
+between 2.7 and 3.9 seconds there, depending on the machine, so the hosted limit is 5
+seconds. An allowance for the measured disk speed was tried and rejected: the disk was
+equally slow on both kinds of machine. The plan's 3 seconds must be confirmed on the
+reference computer. Keep parsed records in
 fixed 64-byte form with their text in shared blocks. Look records up by number in an array,
 or in a hash map when a crafted volume has very sparse numbers. A new native test enforces
 the plan's limit of 200 bytes for each record, which nothing had measured before.
