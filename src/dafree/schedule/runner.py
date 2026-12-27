@@ -16,6 +16,10 @@ from typing import Protocol
 from dafree.paths import AppPaths
 from dafree.schedule.spec import ScheduleSpec
 
+_COMMAND_TIMEOUT = 30
+# Windows PowerShell can take more than 30 seconds to start on a busy computer.
+_POWERSHELL_TIMEOUT = 120
+
 
 class SchedulerError(RuntimeError):
     """An operating-system scheduler request could not be completed."""
@@ -64,7 +68,7 @@ class SubprocessRunner:
             list(argv),
             input=None if input is None else input.encode(encoding, errors),
             capture_output=True,
-            timeout=30,
+            timeout=_POWERSHELL_TIMEOUT if argv[0] == "powershell.exe" else _COMMAND_TIMEOUT,
             check=False,
             env=environment,
         )
@@ -126,13 +130,25 @@ def write_atomic(path: Path, data: bytes) -> None:
             pending.unlink(missing_ok=True)
 
 
+def _appimage(executable: Path) -> str | None:
+    """Return the AppImage that contains the running executable, if there is one."""
+    # A terminal inside another AppImage also passes these variables to its children.
+    image, mount = os.environ.get("APPIMAGE"), os.environ.get("APPDIR")
+    if not image or not mount or not executable.resolve().is_relative_to(Path(mount).resolve()):
+        return None
+    return image
+
+
 def scheduled_executable(paths: AppPaths | None = None) -> list[str]:
     """Return the application launcher that the OS task should invoke."""
     current = Path(sys.executable)
     name = "dafree.exe" if sys.platform == "win32" else "dafree"
     portable_directory = paths.data.parent if paths is not None and paths.portable else None
     console = (portable_directory or current.parent) / name
-    if getattr(sys, "frozen", False):
+    if getattr(sys, "frozen", False) and (image := _appimage(current)) is not None:
+        # The mounted launcher disappears when the application exits.
+        command = [image, "--cli"]
+    elif getattr(sys, "frozen", False):
         command = [str(console if console.is_file() else current)]
     elif portable_directory is not None and console.is_file():
         command = [str(console)]

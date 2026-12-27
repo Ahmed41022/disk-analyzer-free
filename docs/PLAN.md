@@ -61,7 +61,7 @@ v1.0 includes every feature in the brief **except** SSH/SFTP scanning, which is 
 
 | #   | Assumption                                                                                                                                                                                                                                                                                          |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A1  | Supported OS for v1.0: Windows 10 22H2+/11 (x86_64; arm64 best-effort, see A12), macOS 13+ (arm64 and x86_64), Linux with glibc ≥ 2.35 (x86_64, aarch64).                                                                                                                                           |
+| A1  | Supported OS for v1.0: Windows 10 22H2+/11 (x86_64; arm64 best-effort, see A12), macOS 13+ (arm64 and x86_64), Linux with glibc ≥ 2.35 (x86_64) and ≥ 2.39 (aarch64), per D-0126.                                                                                                                                           |
 | A2  | Python **3.12–3.15** supported for the pip package (NumPy 2.5 requires ≥ 3.12). Frozen installers bundle **CPython 3.14** (mature; 3.15 is weeks old at plan time). Native extension built against the **stable ABI (abi3, cp312)** so one wheel per platform covers all supported Python versions. |
 | A3  | C++20. Compilers: MSVC 2022 (v143) on Windows, GCC ≥ 12 on Linux (manylinux_2_28 toolchain for wheels), Apple Clang ≥ 15 on macOS. CMake ≥ 3.26.                                                                                                                                                    |
 | A4  | Size units default to **base-1024** with labels `KB/MB/GB/TB` (Windows Explorer convention). Settings offer IEC labels (`KiB`) and SI base-1000. CLI: `--si`, `--iec-labels`.                                                                                                                       |
@@ -1830,9 +1830,31 @@ Machine formats write only data to stdout; progress/warnings/errors go to stderr
   - **Depends on:** T2.7
   - **Acceptance:** `test_detect_portable_by_marker`, `test_detect_portable_by_flag`, `test_unwritable_dir_falls_back` (POSIX chmod; Windows ACL); nightly Windows e2e `test_portable_zip_writes_nothing_to_appdata` (diff of `%APPDATA%`/`%LOCALAPPDATA%` listings before/after a `--self-test` run).
 
-- [ ] **T10.3 — Frozen builds and installers**
+- [x] **T10.3 — Frozen builds and installers**
+  - **D-0126:** Share the frozen runtime between launchers, verify the installed
+    size and real CLI/GUI behavior, and restrict signing to configured release tags.
   - **Files:** C `packaging/pyinstaller/dafree.spec`, `packaging/windows/{wix/Product.wxs,inno/setup.iss,version_info.txt}`, `packaging/linux/{nfpm.yaml,disk-analyzer-free.desktop,io.github.OWNER.diskanalyzerfree.metainfo.xml,AppRun}`, `packaging/macos/{entitlements.plist,Info.plist.in}`, `tools/dist/*.py`.
-  - **Behavior:** PyInstaller **onedir**, one `COLLECT` with two `EXE`s: `DiskAnalyzerFree` (windowed) and `dafree` (console). Excludes all unused Qt modules (only QtCore, QtGui, QtWidgets, QtSvg, QtDBus (Linux), QtNetwork (QLocalSocket), QtPrintSupport kept; plugins limited to platforms, imageformats/svg, styles, iconengines/svg, platformthemes on Linux) → target ≤ 90 MB installed. Qt shared libraries stay separate files (LGPL relinking). Windows: MSI via WiX v5 (`wix build`, per-machine and per-user variants not needed: per-user default, `ALLUSERS=2`), EXE via Inno Setup 6 (optional "Add dafree to PATH" task), portable ZIP. Linux (built on `ubuntu-22.04` for glibc 2.35): AppImage (appimagetool), deb and rpm via nfpm (depends: `libxkbcommon0`, `libegl1`, `libfontconfig1`, `libdbus-1-3`), CLI `/usr/bin/dafree` symlink. macOS: `.app` (BUNDLE with `CFBundleIdentifier`), hardened runtime, `codesign --deep` + `notarytool` when secrets exist, `.dmg` via `hdiutil`, plus zipped `.app`; CLI at `Contents/MacOS/dafree` and a menu item "Install command-line tool" (creates `/usr/local/bin/dafree` symlink via `osascript` admin prompt).
+  - **Behavior:** PyInstaller **onedir**, one `COLLECT` with two `EXE`s:
+    `DiskAnalyzerFree` (windowed) and `dafree` (console). Exclude unused Qt
+    modules, retaining QtCore, QtGui, QtWidgets, QtSvg, QtDBus (Linux), QtNetwork
+    (QLocalSocket) and QtPrintSupport as needed. Limit plugins to platforms,
+    imageformats/svg, styles, iconengines/svg and platformthemes on Linux.
+    Target ≤ 90 MB installed. Keep Qt shared libraries as separate files for
+    LGPL relinking. Windows uses WiX v5 (`wix build`) for an MSI with a
+    per-user default and `ALLUSERS=2` support, Inno Setup 6 for the EXE with
+    an optional “Add dafree to PATH” task, and a portable ZIP. Linux builds
+    on `ubuntu-22.04` for x86_64 (glibc 2.35) and `ubuntu-24.04-arm` for
+    aarch64 (glibc 2.39). Share the Python archive and filter ICU data for the
+    shipped locales. Produce an AppImage with appimagetool, deb and rpm with
+    nfpm, and a tar.gz archive. Native packages declare system dependencies
+    including XCB/XKB, EGL, Fontconfig and D-Bus, and link
+    `/usr/bin/dafree` to the CLI. macOS uses a `.app` BUNDLE with
+    `CFBundleIdentifier`, hardened runtime, `codesign --deep` and
+    `notarytool` when secrets exist, a `.dmg` via `hdiutil` and a zipped
+    `.app`. The CLI is at `Contents/MacOS/dafree`. The “Install command-line
+    tool” menu item asks for confirmation and uses an `osascript` administrator
+    prompt to create `/usr/local/bin/dafree` without replacing an existing
+    destination.
   - **Depends on:** M4–M9
   - **Acceptance:** release dry run produces every artifact in §7.4; `test_frozen_selftest` passes on each OS against the built bundle; `deb` installs in an `ubuntu:24.04` container and `dafree --version` works; bundle size check (`tools/dist/check_size.py`, ≤ 90 MB installed GUI).
 
@@ -2482,6 +2504,9 @@ Notes for the agent:
 
 Artifacts per release `vX.Y.Z`:
 
+Linux x86_64 installers require glibc 2.35 or newer. Linux aarch64 installers
+require glibc 2.39 or newer, as approved in D-0126.
+
 | Target                 | Installers                                                               | Portable / archives                                                                     |
 | ---------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
 | Windows x64            | `DiskAnalyzerFree-X.Y.Z-x64.msi`, `DiskAnalyzerFree-X.Y.Z-x64-setup.exe` | `DiskAnalyzerFree-X.Y.Z-windows-x64-portable.zip` (GUI + `dafree.exe` + `portable.txt`) |
@@ -2598,7 +2623,7 @@ jobs:
           - { os: windows-2025, label: windows-x64, best_effort: false }
           - { os: windows-11-arm, label: windows-arm64, best_effort: true }
           - { os: ubuntu-22.04, label: linux-x86_64, best_effort: false }
-          - { os: ubuntu-22.04-arm, label: linux-aarch64, best_effort: false }
+          - { os: ubuntu-24.04-arm, label: linux-aarch64, best_effort: false }
           - { os: macos-15, label: macos-arm64, best_effort: false }
           - { os: macos-15-intel, label: macos-x86_64, best_effort: false }
     runs-on: ${{ matrix.os }}
@@ -2805,7 +2830,7 @@ The product owner chose **MIT**:
 | R14 | Long paths / exotic names break APIs or exports                                                                        | Medium     | Medium   | Verbatim `\\?\` paths, `openat` component walking, lossless `surrogateescape`/`surrogatepass` conversion at one place, `name_raw_hex` in exports, `unicode_zoo` fixtures on 3 OSes.                                                                      |
 | R15 | Scheduler differences / runners without systemd user sessions                                                          | Medium     | Low      | `CommandRunner` abstraction + snapshot tests; crontab fallback; per-OS integration tests.                                                                                                                                                                |
 | R16 | Python version churn (3.12–3.15) and PySide6 wheel availability (esp. Windows arm64)                                   | Medium     | Medium   | abi3 extension; CI tests oldest and newest Python; frozen builds pin 3.14; Windows arm64 installers best-effort (A12).                                                                                                                                   |
-| R17 | Runner label changes (`macos-15-intel`, `windows-11-arm`, `ubuntu-22.04-arm`)                                          | Medium     | Low      | Labels verified at implementation; fallbacks documented in §7.4 and DECISIONS.                                                                                                                                                                           |
+| R17 | Runner label changes (`macos-15-intel`, `windows-11-arm`, `ubuntu-24.04-arm`)                                          | Medium     | Low      | Labels verified at implementation; fallbacks documented in §7.4 and DECISIONS.                                                                                                                                                                           |
 | R18 | Generic product name hurts discoverability                                                                             | High       | Low      | Distinctive `dafree` CLI/package; consistent metadata; owner's decision recorded.                                                                                                                                                                        |
 
 ---

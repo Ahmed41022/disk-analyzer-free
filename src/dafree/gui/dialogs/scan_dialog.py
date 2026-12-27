@@ -70,13 +70,13 @@ def _relaunch_elevated(targets: list[str]) -> None:
     paths = active_paths()
     if paths is not None and paths.portable:
         targets = ["--portable", "--", *targets]
+    if getattr(sys, "frozen", False):
+        # "dafree gui" runs in the console launcher, which would read the targets as commands.
+        windowed = Path(sys.executable).with_name("DiskAnalyzerFree.exe")
+        api.platform.relaunch_elevated(targets, str(windowed) if windowed.is_file() else None)
+        return
     # Windows venv redirectors run inside the base Python image. Re-enter the chosen environment.
-    arguments = (
-        targets
-        if getattr(sys, "frozen", False)
-        else ["-c", _GUI_RELAUNCH, sys.executable, *targets]
-    )
-    api.platform.relaunch_elevated(arguments)
+    api.platform.relaunch_elevated(["-c", _GUI_RELAUNCH, sys.executable, *targets])
 
 
 class ScanDialog(QDialog):

@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+
+bundle="${APPDIR:-$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)}/usr/lib/disk-analyzer-free"
+if [ "${1:-}" = '--cli' ]; then
+    shift
+    exec "$bundle/dafree" "$@"
+fi
+exec "$bundle/DiskAnalyzerFree" "$@"

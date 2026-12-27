@@ -951,8 +951,10 @@ class platform:
         """
 
     @staticmethod
-    def relaunch_elevated(args: Sequence[str]) -> None:
-        """Relaunch the current executable with elevation and explicit arguments."""
+    def relaunch_elevated(args: Sequence[str], executable: str | None = None) -> None:
+        """
+        Relaunch the current or given executable with elevation and explicit arguments.
+        """
 
     @staticmethod
     def owner_of(path: str) -> str | None:
@@ -1197,6 +1199,15 @@ class TreemapLayout:
     def raw_rects(self) -> Annotated[NDArray[numpy.uint8], dict(writable=False)]:
         """Read-only zero-copy native rectangle bytes, owned by this layout."""
 
+    def rect_rows(
+        self, limit: int
+    ) -> list[tuple[float, float, float, float, int, int, int, int, int]]: ...
+    def largest_rect_rows(
+        self, limit: int
+    ) -> list[tuple[float, float, float, float, int, int, int, int, int]]: ...
+    def rect_for_node(
+        self, node: int
+    ) -> tuple[float, float, float, float, int, int, int, int, int] | None: ...
     @property
     def width(self) -> float: ...
     @property

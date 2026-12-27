@@ -31,6 +31,18 @@ class ShellApartment {
     bool initialized_ = false;
 };
 
+std::wstring current_executable() {
+    std::wstring executable(32768, L'\0');
+    const auto capacity = static_cast<DWORD>(executable.size());
+    const DWORD length = ::GetModuleFileNameW(nullptr, executable.data(), capacity);
+    if (length == 0)
+        throw Error(diagnostic("GetModuleFileNameW", ::GetLastError()));
+    if (length >= capacity)
+        throw Error("current executable path exceeds the Windows limit");
+    executable.resize(length);
+    return executable;
+}
+
 } // namespace
 
 bool is_elevated() {
@@ -46,28 +58,21 @@ bool is_elevated() {
     return elevation.TokenIsElevated != 0;
 }
 
-void relaunch_elevated(std::span<const std::string> args) {
+void relaunch_elevated(std::span<const std::string> args, std::string_view executable) {
     std::vector<std::wstring> wide;
     wide.reserve(args.size());
     for (const auto &arg : args)
         wide.push_back(detail::from_wtf8(arg));
     const auto command = quote_windows_args(wide);
-
-    std::wstring executable(32768, L'\0');
-    const auto capacity = static_cast<DWORD>(executable.size());
-    const DWORD length = ::GetModuleFileNameW(nullptr, executable.data(), capacity);
-    if (length == 0)
-        throw Error(diagnostic("GetModuleFileNameW", ::GetLastError()));
-    if (length >= capacity)
-        throw Error("current executable path exceeds the Windows limit");
-    executable.resize(length);
+    const std::wstring program =
+        executable.empty() ? current_executable() : detail::from_wtf8(executable);
 
     const ShellApartment apartment;
     SHELLEXECUTEINFOW launch{};
     launch.cbSize = static_cast<DWORD>(sizeof(launch));
     launch.fMask = SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI;
     launch.lpVerb = L"runas";
-    launch.lpFile = executable.c_str();
+    launch.lpFile = program.c_str();
     launch.lpParameters = command.empty() ? nullptr : command.c_str();
     launch.nShow = SW_SHOWNORMAL;
     if (!::ShellExecuteExW(&launch)) {

@@ -62,6 +62,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Added
 
+- Added frozen desktop installers and portable archives for Windows, Linux and macOS, with a macOS command-line installation menu.
+
 - Added portable mode with shared CLI and desktop settings, logs, snapshots and schedules.
 
 - Added release verification for six platform wheels and a clean build from the source distribution.

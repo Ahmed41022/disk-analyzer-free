@@ -1,5 +1,9 @@
 #include "dafree/platform.hpp"
 
+#ifdef __linux__
+#include "../src/platform/linux/volume_linux.hpp"
+#endif
+
 #include <doctest/doctest.h>
 
 #include <cerrno>
@@ -8,6 +12,7 @@
 #include <fcntl.h>
 #include <filesystem>
 #include <fstream>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -160,6 +165,20 @@ TEST_CASE("btime_optional_no_crash") {
     CHECK(entry.mtime.has_value());
     (void)entry.btime;
 }
+
+#ifdef __linux__
+TEST_CASE("linux_volume_falls_back_to_root_when_mountinfo_is_empty") {
+    TempDir temp;
+    std::istringstream mountinfo;
+    const auto volume =
+        dafree::platform::detail::volume_info_from_mountinfo(temp.path(), mountinfo);
+    REQUIRE(volume.has_value());
+    CHECK(volume->mount == "/");
+    CHECK(volume->fs_type.empty());
+    CHECK(volume->total >= volume->free);
+    CHECK(volume->cluster_size > 0);
+}
+#endif
 
 TEST_CASE("posix_volume_and_owner_metadata") {
     TempDir temp;

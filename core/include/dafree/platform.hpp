@@ -135,9 +135,9 @@ auto name_for_uid(std::uint32_t uid) -> std::optional<std::string>;
 auto is_elevated() -> bool;
 /// Quote arguments (excluding argv[0]) for a Windows command line.
 auto quote_windows_args(std::span<const std::wstring> args) -> std::wstring;
-/// Relaunch the current executable with explicit native arguments and request elevation.
-/// Throws Cancelled if the request is declined and Unsupported on POSIX.
-void relaunch_elevated(std::span<const std::string> args);
+/// Relaunch the current executable, or another one if given, with explicit native arguments
+/// and request elevation. Throws Cancelled if the request is declined and Unsupported on POSIX.
+void relaunch_elevated(std::span<const std::string> args, std::string_view executable = {});
 
 } // namespace platform
 } // namespace dafree

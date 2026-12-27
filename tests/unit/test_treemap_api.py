@@ -84,6 +84,22 @@ def test_layout_geometry_hit_test_and_repeat_render(tmp_path: Path) -> None:
     assert treemap_render(treemap, palette, False) == first
 
 
+def test_internal_treemap_rows_match_numpy_view(tmp_path: Path) -> None:
+    tree = TreeBuilder.flat(tmp_path, 201)
+    options = TreemapOptions()
+    layout = treemap_layout(tree, tree.roots()[0], 128, 96, options)
+    rects = layout.rects
+    assert layout._rectangle_rows(10) == rects[:10].tolist()
+    assert layout._rectangle_rows(len(rects) + 1) == rects.tolist()
+    assert layout._rectangle_rows(0) == []
+    real = rects[(rects["flags"] & int(TmFlags.OTHER) == 0) & (rects["w"] > 0) & (rects["h"] > 0)]
+    order = (real["w"] * real["h"]).argsort(kind="stable")[::-1]
+    assert layout._largest_rectangles(50) == real[order[:50]].tolist()
+    assert layout._largest_rectangles(0) == []
+    assert layout._rectangle_for_node(int(real[-1]["node"])) == real[-1].tolist()
+    assert layout._rectangle_for_node(len(tree)) is None
+
+
 def test_zero_geometry_returns_empty_layout(tmp_path: Path) -> None:
     tree = make_tree(tmp_path)
     treemap = treemap_layout(tree, tree.roots()[0], 0, 10)

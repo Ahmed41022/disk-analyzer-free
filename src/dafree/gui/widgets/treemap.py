@@ -77,15 +77,9 @@ def _render(request: _RenderRequest) -> _Rendered:
         request.tree, request.root, request.width, request.height, request.options
     )
     buffer = api.treemap_render(layout, request.palette, request.cushion)
-    rects = layout.rects
-    # Vectorized native array operations; Python reads metadata for at most 50 nodes.
-    real = rects[
-        (rects["flags"] & int(api.TmFlags.OTHER) == 0) & (rects["w"] > 0) & (rects["h"] > 0)
-    ]
-    largest = (real["w"] * real["h"]).argsort(kind="stable")[::-1][:_ACCESSIBLE_LIMIT]
     entries = []
-    for rect in real[largest]:
-        node = int(rect["node"])
+    for rect in layout._largest_rectangles(_ACCESSIBLE_LIMIT):
+        node = rect.node
         entries.append(
             AccessibleRect(
                 node,
@@ -97,7 +91,7 @@ def _render(request: _RenderRequest) -> _Rendered:
                         request.settings.unit_style,
                     ),
                 ),
-                QRectF(*(float(rect[field]) / request.ratio for field in ("x", "y", "w", "h"))),
+                QRectF(*(value / request.ratio for value in rect[:4])),
             )
         )
     return _Rendered(layout, buffer, request.width, request.height, request.ratio, tuple(entries))
@@ -277,12 +271,9 @@ class TreemapWidget(QWidget):
     def _update_selection(self) -> None:
         self._selected_rect = QRectF()
         if self.layout_result is not None and self.selected_node is not None:
-            rects = self.layout_result.rects
-            selected = rects[rects["node"] == self.selected_node]
-            if len(selected):
-                self._selected_rect = QRectF(
-                    *(float(selected[0][field]) / self._ratio for field in ("x", "y", "w", "h"))
-                )
+            selected = self.layout_result._rectangle_for_node(self.selected_node)
+            if selected is not None:
+                self._selected_rect = QRectF(*(value / self._ratio for value in selected[:4]))
         self.update()
 
     def tooltip_for(self, node: int) -> str:

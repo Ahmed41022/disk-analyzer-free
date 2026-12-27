@@ -125,13 +125,14 @@ void bind_platform(nb::module_ &module) {
             "Return the process peak working set in bytes, or None when unavailable.")
         .def_static(
             "relaunch_elevated",
-            [](const std::vector<nb::str> &args) {
+            [](const std::vector<nb::str> &args, const std::optional<nb::str> &executable) {
                 const auto native = encode_strings(args);
+                const auto program = executable ? encode_native(*executable) : std::string();
                 nb::gil_scoped_release release;
-                platform::relaunch_elevated(native);
+                platform::relaunch_elevated(native, program);
             },
-            nb::arg("args"),
-            "Relaunch the current executable with elevation and explicit arguments.")
+            nb::arg("args"), nb::arg("executable") = nb::none(),
+            "Relaunch the current or given executable with elevation and explicit arguments.")
         .def_static(
             "owner_of",
             [](const nb::str &path) -> std::optional<nb::str> {

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import socket
+import ssl
 import sys
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
@@ -14,7 +15,7 @@ from threading import current_thread, main_thread
 from typing import IO, TYPE_CHECKING, override
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
 
 from dafree.i18n import _
 from dafree.schedule.alerts import AlertHit, format_alert
@@ -27,6 +28,7 @@ if TYPE_CHECKING:
 _LOG = logging.getLogger(__name__)
 _TOAST_MILLISECONDS = 5000
 _WEBHOOK_TIMEOUT = 10
+_MACOS_CERTIFICATES = Path("/etc/ssl/cert.pem")
 
 
 class _WebhookRedirects(HTTPRedirectHandler):
@@ -102,6 +104,20 @@ def _desktop(title: str, body: str, runner: CommandRunner) -> bool:
     return False
 
 
+def _tls_context() -> ssl.SSLContext:
+    """Verify webhook servers against the certificates available on this system."""
+    context = ssl.create_default_context()
+    # The python.org macOS runtime looks for certificates inside its own framework,
+    # which the application bundle does not contain. macOS keeps a copy of its own.
+    if (
+        sys.platform == "darwin"
+        and not context.cert_store_stats()["x509_ca"]
+        and _MACOS_CERTIFICATES.is_file()
+    ):
+        context.load_verify_locations(cafile=_MACOS_CERTIFICATES)
+    return context
+
+
 def _webhook(url: str, name: str, hits: Sequence[AlertHit], report_paths: Sequence[Path]) -> bool:
     payload = json.dumps(
         {
@@ -121,7 +137,7 @@ def _webhook(url: str, name: str, hits: Sequence[AlertHit], report_paths: Sequen
         )
     except ValueError:
         return False
-    opener = build_opener(_WebhookRedirects())
+    opener = build_opener(_WebhookRedirects(), HTTPSHandler(context=_tls_context()))
     for _attempt in range(2):
         try:
             with opener.open(request, timeout=_WEBHOOK_TIMEOUT):

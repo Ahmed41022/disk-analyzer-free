@@ -1890,3 +1890,25 @@ msgstr "Kapazität nicht verfügbar"
 
 msgid "Folder or network share path"
 msgstr "Ordnerpfad oder Netzwerkfreigabe"
+
+msgid ""
+"Create /usr/local/bin/dafree pointing to the command-line tool in this "
+"app?"
+msgstr ""
+"Soll /usr/local/bin/dafree auf das Befehlszeilenwerkzeug in dieser App "
+"verweisen?"
+
+msgid "Install command-line tool"
+msgstr "Befehlszeilenwerkzeug installieren"
+
+msgid "Move the app to Applications before installing the command-line tool."
+msgstr ""
+"Verschieben Sie die App vor der Installation des Befehlszeilenwerkzeugs "
+"nach Programme."
+
+msgid ""
+"The command-line tool could not be installed. Check whether "
+"/usr/local/bin/dafree already exists."
+msgstr ""
+"Das Befehlszeilenwerkzeug konnte nicht installiert werden. Prüfen Sie, ob"
+" /usr/local/bin/dafree bereits vorhanden ist."

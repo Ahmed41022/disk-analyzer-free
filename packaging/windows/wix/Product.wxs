@@ -1,0 +1,31 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Disk Analyzer Free" Manufacturer="Disk Analyzer Free contributors"
+           Version="$(var.Version)" UpgradeCode="{245F072D-8A84-4B53-AFD1-0B5577C3851C}"
+           Scope="perUserOrMachine" InstallerVersion="500">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Disk Analyzer Free is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Disk Analyzer Free" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="AppProgramsFolder" Name="Disk Analyzer Free">
+        <Component Id="StartMenuShortcut" Guid="*">
+          <Shortcut Id="StartDiskAnalyzerFree" Name="Disk Analyzer Free"
+                    Target="[INSTALLFOLDER]DiskAnalyzerFree.exe" WorkingDirectory="INSTALLFOLDER" />
+          <RemoveFolder Id="RemoveAppProgramsFolder" On="uninstall" />
+          <RegistryValue Root="HKMU" Key="Software\Disk Analyzer Free\Installer"
+                         Name="StartMenuShortcut" Value="1" Type="integer" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="Application" Title="Disk Analyzer Free" Level="1">
+      <ComponentGroupRef Id="ApplicationFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+    <ComponentGroup Id="ApplicationFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.Bundle)\**" />
+    </ComponentGroup>
+  </Package>
+</Wix>

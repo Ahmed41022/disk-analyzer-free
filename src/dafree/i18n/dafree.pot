@@ -423,6 +423,11 @@ msgstr ""
 msgid "Count once"
 msgstr ""
 
+msgid ""
+"Create /usr/local/bin/dafree pointing to the command-line tool in this "
+"app?"
+msgstr ""
+
 msgid "Create scheduled scan"
 msgstr ""
 
@@ -824,6 +829,9 @@ msgstr ""
 msgid "Inside a mount point"
 msgstr ""
 
+msgid "Install command-line tool"
+msgstr ""
+
 msgid "Installed"
 msgstr ""
 
@@ -1003,6 +1011,9 @@ msgid "Move duplicates to Trash?"
 msgstr ""
 
 msgid "Move items"
+msgstr ""
+
+msgid "Move the app to Applications before installing the command-line tool."
 msgstr ""
 
 msgid "Move to Trash"
@@ -1574,6 +1585,11 @@ msgid "Targets, one per line"
 msgstr ""
 
 msgid "Terabytes"
+msgstr ""
+
+msgid ""
+"The command-line tool could not be installed. Check whether "
+"/usr/local/bin/dafree already exists."
 msgstr ""
 
 #, python-brace-format

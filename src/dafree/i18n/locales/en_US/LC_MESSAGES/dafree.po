@@ -1884,3 +1884,23 @@ msgstr "Capacity unavailable"
 
 msgid "Folder or network share path"
 msgstr "Folder or network share path"
+
+msgid ""
+"Create /usr/local/bin/dafree pointing to the command-line tool in this "
+"app?"
+msgstr ""
+"Create /usr/local/bin/dafree pointing to the command-line tool in this "
+"app?"
+
+msgid "Install command-line tool"
+msgstr "Install command-line tool"
+
+msgid "Move the app to Applications before installing the command-line tool."
+msgstr "Move the app to Applications before installing the command-line tool."
+
+msgid ""
+"The command-line tool could not be installed. Check whether "
+"/usr/local/bin/dafree already exists."
+msgstr ""
+"The command-line tool could not be installed. Check whether "
+"/usr/local/bin/dafree already exists."
