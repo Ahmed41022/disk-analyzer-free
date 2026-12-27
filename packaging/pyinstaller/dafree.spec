@@ -88,7 +88,12 @@ if sys.platform != "linux":
     excludes.append("PySide6.QtDBus")
 if sys.platform == "darwin":
     licenses = Path(os.environ["DAFREE_FROZEN_LICENSES"])
-    datas.extend((str(path), "licenses") for path in sorted(licenses.iterdir()))
+    # A directory entry would lose its own name, so list each file with its folder.
+    datas.extend(
+        (str(path), str(Path("licenses", path.relative_to(licenses)).parent))
+        for path in sorted(licenses.rglob("*"))
+        if path.is_file()
+    )
 
 is_linux = sys.platform == "linux"
 scripts = ["linux_entry.py"] if is_linux else ["gui_entry.py", "cli_entry.py"]
