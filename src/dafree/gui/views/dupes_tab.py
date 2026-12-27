@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
     QHBoxLayout,
+    QHeaderView,
     QLabel,
     QLineEdit,
     QMessageBox,
@@ -149,7 +150,11 @@ class DuplicatesTab(QWidget):
         self.results.setRootIsDecorated(True)
         self.results.itemChanged.connect(self._item_changed)
         self.results.itemActivated.connect(self._activate)
-        self.results.header().setStretchLastSection(True)
+        # File paths need the space; sizes are short.
+        header = self.results.header()
+        header.setStretchLastSection(False)
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
 
         controls = QHBoxLayout()
         controls.addWidget(QLabel(_("Minimum size:"), self))

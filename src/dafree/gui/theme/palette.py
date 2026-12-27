@@ -39,6 +39,8 @@ def _set_palette(app: QApplication, dark: bool) -> None:
             QPalette.ColorGroup.Disabled, role, QColor("#77808b" if dark else "#89929e")
         )
     if app.palette() != palette:
+        # Widgets keep the old colours when the palette changes under an active stylesheet.
+        app.setStyleSheet("")
         app.setPalette(palette)
     stylesheet = files("dafree.gui.theme").joinpath("style.qss").read_text(encoding="utf-8")
     if app.styleSheet() != stylesheet:

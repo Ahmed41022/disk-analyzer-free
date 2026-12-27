@@ -19,6 +19,9 @@ from dafree.i18n import _
 from dafree.paths import AppPaths
 from dafree.settings import ColumnId, Settings
 
+# Initial widths of the table and the details beside it.
+_SPLIT = (760, 240)
+
 
 @dataclass(frozen=True)
 class _ViewJob:
@@ -189,7 +192,9 @@ class TreeTab(QWidget):
             if result.view.options.filter != self._filter:
                 result.view.set_options(replace(result.view.options, filter=self._filter))
             focused = False
+            sizes = list(_SPLIT)
             if self.table is not None:
+                sizes = self.splitter.sizes()
                 # A dialog may be active, so ask which widget its window will focus next.
                 focused = self.window().focusWidget() is self.table
                 self.table.save_preferences()
@@ -200,6 +205,7 @@ class TreeTab(QWidget):
             self.splitter.insertWidget(0, self.table)
             self.splitter.setStretchFactor(0, 4)
             self.splitter.setStretchFactor(1, 1)
+            self.splitter.setSizes(sizes)
             self.tree = result.view.tree
             self.table.selectionModel().currentChanged.connect(self._selected)
             self.table.propertiesRequested.connect(

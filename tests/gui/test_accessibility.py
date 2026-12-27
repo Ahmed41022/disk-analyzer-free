@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QAbstractItemView,
     QAbstractSpinBox,
     QApplication,
+    QCheckBox,
     QComboBox,
     QDialog,
     QHeaderView,
@@ -348,6 +349,24 @@ def test_palette_contrast_ratios(qapp: QApplication, theme: Theme) -> None:
     assert not {name: ratio for name, ratio in ratios.items() if ratio < _TEXT_CONTRAST}
     outline = _contrast(palette.color(role.Highlight), palette.color(role.Base))
     assert outline >= _GRAPHIC_CONTRAST
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("control", [QCheckBox, QRadioButton])
+def test_empty_boxes_stand_out_from_the_window(
+    qapp: QApplication, qtbot: QtBot, theme: Theme, control: type[QAbstractButton]
+) -> None:
+    """The outline of an unchecked box reaches 3:1, and checking it changes the picture."""
+    apply_palette(qapp, theme)
+    widget = control("text")
+    qtbot.addWidget(widget)
+    widget.show()
+    empty = widget.grab().toImage()
+    window = qapp.palette().color(QPalette.ColorRole.Window)
+    box = [empty.pixelColor(x, empty.height() // 2) for x in range(13)]
+    assert max(_contrast(color, window) for color in box) >= _GRAPHIC_CONTRAST
+    widget.setChecked(True)
+    assert widget.grab().toImage() != empty
 
 
 @pytest.mark.parametrize("name", _DIALOGS)

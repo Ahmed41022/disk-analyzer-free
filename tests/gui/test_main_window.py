@@ -484,3 +484,36 @@ def test_compare_uses_latest_completed_scan(
     assert root is not None
     assert root.status is api.DiffStatus.GROWN
     assert root.delta == 2
+
+
+def test_volume_notices_say_what_the_path_means(make_window: WindowFactory) -> None:
+    """A bare mount path in the status bar would not explain anything."""
+    window = make_window()
+    for kind, text in (
+        (api.NoticeKind.ROTATIONAL_DISK, "Hard disk: /data"),
+        (api.NoticeKind.NETWORK_VOLUME, "Network volume: /data"),
+    ):
+        window.controller.noticeReceived.emit(api.Notice(kind, "/data"))
+        assert window.notice_label.text() == text
+
+
+def test_tree_details_leave_most_of_the_width_to_the_table(
+    make_window: WindowFactory, tmp_path: Path, qtbot: QtBot
+) -> None:
+    """The details keep a width that the user chose when the rows are replaced."""
+    (tmp_path / "file").write_bytes(b"x")
+    window = make_window()
+    window.resize(1400, 800)
+    window.start_scan(api.ScanRequest([tmp_path]))
+    page = window._pages["tree"]
+    assert isinstance(page, TreeTab)
+    qtbot.waitUntil(lambda: page.table is not None and not window.runner.busy, timeout=10_000)
+    table, details = page.splitter.sizes()
+    assert table > 2 * details
+    page.splitter.setSizes([details, table])
+    chosen = page.splitter.sizes()
+    old = page.table
+    assert page.tree is not None
+    page.set_tree(page.tree, selected_node=1)
+    qtbot.waitUntil(lambda: page.table is not old and not window.runner.busy, timeout=10_000)
+    assert page.splitter.sizes() == chosen

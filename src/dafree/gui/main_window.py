@@ -185,7 +185,7 @@ class MainWindow(QMainWindow):
         self.controller.progressChanged.connect(self._progress)
         self.controller.issuesAdded.connect(self._add_issues)
         self.controller.partialTreeReady.connect(self._tree_ready)
-        self.controller.noticeReceived.connect(lambda notice: self._show_notice(notice.detail))
+        self.controller.noticeReceived.connect(self._scan_notice)
         self.controller.finished.connect(self._finished)
         self.controller.failed.connect(self._failed)
         self.controller.refreshed.connect(self._folder_refreshed)
@@ -763,6 +763,17 @@ class MainWindow(QMainWindow):
                 elevated = (provider or api.platform.is_elevated)()
         bar.addPermanentWidget(self.elevated_badge)
         self.elevated_badge.setVisible(_WINDOWS and elevated)
+
+    def _scan_notice(self, notice: api.Notice) -> None:
+        """Explain volume notices, whose detail is only the volume's path."""
+        volume_messages = {
+            api.NoticeKind.NETWORK_VOLUME: _("Network volume: {path}"),
+            api.NoticeKind.ROTATIONAL_DISK: _("Hard disk: {path}"),
+        }
+        message = volume_messages.get(notice.kind)
+        self._show_notice(
+            notice.detail if message is None else message.format(path=_display_text(notice.detail))
+        )
 
     def _show_notice(self, message: str) -> None:
         text = _display_text(message)
