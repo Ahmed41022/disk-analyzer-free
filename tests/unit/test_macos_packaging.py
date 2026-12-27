@@ -123,6 +123,46 @@ def test_notary_rejection_leaves_no_release_files(
         )
 
 
+def test_busy_disk_image_is_retried_without_partial_output(tmp_path: Path, monkeypatch) -> None:
+    output = tmp_path / "image.dmg"
+    attempts, delays = [], []
+
+    def run(args: list[str]) -> str:
+        assert not output.exists()
+        attempts.append(args)
+        output.write_bytes(b"partial")
+        if len(attempts) < 3:
+            raise RuntimeError("/usr/bin/hdiutil failed: hdiutil: create failed - Resource busy")
+        output.write_bytes(b"disk image")
+        return ""
+
+    monkeypatch.setattr(macos, "_run", run)
+    monkeypatch.setattr(macos, "sleep", delays.append)
+    macos._create_dmg(tmp_path, output)
+    assert output.read_bytes() == b"disk image"
+    assert len(attempts) == 3
+    assert delays == [5, 10]
+
+
+@pytest.mark.parametrize(
+    ("message", "expected"), [("Resource busy", macos._DMG_ATTEMPTS), ("No space left", 1)]
+)
+def test_disk_image_failure_is_reported(
+    tmp_path: Path, monkeypatch, message: str, expected: int
+) -> None:
+    attempts = []
+
+    def run(args: list[str]) -> str:
+        attempts.append(args)
+        raise RuntimeError(f"/usr/bin/hdiutil failed: hdiutil: create failed - {message}")
+
+    monkeypatch.setattr(macos, "_run", run)
+    monkeypatch.setattr(macos, "sleep", lambda _seconds: None)
+    with pytest.raises(RuntimeError, match=message):
+        macos._create_dmg(tmp_path, tmp_path / "image.dmg")
+    assert len(attempts) == expected
+
+
 @pytest.mark.parametrize("fail_import", [False, True])
 def test_signing_credentials_restore_keychain(
     monkeypatch, tmp_path: Path, fail_import: bool

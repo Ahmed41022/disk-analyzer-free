@@ -14,6 +14,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import sleep
 
 _ENTITLEMENTS = Path(__file__).resolve().parents[2] / "packaging/macos/entitlements.plist"
 _MACHO_MAGIC = {
@@ -34,6 +35,8 @@ _SIGNING_VARIABLES = (
     "APPLE_PASSWORD",
     "APPLE_TEAM_ID",
 )
+_DMG_ATTEMPTS = 5
+_DMG_RETRY_SECONDS = 5
 
 
 def _run(arguments: list[str], *, sensitive: bool = False) -> str:
@@ -232,6 +235,35 @@ def _sign_app(app: Path, identity: str, keychain: Path | None) -> None:
     _run(["/usr/bin/codesign", "--verify", "--deep", "--strict", str(app)])
 
 
+def _create_dmg(stage: Path, output: Path) -> None:
+    """Create a compressed disk image, retrying while macOS holds its volume."""
+    # Spotlight or a security scan can briefly hold the volume that hdiutil mounts.
+    # Only that error is retried, so a real packaging failure still stops at once.
+    for attempt in range(1, _DMG_ATTEMPTS + 1):
+        try:
+            _run(
+                [
+                    "/usr/bin/hdiutil",
+                    "create",
+                    "-volname",
+                    "Disk Analyzer Free",
+                    "-srcfolder",
+                    str(stage),
+                    "-format",
+                    "UDZO",
+                    str(output),
+                ]
+            )
+        except RuntimeError as error:
+            if attempt == _DMG_ATTEMPTS or "Resource busy" not in str(error):
+                raise
+            # hdiutil refuses to overwrite a partial image from the failed attempt.
+            output.unlink(missing_ok=True)
+            sleep(_DMG_RETRY_SECONDS * attempt)
+        else:
+            return
+
+
 def package_macos(  # noqa: PLR0913 -- signing and output options are explicit.
     bundle: Path,
     output_dir: Path,
@@ -271,19 +303,7 @@ def package_macos(  # noqa: PLR0913 -- signing and output options are explicit.
         temporary_zip = work / archive.name
         temporary_dmg = work / dmg.name
         _zip_app(app, temporary_zip)
-        _run(
-            [
-                "/usr/bin/hdiutil",
-                "create",
-                "-volname",
-                "Disk Analyzer Free",
-                "-srcfolder",
-                str(stage),
-                "-format",
-                "UDZO",
-                str(temporary_dmg),
-            ]
-        )
+        _create_dmg(stage, temporary_dmg)
         if codesign_identity:
             keychain_args = ["--keychain", str(keychain)] if keychain else []
             _run(
