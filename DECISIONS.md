@@ -2,6 +2,33 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0130 — 2026-12-27 — Prepare the 1.0.0 release
+
+**Question**
+
+Which parts of the release procedure should tools decide, and which should a person?
+
+**Choice**
+
+`tools/bump.py` sets the version and dates the entries that pull requests already added to
+the changelog. This replaces the planned git-cliff generation: the written entries explain
+changes to users, while commit titles do not. `cliff.toml` stays available for drafts. The tool refuses older versions, malformed
+versions and an empty changelog.
+
+Publishing the documentation needs the variable `PUBLISH_DOCS`, like PyPI, so `main` does
+not fail while Pages is off. Pin every GitHub Action to a commit. Dependabot keeps updating
+them.
+
+Copy the license files of Python and every bundled package into the app, and fail the build
+if one is missing. The previous bundles contained only those of Qt, pypdf and the native
+libraries. An About window shows the version and opens the licenses.
+
+Enforce the planned coverage of file actions (95%) and of queries, schedules, reports (85%)
+in CI. File actions were at 93 to 94% on each system because refusals such as paths behind
+links and changed mounts had no tests.
+
+Task: T10.7
+
 ## D-0129 — 2026-12-27 — Separate the user guide from contributor documentation
 
 **Question**

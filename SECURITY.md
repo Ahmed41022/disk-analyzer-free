@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes are provided for the latest minor release. This project is under active development and does not yet publish releases.
+Security fixes are provided for the latest minor release. Until version 1.0.0 is published, they are provided on the `main` branch.
 
 ## Reporting a vulnerability
 

@@ -44,6 +44,7 @@ from dafree.api.analysis import ChartSlice
 from dafree.api.types import ScanIssue
 from dafree.gui.delegates.percent_delegate import bar_color
 from dafree.gui.dialogs import schedules_dialog
+from dafree.gui.dialogs.about import AboutDialog
 from dafree.gui.dialogs.delete_dialog import DeleteDialog
 from dafree.gui.dialogs.export_dialog import ExportDialog
 from dafree.gui.dialogs.move_dialog import MoveDialog
@@ -78,7 +79,17 @@ _INTERACTIVE = (
     QLineEdit,
     QPlainTextEdit,
 )
-_DIALOGS = ("delete", "move", "export", "properties", "scan", "settings", "schedules", "schedule")
+_DIALOGS = (
+    "about",
+    "delete",
+    "move",
+    "export",
+    "properties",
+    "scan",
+    "settings",
+    "schedules",
+    "schedule",
+)
 
 
 @pytest.fixture(autouse=True)
@@ -150,6 +161,7 @@ class _Desktop:
         window, settings = self.window, Settings()
         file = self.node(tree, "first", "file1.txt")
         factories: dict[str, Callable[[], QDialog]] = {
+            "about": lambda: AboutDialog(window),
             "delete": lambda: DeleteDialog(tree, [file], permanent=True, parent=window),
             "move": lambda: MoveDialog(tree, [file], parent=window),
             "export": lambda: ExportDialog(tree, window.runner, window),

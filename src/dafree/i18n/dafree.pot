@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 20:04+0200\n"
+"POT-Creation-Date: 2026-12-27 20:44+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -56,6 +56,9 @@ msgid "A scan is already running."
 msgstr ""
 
 msgid "A schedule with this name already exists."
+msgstr ""
+
+msgid "About Disk Analyzer Free"
 msgstr ""
 
 msgid "Access denied"
@@ -495,6 +498,10 @@ msgstr ""
 msgid "Disk Analyzer Free"
 msgstr ""
 
+#, python-brace-format
+msgid "Disk Analyzer Free {version}"
+msgstr ""
+
 msgid "Disk images"
 msgstr ""
 
@@ -758,6 +765,14 @@ msgstr ""
 msgid "Found {groups} duplicate groups. Reclaimable space is {wasted} bytes."
 msgstr ""
 
+#, python-brace-format
+msgid ""
+"Free and open source software under the MIT License.\n"
+"\n"
+"The app uses Qt {version} under the LGPL-3.0 and other open source "
+"software."
+msgstr ""
+
 msgid "Full path"
 msgstr ""
 
@@ -945,6 +960,9 @@ msgid "Lazy"
 msgstr ""
 
 msgid "Leaf folders only"
+msgstr ""
+
+msgid "Licenses"
 msgstr ""
 
 msgid "Light"
@@ -1743,6 +1761,9 @@ msgstr ""
 msgid ""
 "Use the arrow keys to move between items, Enter to open a folder, "
 "Backspace to go up."
+msgstr ""
+
+msgid "User guide"
 msgstr ""
 
 msgid "Validate and save a setting."

@@ -84,4 +84,5 @@ nav:
       - Duplicate finder API: reference/duplicate-engine.md
       - Performance targets: architecture/performance.md
       - Performance and fixtures: performance.md
+      - Release procedure: architecture/release.md
       - Implementation plan: PLAN.md

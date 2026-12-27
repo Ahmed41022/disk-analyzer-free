@@ -105,6 +105,6 @@ See the [Python API reference](docs/reference/python-api.md).
 
 ## License and third-party software
 
-The project is licensed under the [MIT License](LICENSE). PySide6-Essentials and shiboken6 use LGPL-3.0 and remain separate dependencies. The packaged app includes the license notices and pointers to the source.
+The project is licensed under the [MIT License](LICENSE). PySide6-Essentials and shiboken6 use LGPL-3.0 and remain separate dependencies. See [third-party licenses](THIRD_PARTY_LICENSES.md).
 
 Disk Analyzer Free is not affiliated with or endorsed by JAM Software. TreeSize is a trademark of JAM Software.

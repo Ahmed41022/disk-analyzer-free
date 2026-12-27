@@ -1927,3 +1927,20 @@ msgstr "وحدة تخزين شبكية: {path}"
 #, python-brace-format
 msgid "Hard disk: {path}"
 msgstr "قرص صلب: {path}"
+
+msgid "User guide"
+msgstr "دليل المستخدم"
+
+msgid "About Disk Analyzer Free"
+msgstr "حول Disk Analyzer Free"
+
+#, python-brace-format
+msgid "Disk Analyzer Free {version}"
+msgstr "Disk Analyzer Free {version}"
+
+msgid "Licenses"
+msgstr "التراخيص"
+
+#, python-brace-format
+msgid "Free and open source software under the MIT License.\n\nThe app uses Qt {version} under the LGPL-3.0 and other open source software."
+msgstr "برنامج حر ومفتوح المصدر بموجب ترخيص MIT.\n\nيستخدم التطبيق Qt {version} بموجب LGPL-3.0 وبرامج أخرى مفتوحة المصدر."
