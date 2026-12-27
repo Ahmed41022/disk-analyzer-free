@@ -120,6 +120,7 @@ TEST_CASE("access_denied_dir_reports_issue") {
     CHECK(access_denied);
 }
 
+#ifdef __linux__
 TEST_CASE("entries_without_metadata_stay_visible_as_denied") {
     if (::geteuid() == 0) {
         MESSAGE("Access-denial test requires a non-root user");
@@ -145,6 +146,7 @@ TEST_CASE("entries_without_metadata_stay_visible_as_denied") {
         CHECK((entry.kind == dafree::EntryKind::Symlink) == (entry.name == "link"));
     }
 }
+#endif
 
 TEST_CASE("metadata_errors_name_their_cause") {
     TempDir temp;

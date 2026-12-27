@@ -317,7 +317,8 @@ auto directory_target(const std::string &path) -> MoveTarget {
     return {path, {root.kind, root.dev, root.ino_lo, root.ino_hi, root.size, root.mtime}};
 }
 
-/// A directory on another volume, or nothing on systems without a shared memory disk.
+#ifdef __linux__
+/// A directory on another volume, or nothing if there is no shared memory disk.
 auto other_volume(const fs::path &first) -> std::optional<fs::path> {
     const fs::path shared("/dev/shm");
     struct stat one{}, two{};
@@ -326,6 +327,7 @@ auto other_volume(const fs::path &first) -> std::optional<fs::path> {
         return std::nullopt;
     return shared;
 }
+#endif
 
 } // namespace
 
