@@ -1889,3 +1889,23 @@ msgstr "السعة غير متاحة"
 
 msgid "Folder or network share path"
 msgstr "مسار مجلد أو مشاركة شبكة"
+
+msgid ""
+"Create /usr/local/bin/dafree pointing to the command-line tool in this "
+"app?"
+msgstr ""
+"هل تريد إنشاء /usr/local/bin/dafree للإشارة إلى أداة سطر الأوامر في هذا "
+"التطبيق؟"
+
+msgid "Install command-line tool"
+msgstr "تثبيت أداة سطر الأوامر"
+
+msgid "Move the app to Applications before installing the command-line tool."
+msgstr "انقل التطبيق إلى مجلد التطبيقات قبل تثبيت أداة سطر الأوامر."
+
+msgid ""
+"The command-line tool could not be installed. Check whether "
+"/usr/local/bin/dafree already exists."
+msgstr ""
+"تعذّر تثبيت أداة سطر الأوامر. تحقق مما إذا كان /usr/local/bin/dafree "
+"موجودًا بالفعل."

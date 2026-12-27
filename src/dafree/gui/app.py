@@ -84,6 +84,17 @@ def _self_test_row(target: Path, result: api.ScanResult, page: TreeTab) -> int:
     return result.tree.node(node).size
 
 
+def _self_test_treemap(result: api.ScanResult, size: int) -> None:
+    width, height = 64, 48
+    root = result.tree.roots()[0]
+    layout = api.treemap_layout(result.tree, root, width, height)
+    pixels = api.treemap_render(layout, api.Palette())
+    if len(pixels) != width * height * 4:
+        raise ValueError("Treemap did not render the expected RGBA image")
+    if size and (not layout._largest_rectangles(1) or layout._rectangle_for_node(root) is None):
+        raise ValueError("Treemap did not return a rectangle for the scanned directory")
+
+
 def _run_self_test(target: Path, expected_size: int, paths: AppPaths) -> dict[str, object]:
     """Exercise real scan/controller/model delivery with isolated, disposable preferences."""
     settings = Settings(locale="en_US", theme="light")
@@ -121,6 +132,7 @@ def _run_self_test(target: Path, expected_size: int, paths: AppPaths) -> dict[st
             report["size"] = size
             if size != expected_size or result.summary.bytes != expected_size:
                 raise ValueError("Tree size does not match the expected byte count")
+            _self_test_treemap(result, size)
         except Exception as error:
             finish(str(error))
         else:

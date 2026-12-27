@@ -166,6 +166,76 @@ When adding a translation, initialize its gettext catalogue with `pybabel init -
 mkdocs build --strict -f docs/mkdocs.yml
 ```
 
+## Frozen desktop packages
+
+The release workflow builds native packages on each target architecture. Use a
+fresh output directory for local unsigned builds. Install the locked freeze
+dependencies and build the package with a release CMake configuration first.
+Frozen releases use CPython 3.14 with GCC 12 on Linux, MSVC on Windows and
+Apple Clang on macOS. The frozen Windows CLI writes redirected output as UTF-8.
+
+```console
+python -m pip install --require-hashes -r requirements/freeze.txt
+python -m pip install ".[gui]" -Ccmake.build-type=Release -Ccmake.define.DAFREE_BUILD_TESTS=OFF
+python tools/dist/build_frozen.py --out dist/frozen
+```
+
+On Linux, build x86_64 on Ubuntu 22.04 (glibc 2.35) and aarch64 on Ubuntu
+24.04 (glibc 2.39). The desktop uses XCB, including XWayland in Wayland
+sessions. Native packages declare the required system libraries in
+`packaging/linux/nfpm.yaml`. Filter the ICU data before checking the bundle.
+This step requires a C toolchain, GNU Make and `readelf` and downloads the
+hash-verified ICU source and data archives.
+
+```console
+python -m tools.dist.trim_icu dist/frozen/DiskAnalyzerFree --jobs 2
+python tools/dist/check_glibc.py dist/frozen/DiskAnalyzerFree --arch x86_64
+python tools/dist/smoke_artifacts.py --bundle dist/frozen/DiskAnalyzerFree --cli dist/frozen/DiskAnalyzerFree/dafree --gui dist/frozen/DiskAnalyzerFree/DiskAnalyzerFree
+```
+
+Use `--arch aarch64` on ARM64 and the corresponding release target when
+packaging. The size check counts regular-file bytes once per file identity,
+validates internal links and rejects bundles larger than 90,000,000 bytes.
+It measures the unpacked installed bundle, including both launchers and
+runtime files, rather than the compressed installer. The workflow handles
+platform-specific installer tools and extracted-package checks. Unsigned
+packages can be built with
+`python -m tools.dist.package --label linux-x86_64 --version 0.1.0 --frozen dist/frozen --out dist/release`.
+Use the version from `pyproject.toml` for the package being built. Windows
+packaging uses WiX 5.0.2 and Inno Setup 6.7.4. macOS packaging requires the
+native `ditto`, `hdiutil` and signing tools. Keep the `.app` intact when
+extracting or moving it. If a signed package fails verification, inspect it
+with `codesign --verify --deep --strict --verbose=2` and `spctl --assess
+--type execute --verbose=2` on the app. Use `xcrun stapler validate` to check
+the notarization ticket. Test unsigned bundles separately when diagnosing
+startup failures.
+
+### Release verification and signing
+
+On a branch containing the workflow, run a manual verification with GitHub CLI
+after pushing the intended commit. Replace `BRANCH` and `RUN_ID` with the
+branch and the resulting run ID. Check that the run's head SHA matches the
+commit being verified.
+
+```console
+gh workflow run release.yml --repo Ahmed41022/disk-analyzer-free --ref BRANCH -f dry_run=true
+gh run list --repo Ahmed41022/disk-analyzer-free --workflow release.yml --branch BRANCH
+gh run watch RUN_ID --repo Ahmed41022/disk-analyzer-free --exit-status
+gh run download RUN_ID --repo Ahmed41022/disk-analyzer-free --dir release-artifacts
+```
+
+Manual runs require `dry_run=true`. They verify packages without signing or
+publishing. Release signing is available only for matching version tags
+pushed to the upstream repository. Windows uses repository secrets
+`WINDOWS_CERT_PFX_BASE64` and `WINDOWS_CERT_PASSWORD`. macOS uses
+`APPLE_CERTIFICATE` (base64 PKCS#12), `APPLE_CERTIFICATE_PASSWORD`,
+`APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD` (app-specific password)
+and `APPLE_TEAM_ID`. Configure the complete set before a release. The macOS
+job imports the certificate into a temporary keychain, signs with hardened
+runtime, submits the app and DMG for notarization, staples the tickets and
+removes the keychain. Keep credentials in GitHub secrets. PyPI publishing is
+separately opt-in through the `PUBLISH_PYPI` repository variable.
+
 ## Commits and reviews
 
 Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) such as `feat:`, `fix:`, `test:`, `docs:`, `ci:`, and `chore:`. Keep a commit focused on one task. Pull requests should explain the change, link a related issue, include tests, regenerate stubs when needed, update docs, and include screenshots for visible UI changes.

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.Ahmed41022.diskanalyzerfree</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Disk Analyzer Free</name>
+  <summary>Find what is using your disk space</summary>
+  <description>
+    <p>Scan folders and drives, then explore file sizes in a tree table and treemap.
+    Compare snapshots, find duplicate files, and export reports from the desktop
+    interface or command line.</p>
+  </description>
+  <launchable type="desktop-id">io.github.Ahmed41022.diskanalyzerfree.desktop</launchable>
+  <url type="homepage">https://github.com/Ahmed41022/disk-analyzer-free</url>
+  <content_rating type="oars-1.1" />
+</component>

@@ -1,4 +1,4 @@
-"""Build a minimal, replaceable-library PyInstaller GUI bundle for smoke checks."""
+"""Build the shared-library PyInstaller GUI and CLI bundle."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ def _write_licenses(bundle: Path) -> None:
         f"PySide/Shiboken source: https://code.qt.io/cgit/pyside/pyside-setup.git/tree/?h=v{pyside}\n"
         "Official Qt source archives: https://download.qt.io/official_releases/qt/\n"
         "The Qt/PySide/Shiboken shared libraries remain separate and replaceable in this\n"
-        "onedir bundle. This smoke bundle is for testing, not a release installer.\n"
+        "onedir bundle.\n"
         "License text sources: https://www.gnu.org/licenses/lgpl-3.0.txt and\n"
         "https://www.gnu.org/licenses/gpl-3.0.txt\n"
     )
@@ -74,7 +74,9 @@ def _check_shared_qt(bundle: Path) -> None:
 
 def _build_environment() -> dict[str, str]:
     """Keep unrelated Windows tool DLLs from shadowing Qt's OS dependencies."""
-    environment = os.environ.copy()
+    environment = {
+        name: value for name, value in os.environ.items() if not name.startswith("DAFREE_SIGN_")
+    }
     if os.name == "nt":
         system = Path(os.environ["SYSTEMROOT"])
         directories = [
@@ -92,42 +94,49 @@ def _build_environment() -> dict[str, str]:
 def build(out: Path) -> Path:
     """Run PyInstaller and return the built GUI executable path."""
     output = _repository_path(out, label="Output directory")
-    bundle = output / "DiskAnalyzerFree"
-    if bundle.exists():
-        raise FileExistsError(f"Refusing to overwrite an existing bundle directory: {bundle}")
+    onedir = output / "DiskAnalyzerFree"
+    bundle = onedir.with_suffix(".app") if sys.platform == "darwin" else onedir
+    for existing in {bundle, onedir}:
+        if existing.exists():
+            raise FileExistsError(f"Refusing to overwrite an existing bundle directory: {existing}")
 
     work = _repository_path(
         _REPO / "build" / f"frozen-{sys.platform}" / output.name, label="Work directory"
     )
     work.mkdir(parents=True, exist_ok=True)
     output.mkdir(parents=True, exist_ok=True)
+    environment = _build_environment()
+    if sys.platform == "darwin":
+        # Collect macOS notices before BUNDLE creates and signs its Resources.
+        resources = work / "release-resources"
+        _write_licenses(resources)
+        environment["DAFREE_FROZEN_LICENSES"] = str(resources / "licenses")
     command = [
         sys.executable,
         "-m",
         "PyInstaller",
         "--noconfirm",
-        "--onedir",
-        "--console",
-        "--name",
-        "DiskAnalyzerFree",
         "--distpath",
         str(output),
         "--workpath",
         str(work),
-        "--specpath",
-        str(work),
-        "--collect-data",
-        "dafree",
-        str(_REPO / "tools" / "dist" / "gui_entry.py"),
+        str(_REPO / "packaging" / "pyinstaller" / "dafree.spec"),
     ]
     subprocess.run(  # noqa: S603 -- fixed interpreter/module; repository-validated output paths.
-        command, cwd=_REPO, env=_build_environment(), check=True
+        command, cwd=_REPO, env=environment, check=True
     )
     _check_shared_qt(bundle)
-    _write_licenses(bundle)
-    executable = bundle / ("DiskAnalyzerFree.exe" if os.name == "nt" else "DiskAnalyzerFree")
-    if not executable.is_file():
-        raise FileNotFoundError(f"PyInstaller did not create the expected executable: {executable}")
+    if sys.platform == "darwin":
+        launchers = bundle / "Contents" / "MacOS"
+    else:
+        launchers = bundle
+        _write_licenses(bundle)
+    suffix = ".exe" if os.name == "nt" else ""
+    executable = launchers / f"DiskAnalyzerFree{suffix}"
+    cli = launchers / f"dafree{suffix}"
+    for launcher in (executable, cli):
+        if not launcher.is_file():
+            raise FileNotFoundError(f"PyInstaller did not create the expected executable: {launcher}")
     return executable.resolve()
 
 

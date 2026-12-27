@@ -85,16 +85,16 @@ def treemap_svg(  # noqa: PLR0913
         f"<title>{_safe(title)}</title>",
         '<g stroke="#ffffff" stroke-width="1">',
     ]
-    for rect in layout.rects[:_MAP_RECT_LIMIT]:
-        x, y, w, h = (float(rect[key]) for key in ("x", "y", "w", "h"))
+    for rect in layout._rectangle_rows(_MAP_RECT_LIMIT):
+        x, y, w, h = rect[:4]
         if not all(map(math.isfinite, (x, y, w, h))) or w <= 0 or h <= 0:
             continue
-        is_other = int(rect["flags"]) & api.TmFlags.OTHER
-        node = int(rect["node"])
+        is_other = rect.flags & api.TmFlags.OTHER
+        node = rect.node
         if not include_files and not is_other and not tree.node(node).flags & api.NodeFlags.DIR:
             continue
         label = other_label if is_other else tree.name(node)
-        color = _COLORS[int(rect["cls"]) % len(_COLORS)]
+        color = _COLORS[rect.cls % len(_COLORS)]
         out.append(
             f'<rect x="{x:.2f}" y="{y:.2f}" width="{w:.2f}" height="{h:.2f}" '
             f'fill="{color}"><title>{_safe(label)}</title></rect>'

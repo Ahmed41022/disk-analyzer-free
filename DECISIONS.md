@@ -2,6 +2,54 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0126 — 2026-12-27 — Package and verify frozen desktop releases
+
+**Question**
+
+How should desktop installers share their runtime and be verified across platforms?
+
+**Choice**
+
+Use a single PyInstaller onedir collection with separate GUI and CLI launchers.
+Keep Qt libraries separate and include their license notices. Package the
+collection as Windows MSI, Inno Setup and portable ZIP, Linux deb, rpm,
+AppImage and tar.gz, and a macOS app inside a DMG and ZIP. Require a 90 MB
+installed bundle limit and run the actual launchers against isolated scan and
+HTML treemap fixtures. Sign only authorized release tags with configured
+credentials. macOS signing uses an ephemeral keychain, hardened runtime and
+notarization with the platform tools. The app offers a confirmed administrator
+request to create the CLI symlink without replacing an existing destination.
+
+**Reasoning**
+
+The launchers share one runtime and preserve replaceable Qt libraries for
+LGPL-3.0 relinking. PyInstaller 6.22.3 uses GPL-2.0 with the bootloader exception
+and produces the shared runtime. The freeze lock uses Qt for Python 6.11.3 on
+macOS for macOS 13 compatibility and 6.12.1 on Windows and Linux. Qt for Python
+is available under LGPL-3.0 and other licenses. The lock retains exact hashes
+for the platform-specific wheels.
+
+Linux builds use the matching ICU 73.2 source and data archives to build a
+smaller data library for the shipped English, German and Arabic locales.
+Legacy conversion mappings and transliteration resources are excluded while
+the common Unicode data is retained.
+The pinned archives carry the Unicode-DFS-2016 license and additional data
+notices. The package includes the complete license, source references and
+filter. The original ICU code libraries remain replaceable.
+
+The product owner approved glibc 2.39 for Linux ARM64 and retained 2.35 for
+x86_64. Ubuntu 24.04 ARM permits a maintained Qt release, avoiding the older
+6.8.0 build and its published security advisories. Linux x86_64 remains on
+Ubuntu 22.04.
+
+WiX 5.0.2 (MS-RL) and Inno Setup 6.7.4 (Inno Setup License) build the Windows
+installers. Linux uses nfpm 2.48.0, appimagetool 1.9.1 and type2-runtime
+20251108, all MIT licensed, with pinned asset hashes. The embedded runtime's
+notices accompany the AppImage. Check the glibc floor for each Linux target.
+A pinned Ubuntu 24.04 image verifies the deb installation.
+Unsigned dry runs require no release credentials. Native host smoke tests
+exercise the packaged launchers and installation paths before publication.
+
 ## D-0125 — 2026-12-26 — Update PDF dependency after the security audit
 
 **Question**
@@ -1521,7 +1569,7 @@ Task: T0.1
 
 These are the product owner's global assumptions from §0.3 of `docs/PLAN.md`; they remain the source of truth for implementation.
 
-- **A1 — Supported operating systems:** Windows 10 22H2+/11 x86_64 (arm64 best-effort per A12), macOS 13+ arm64 and x86_64, and Linux with glibc 2.35+ x86_64 and aarch64.
+- **A1 — Supported operating systems:** Windows 10 22H2+/11 x86_64 (arm64 best-effort per A12), macOS 13+ arm64 and x86_64, and Linux with glibc 2.35+ x86_64 and 2.39+ aarch64 (updated in D-0126).
 - **A2 — Python and ABI:** Python 3.12–3.15 for pip installs; frozen apps bundle CPython 3.14; the extension uses the stable ABI (`abi3`, `cp312`).
 - **A3 — Native toolchain:** C++20; MSVC 2022 v143 on Windows, GCC 12+ on Linux, Apple Clang 15+ on macOS; CMake 3.26+.
 - **A4 — Size units:** base 1024 by default with KB/MB/GB/TB labels; settings may choose IEC labels or base 1000; CLI options will include `--si` and `--iec-labels`.

@@ -33,3 +33,10 @@ caf = "caf"
 odf = "odf"
 sav = "sav"
 unparented = "unparented"
+
+[type.pyinstaller]
+extend-glob = ["*.spec"]
+
+[type.pyinstaller.extend-identifiers]
+# The public PyInstaller spec keyword and Analysis attribute are both plural.
+datas = "datas"

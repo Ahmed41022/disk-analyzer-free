@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Disk Analyzer Free
+Comment=Find what is using your disk space
+Exec=DiskAnalyzerFree %F
+Icon=io.github.Ahmed41022.diskanalyzerfree
+Terminal=false
+Categories=System;FileTools;

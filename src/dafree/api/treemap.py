@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from enum import IntFlag
 from functools import lru_cache
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from dafree import _core
 from dafree.api.tree import Tree
@@ -21,6 +21,18 @@ class TmFlags(IntFlag):
 
     OTHER = _core.TmFlags.OTHER.value
     DIRECTORY = _core.TmFlags.DIRECTORY.value
+
+
+class _Rectangle(NamedTuple):
+    x: float
+    y: float
+    w: float
+    h: float
+    node: int
+    depth: int
+    cls: int
+    flags: int
+    pad: int
 
 
 @lru_cache(maxsize=1)
@@ -46,6 +58,16 @@ class TreemapLayout:
         import numpy as np  # noqa: PLC0415 -- keep CLI/GUI startup free of array imports.
 
         return np.frombuffer(self._native.raw_rects, dtype=_rect_dtype())
+
+    def _rectangle_rows(self, limit: int) -> list[_Rectangle]:
+        return [_Rectangle(*row) for row in self._native.rect_rows(limit)]
+
+    def _largest_rectangles(self, limit: int) -> list[_Rectangle]:
+        return [_Rectangle(*row) for row in self._native.largest_rect_rows(limit)]
+
+    def _rectangle_for_node(self, node: int) -> _Rectangle | None:
+        row = self._native.rect_for_node(node)
+        return None if row is None else _Rectangle(*row)
 
     @property
     def width(self) -> float:

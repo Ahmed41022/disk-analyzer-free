@@ -1,0 +1,15 @@
+{
+  "localeFilter": {
+    "filterType": "locale",
+    "includeChildren": false,
+    "includelist": [
+      "en_US",
+      "de_DE",
+      "ar"
+    ]
+  },
+  "featureFilters": {
+    "conversion_mappings": "exclude",
+    "translit": "exclude"
+  }
+}

@@ -1,0 +1,26 @@
+VSVersionInfo(
+  ffi=FixedFileInfo(
+    filevers=(@FILE_VERSION@),
+    prodvers=(@FILE_VERSION@),
+    mask=0x3f,
+    flags=0x0,
+    OS=0x40004,
+    fileType=0x1,
+    subtype=0x0,
+    date=(0, 0),
+  ),
+  kids=[
+    StringFileInfo([
+      StringTable('040904B0', [
+        StringStruct('CompanyName', 'Disk Analyzer Free contributors'),
+        StringStruct('FileDescription', 'Disk Analyzer Free'),
+        StringStruct('FileVersion', '@VERSION@'),
+        StringStruct('InternalName', '@LAUNCHER@'),
+        StringStruct('OriginalFilename', '@LAUNCHER@.exe'),
+        StringStruct('ProductName', 'Disk Analyzer Free'),
+        StringStruct('ProductVersion', '@VERSION@'),
+      ]),
+    ]),
+    VarFileInfo([VarStruct('Translation', [1033, 1200])]),
+  ],
+)

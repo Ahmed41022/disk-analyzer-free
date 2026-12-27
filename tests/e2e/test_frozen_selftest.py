@@ -102,7 +102,9 @@ def unicode_scan_target(tmp_path: Path) -> tuple[Path, int]:
 
 def test_frozen_selftest(unicode_scan_target: tuple[Path, int]) -> None:
     if executable := os.environ.get("DAFREE_FROZEN_EXECUTABLE"):
-        licenses = Path(executable).parent / "licenses"
+        launchers = Path(executable).parent
+        resources = launchers.parent / "Resources" if sys.platform == "darwin" else launchers
+        licenses = resources / "licenses"
         assert "Copyright" in (licenses / "pypdf-LICENSE.txt").read_text(encoding="utf-8")
         assert "BSD-3-Clause" in (licenses / "THIRD_PARTY_NOTICES.txt").read_text(encoding="utf-8")
     target, size = unicode_scan_target
@@ -232,7 +234,8 @@ def test_self_test_does_not_touch_caller_config_or_qpa(
     assert list(caller_config.iterdir()) == [settings]
 
 
-def test_frozen_schedule_run(tmp_path: Path) -> None:
+@pytest.mark.parametrize("use_console", [False, True])
+def test_frozen_schedule_run(tmp_path: Path, *, use_console: bool) -> None:
     from dafree.paths import detect  # noqa: PLC0415 -- only the schedule smoke needs this.
     from dafree.schedule.spec import (  # noqa: PLC0415 -- only the schedule smoke needs this.
         ReportSpec,
@@ -259,6 +262,10 @@ def test_frozen_schedule_run(tmp_path: Path) -> None:
         if os.environ.get("DAFREE_FROZEN_EXECUTABLE")
         else [sys.executable, "-m", "dafree"]
     )
+    if use_console and os.environ.get("DAFREE_FROZEN_EXECUTABLE"):
+        console = Path(launcher[0]).with_name("dafree.exe" if sys.platform == "win32" else "dafree")
+        assert console.is_file()
+        launcher = [str(console)]
     completed = subprocess.run(  # noqa: S603 -- project launcher and fixture schedule name.
         [*launcher, "schedule", "run", "--", "--smoke"],
         capture_output=True,

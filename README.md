@@ -56,7 +56,9 @@ For the desktop window, install the optional Qt dependencies too:
 python -m pip install ".[gui]"
 ```
 
-Windows, macOS, and Linux packaging instructions will be added with the release milestone. The pip package will provide the CLI; the GUI is an optional extra. Qt is distributed under LGPL-3.0 as replaceable shared libraries when bundled.
+See the [desktop installer guide](docs/guide/installers.md) for Windows, macOS,
+and Linux packages. The pip package provides the CLI and the GUI is an optional
+extra. Qt is distributed under LGPL-3.0 as replaceable shared libraries when bundled.
 
 ## Quick start
 

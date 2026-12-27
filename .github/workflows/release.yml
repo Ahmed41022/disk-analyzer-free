@@ -1,6 +1,6 @@
 name: Release bundle verification
 
-# PRs retain the existing frozen GUI checks. The Python release matrix runs
+# PRs retain the existing frozen GUI checks. The release matrices run
 # on demand and on release tags.
 on:
   push:
@@ -15,8 +15,7 @@ on:
     paths:
       - .github/workflows/release.yml
       - tools/dist/**
-      - packaging/licenses/**
-      - packaging/windows/portable.txt
+      - packaging/**
       - src/dafree/paths.py
       - src/dafree/cli/main.py
       - src/dafree/cli/commands/schedule.py
@@ -43,6 +42,7 @@ defaults:
 jobs:
   frozen:
     name: Frozen GUI (${{ matrix.os }})
+    if: github.event_name == 'pull_request'
     env:
       DAFREE_REQUIRE_GUI: "1"
       FETCHCONTENT_BASE_DIR: ${{ github.workspace }}/.deps
@@ -57,13 +57,13 @@ jobs:
       group: ${{ matrix.os == 'macos-26' && 'macos-arm64-validation' || format('frozen-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
       queue: max
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements/freeze.txt
-      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         if: runner.os == 'Windows'
       - name: Linux Qt runtime libraries
         if: runner.os == 'Linux'
@@ -88,9 +88,9 @@ jobs:
         run: python tools/dist/build_frozen.py --out dist/frozen-smoke
       - name: Frozen end-to-end checks
         env:
-          DAFREE_FROZEN_EXECUTABLE: ${{ github.workspace }}/dist/frozen-smoke/DiskAnalyzerFree/DiskAnalyzerFree${{ runner.os == 'Windows' && '.exe' || '' }}
+          DAFREE_FROZEN_EXECUTABLE: ${{ github.workspace }}/dist/frozen-smoke/${{ runner.os == 'macOS' && 'DiskAnalyzerFree.app/Contents/MacOS/DiskAnalyzerFree' || runner.os == 'Windows' && 'DiskAnalyzerFree/DiskAnalyzerFree.exe' || 'DiskAnalyzerFree/DiskAnalyzerFree' }}
         run: python -m pytest tests/e2e/test_frozen_selftest.py --junitxml=frozen-junit.xml
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: frozen-smoke-${{ matrix.os }}-results
@@ -121,6 +121,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       publish_eligible: ${{ steps.request.outputs.publish_eligible }}
+      version: ${{ steps.request.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -236,9 +237,342 @@ jobs:
       - name: Check platform coverage and package contents
         run: python tools/dist/check_wheels.py dist
 
+  installers:
+    name: Desktop installers (${{ matrix.label }})
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, label: linux-x86_64, python: "3.14" }
+          - { os: ubuntu-24.04-arm, label: linux-aarch64, python: "3.14" }
+          - { os: macos-26, label: macos-arm64, python: "3.14" }
+          - { os: macos-15-intel, label: macos-x86_64, python: "3.14" }
+          - { os: windows-2025, label: windows-x64, python: "3.14" }
+          - { os: windows-11-arm, label: windows-arm64, python: "3.14" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 55
+    concurrency:
+      group: ${{ startsWith(matrix.os, 'macos-') && 'macos-arm64-validation' || format('installers-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.label) }}
+      queue: max
+    env:
+      RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+      RELEASE_TARGET: ${{ matrix.label }}
+      CMAKE_BUILD_PARALLEL_LEVEL: "3"
+      SKBUILD_CMAKE_BUILD_TYPE: Release
+      DAFREE_REQUIRE_GUI: "1"
+      DOTNET_ROLL_FORWARD: Major
+      RELEASE_CAN_SIGN: ${{ github.repository == 'Ahmed41022/disk-analyzer-free' && github.event_name == 'push' && github.ref_type == 'tag' && needs.prepare.outputs.publish_eligible == 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          architecture: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
+          cache: pip
+          cache-dependency-path: requirements/freeze.txt
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+        if: runner.os == 'Windows'
+        with:
+          arch: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
+      - name: Install native Linux build and runtime libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes gcc-12 g++-12 libegl1 libgl1 libxkbcommon0 libxkbcommon-x11-0 \
+            libfontconfig1 libdbus-1-3 libuuid1 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 \
+            fonts-dejavu-core appstream rpm2cpio cpio
+      - name: Install locked freezing tools
+        run: python -m pip install --require-hashes -r requirements/freeze.txt
+      - name: Install native Windows package
+        if: runner.os == 'Windows'
+        env:
+          CMAKE_GENERATOR: Ninja
+          CC: cl
+          CXX: cl
+          SKBUILD_CMAKE_ARGS: -DDAFREE_REQUIRE_MSVC=ON
+        run: |
+          python -m pip install --no-deps . -Ccmake.define.DAFREE_BUILD_TESTS=OFF
+          python -m pip install pytest==9.2.0 pytest-timeout==2.4.0
+      - name: Install native Linux package
+        if: runner.os == 'Linux'
+        env:
+          CC: gcc-12
+          CXX: g++-12
+        run: |
+          python -m pip install --no-deps . -Ccmake.define.DAFREE_BUILD_TESTS=OFF
+          python -m pip install pytest==9.2.0 pytest-timeout==2.4.0
+      - name: Install native macOS package
+        if: runner.os == 'macOS'
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "13.0"
+        run: |
+          python -m pip install --no-deps . -Ccmake.define.DAFREE_BUILD_TESTS=OFF
+          python -m pip install pytest==9.2.0 pytest-timeout==2.4.0
+      - name: Install pinned Windows packagers
+        if: runner.os == 'Windows'
+        run: python -m tools.dist.install_windows_packagers "$RUNNER_TEMP/dafree-package-tools"
+      - name: Freeze and test both native launchers
+        run: |
+          python tools/dist/build_frozen.py --out dist/frozen
+          case "$RUNNER_OS" in
+            macOS)
+              bundle="$GITHUB_WORKSPACE/dist/frozen/DiskAnalyzerFree.app"
+              cli="$bundle/Contents/MacOS/dafree"
+              gui="$bundle/Contents/MacOS/DiskAnalyzerFree"
+              ;;
+            Windows)
+              bundle="$GITHUB_WORKSPACE/dist/frozen/DiskAnalyzerFree"
+              cli="$bundle/dafree.exe"
+              gui="$bundle/DiskAnalyzerFree.exe"
+              ;;
+            Linux)
+              bundle="$GITHUB_WORKSPACE/dist/frozen/DiskAnalyzerFree"
+              cli="$bundle/dafree"
+              gui="$bundle/DiskAnalyzerFree"
+              python -m tools.dist.trim_icu "$bundle" --jobs 3
+              python tools/dist/check_glibc.py "$bundle" --arch "${RELEASE_TARGET#linux-}"
+              ;;
+          esac
+          printf 'DAFREE_BUNDLE=%s\nDAFREE_FROZEN_EXECUTABLE=%s\n' "$bundle" "$gui" >> "$GITHUB_ENV"
+          python tools/dist/smoke_artifacts.py --bundle "$bundle" --cli "$cli" --gui "$gui" \
+            --expected-version "$RELEASE_VERSION"
+          DAFREE_FROZEN_EXECUTABLE="$gui" python -m pytest tests/e2e/test_frozen_selftest.py -q
+      - name: Package Linux artifacts
+        if: runner.os == 'Linux'
+        run: python tools/dist/package.py --label "$RELEASE_TARGET" --version "$RELEASE_VERSION" --frozen dist/frozen --out dist/release
+      - name: Package unsigned macOS artifacts
+        if: runner.os == 'macOS' && env.RELEASE_CAN_SIGN != 'true'
+        run: python tools/dist/package.py --label "$RELEASE_TARGET" --version "$RELEASE_VERSION" --frozen dist/frozen --out dist/release
+      - name: Package authorized macOS release
+        if: runner.os == 'macOS' && env.RELEASE_CAN_SIGN == 'true'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          signing=()
+          if [[ -n "$APPLE_CERTIFICATE$APPLE_CERTIFICATE_PASSWORD$APPLE_SIGNING_IDENTITY$APPLE_ID$APPLE_PASSWORD$APPLE_TEAM_ID" ]]; then
+            signing=(--sign)
+          fi
+          python tools/dist/package.py --label "$RELEASE_TARGET" --version "$RELEASE_VERSION" \
+            --frozen dist/frozen --out dist/release "${signing[@]}"
+      - name: Package unsigned Windows artifacts
+        if: runner.os == 'Windows' && env.RELEASE_CAN_SIGN != 'true'
+        run: |
+          python tools/dist/package.py --label "$RELEASE_TARGET" --version "$RELEASE_VERSION" \
+            --frozen dist/frozen --out dist/release --wix "$DAFREE_WIX" --iscc "$DAFREE_ISCC"
+      - name: Package authorized Windows release
+        if: runner.os == 'Windows' && env.RELEASE_CAN_SIGN == 'true'
+        shell: pwsh
+        env:
+          WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          DAFREE_SIGN_PFX_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          $parameters = @('--label', $env:RELEASE_TARGET, '--version', $env:RELEASE_VERSION,
+              '--frozen', 'dist/frozen', '--out', 'dist/release',
+              '--wix', $env:DAFREE_WIX, '--iscc', $env:DAFREE_ISCC)
+          $cert = $null
+          try {
+              if ($env:WINDOWS_CERT_PFX_BASE64) {
+                  $cert = Join-Path $env:RUNNER_TEMP "dafree-sign-$([guid]::NewGuid()).pfx"
+                  [IO.File]::WriteAllBytes($cert, [Convert]::FromBase64String($env:WINDOWS_CERT_PFX_BASE64))
+                  $env:WINDOWS_CERT_PFX_BASE64 = $null
+                  $env:DAFREE_SIGN_PFX_FILE = $cert
+                  $parameters += '--sign'
+              } elseif ($env:DAFREE_SIGN_PFX_PASSWORD) {
+                  throw 'Missing Windows signing certificate'
+              }
+              python tools/dist/package.py @parameters
+              exit $LASTEXITCODE
+          } finally {
+              if ($cert -and (Test-Path -LiteralPath $cert)) {
+                  Remove-Item -LiteralPath $cert -Force
+              }
+          }
+      - name: Smoke test unpacked Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          prefix="$GITHUB_WORKSPACE/dist/release/DiskAnalyzerFree-$RELEASE_VERSION-$RELEASE_TARGET"
+          temporary="$(mktemp -d)"
+          mkdir "$temporary/archive" "$temporary/image" "$temporary/rpm"
+          tar -xzf "$prefix.tar.gz" -C "$temporary/archive"
+          (cd "$temporary/image" && "$prefix.AppImage" --appimage-extract > /dev/null)
+          rpm2cpio "$prefix.rpm" | (cd "$temporary/rpm" && cpio --quiet -idm)
+          for bundle in "$temporary/archive/DiskAnalyzerFree" \
+              "$temporary/image/squashfs-root/usr/lib/disk-analyzer-free" \
+              "$temporary/rpm/usr/lib/disk-analyzer-free"; do
+            python tools/dist/smoke_artifacts.py --bundle "$bundle" --cli "$bundle/dafree" \
+              --gui "$bundle/DiskAnalyzerFree" --expected-version "$RELEASE_VERSION"
+          done
+          version="$(APPIMAGE_EXTRACT_AND_RUN=1 "$prefix.AppImage" --cli --version)"
+          [[ "$version" == *"$RELEASE_VERSION"* ]]
+          mkdir "$temporary/image-fixture"
+          printf payload > "$temporary/image-fixture/sample.bin"
+          result="$(APPIMAGE_EXTRACT_AND_RUN=1 "$prefix.AppImage" --self-test \
+            "$temporary/image-fixture" --expect-size 7)"
+          [[ "$result" == *'"ok": true'* ]]
+      - name: Install the DEB in an Ubuntu 24.04 container
+        if: runner.os == 'Linux'
+        run: |
+          package="$GITHUB_WORKSPACE/dist/release/DiskAnalyzerFree-$RELEASE_VERSION-$RELEASE_TARGET.deb"
+          docker run --rm --volume "$package:/tmp/dafree.deb:ro" \
+            --env DEBIAN_FRONTEND=noninteractive --env "DAFREE_EXPECTED_VERSION=$RELEASE_VERSION" \
+            ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 \
+            sh -euxc 'apt-get update
+              apt-get install --yes --no-install-recommends /tmp/dafree.deb fonts-dejavu-core
+              test "$(readlink /usr/bin/dafree)" = /usr/lib/disk-analyzer-free/dafree
+              bundle=/usr/lib/disk-analyzer-free/_internal
+              qt="$bundle/PySide6/Qt"
+              test -f "$qt/plugins/platforms/libqxcb.so"
+              dependencies="$(LD_LIBRARY_PATH="$bundle:$qt/lib" ldd "$qt/plugins/platforms/libqxcb.so")"
+              case "$dependencies" in *"not found"*) printf "%s\n" "$dependencies"; exit 1 ;; esac
+              case "$(dafree --version)" in *"$DAFREE_EXPECTED_VERSION"*) : ;; *) exit 1 ;; esac
+              mkdir /tmp/dafree-fixture
+              printf payload > /tmp/dafree-fixture/sample.bin
+              result="$(QT_QPA_PLATFORM=offscreen DiskAnalyzerFree --self-test /tmp/dafree-fixture --expect-size 7)"
+              case "$result" in *"\"ok\": true"*) : ;; *) exit 1 ;; esac'
+      - name: Smoke test extracted Windows portable ZIP
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:DAFREE_PORTABLE_ZIP = (Resolve-Path 'dist/release/*-portable.zip').Path
+          python -m pytest tests/e2e/test_portable_zip.py -q
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $extract = Join-Path $env:RUNNER_TEMP 'dafree-portable'
+          Expand-Archive -LiteralPath $env:DAFREE_PORTABLE_ZIP -DestinationPath $extract
+          python tools/dist/smoke_artifacts.py --bundle $extract --cli (Join-Path $extract 'dafree.exe') --gui (Join-Path $extract 'DiskAnalyzerFree.exe') --expected-version $env:RELEASE_VERSION
+      - name: Exercise the Windows installer PATH task
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installers = @(Get-ChildItem -Path 'dist/release/*-setup.exe' -File)
+          if ($installers.Count -ne 1) { throw 'Expected exactly one Inno installer' }
+          $env:DAFREE_INNO_INSTALLER = $installers[0].FullName
+          python -m pytest tests/e2e/test_windows_installer.py -q -rP
+      - name: Smoke test the macOS ZIP and disk image
+        if: runner.os == 'macOS'
+        run: |
+          prefix="$GITHUB_WORKSPACE/dist/release/DiskAnalyzerFree-$RELEASE_VERSION-$RELEASE_TARGET"
+          temporary="$(mktemp -d)"
+          mkdir "$temporary/zip" "$temporary/dmg"
+          ditto -x -k "$prefix.app.zip" "$temporary/zip"
+          hdiutil attach -readonly -nobrowse -mountpoint "$temporary/dmg" "$prefix.dmg"
+          trap 'hdiutil detach "$temporary/dmg"' EXIT
+          for bundle in "$temporary/zip/DiskAnalyzerFree.app" "$temporary/dmg/DiskAnalyzerFree.app"; do
+            python tools/dist/smoke_artifacts.py --bundle "$bundle" --cli "$bundle/Contents/MacOS/dafree" \
+              --gui "$bundle/Contents/MacOS/DiskAnalyzerFree" --expected-version "$RELEASE_VERSION"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer-${{ matrix.label }}
+          path: dist/release/*
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+
+  release-inventory:
+    name: Verify release inventory and checksums
+    needs: [prepare, distributions, installers]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: installer-*
+          path: artifacts/installers
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: py-dist-*
+          path: artifacts/python
+      - name: Verify every release file
+        env:
+          RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          python tools/dist/verify_release.py --version "$RELEASE_VERSION" \
+            --installers artifacts/installers --python artifacts/python --out SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-checksums
+          path: SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+
+  publish:
+    name: Publish GitHub release
+    needs: [prepare, release-inventory]
+    if: >-
+      github.repository == 'Ahmed41022/disk-analyzer-free' &&
+      github.event_name == 'push' &&
+      github.ref_type == 'tag' &&
+      needs.prepare.outputs.publish_eligible == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: installer-*
+          path: release
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: py-dist-*
+          path: release
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-checksums
+          path: release
+      - name: Publish verified artifacts
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          sha256sum --strict --check SHA256SUMS.txt
+          expected="$( { cut -d ' ' -f3 SHA256SUMS.txt; printf '%s\n' SHA256SUMS.txt; } | LC_ALL=C sort)"
+          files=(./*)
+          actual="$(printf '%s\n' "${files[@]#./}" | LC_ALL=C sort)"
+          [[ "$actual" == "$expected" ]]
+          releases="repos/$GH_REPO/releases"
+          list_releases() {
+            gh api --paginate "$releases?per_page=100" --slurp
+          }
+          existing="$(list_releases | jq -r --arg tag "$GITHUB_REF_NAME" \
+            '.[][] | select(.tag_name == $tag) | .id')"
+          if [[ -n "$existing" ]]; then
+            echo "::error::A release or draft already exists for this tag"
+            exit 1
+          fi
+          url="$(gh release create "$GITHUB_REF_NAME" --verify-tag --draft --generate-notes -- "${files[@]}")"
+          draft="$(list_releases | jq -r --arg tag "$GITHUB_REF_NAME" --arg url "$url" \
+            '.[][] | select(.draft and .tag_name == $tag and .html_url == $url) | .id')"
+          [[ "$draft" =~ ^[0-9]+$ ]]
+          expected_digests="$( { cat SHA256SUMS.txt; sha256sum SHA256SUMS.txt; } | LC_ALL=C sort)"
+          uploaded="$(gh api --paginate "$releases/$draft/assets?per_page=100" \
+            --jq '.[] | select(.state == "uploaded") | "\(.digest | ltrimstr("sha256:"))  \(.name)"' |
+            LC_ALL=C sort)"
+          [[ "$uploaded" == "$expected_digests" ]]
+          gh api --method PATCH "$releases/$draft" -F draft=false --silent
+
   pypi:
     name: Publish Python distributions to PyPI
-    needs: [prepare, distributions, frozen]
+    needs: [prepare, release-inventory]
     if: >-
       github.repository == 'Ahmed41022/disk-analyzer-free' &&
       github.event_name == 'push' &&

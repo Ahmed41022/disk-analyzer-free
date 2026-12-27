@@ -46,6 +46,7 @@ from dafree.gui.dialogs.properties_dialog import PropertiesDialog
 from dafree.gui.dialogs.scan_dialog import ScanDialog
 from dafree.gui.dialogs.schedules_dialog import SchedulesDialog
 from dafree.gui.dialogs.settings_dialog import SettingsDialog
+from dafree.gui.macos import bundled_cli, install_command_line_tool
 from dafree.gui.shortcuts import ShortcutRegistry, shortcut_specs
 from dafree.gui.theme.palette import ThemeController
 from dafree.gui.views.age_tab import AgeTab
@@ -207,6 +208,10 @@ class MainWindow(QMainWindow):
         self.schedules_action.triggered.connect(self.open_schedules)
         self.export_action.setObjectName("file.export")
         self.export_action.triggered.connect(self.open_export_dialog)
+        if bundled_cli() is not None:
+            file_menu.addSeparator()
+            install_cli = file_menu.addAction(_("Install command-line tool"))
+            install_cli.triggered.connect(lambda: install_command_line_tool(self))
 
     def _build_toolbar(self) -> None:
         toolbar = QToolBar(_("Scan controls"), self)

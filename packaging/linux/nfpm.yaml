@@ -1,0 +1,97 @@
+name: disk-analyzer-free
+arch: ${PACKAGE_ARCH}
+platform: linux
+version: ${PACKAGE_VERSION}
+maintainer: Disk Analyzer Free contributors
+description: Desktop and command-line disk space analyzer.
+homepage: https://github.com/Ahmed41022/disk-analyzer-free
+license: MIT
+section: utils
+priority: optional
+contents:
+  - src: ./usr/lib/disk-analyzer-free
+    dst: /usr/lib/disk-analyzer-free
+    type: tree
+  - src: /usr/lib/disk-analyzer-free/dafree
+    dst: /usr/bin/dafree
+    type: symlink
+  - src: /usr/lib/disk-analyzer-free/DiskAnalyzerFree
+    dst: /usr/bin/DiskAnalyzerFree
+    type: symlink
+  - src: ./usr/share/applications/io.github.Ahmed41022.diskanalyzerfree.desktop
+    dst: /usr/share/applications/io.github.Ahmed41022.diskanalyzerfree.desktop
+  - src: ./usr/share/icons/hicolor/scalable/apps/io.github.Ahmed41022.diskanalyzerfree.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/io.github.Ahmed41022.diskanalyzerfree.svg
+  - src: ./usr/share/metainfo/io.github.Ahmed41022.diskanalyzerfree.metainfo.xml
+    dst: /usr/share/metainfo/io.github.Ahmed41022.diskanalyzerfree.metainfo.xml
+overrides:
+  deb:
+    depends:
+      - libc6 (>= ${PACKAGE_GLIBC})
+      - libbrotli1
+      - libbz2-1.0
+      - libdbus-1-3
+      - libegl1
+      - libexpat1
+      - libffi8
+      - libfontconfig1
+      - libfreetype6
+      - libgcc-s1
+      - libgl1
+      - libglib2.0-0 | libglib2.0-0t64
+      - libgssapi-krb5-2
+      - liblzma5
+      - libssl3 | libssl3t64
+      - libstdc++6
+      - libuuid1
+      - libx11-6
+      - libx11-xcb1
+      - libxcb1
+      - libxcb-cursor0
+      - libxcb-icccm4
+      - libxcb-image0
+      - libxcb-keysyms1
+      - libxcb-randr0
+      - libxcb-render-util0
+      - libxcb-render0
+      - libxcb-shape0
+      - libxcb-shm0
+      - libxcb-sync1
+      - libxcb-util1
+      - libxcb-xfixes0
+      - libxcb-xkb1
+      - libxkbcommon-x11-0
+      - libxkbcommon0
+      - libzstd1
+      - zlib1g
+  rpm:
+    depends:
+      - glibc >= ${PACKAGE_GLIBC}
+      - brotli
+      - bzip2-libs
+      - dbus-libs
+      - expat
+      - fontconfig
+      - freetype
+      - glib2
+      - krb5-libs
+      - libX11
+      - libffi
+      - libgcc
+      - libglvnd-egl
+      - libglvnd-glx
+      - libstdc++
+      - libuuid
+      - libxcb
+      - libxkbcommon
+      - libxkbcommon-x11
+      - libzstd
+      - openssl-libs
+      - xcb-util
+      - xcb-util-cursor
+      - xcb-util-image
+      - xcb-util-keysyms
+      - xcb-util-renderutil
+      - xcb-util-wm
+      - xz-libs
+      - zlib

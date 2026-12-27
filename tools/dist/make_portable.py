@@ -1,6 +1,7 @@
-"""Package the frozen Windows GUI as a portable ZIP."""
+"""Package the frozen Windows GUI and console launchers as a portable ZIP."""
 
 import argparse
+import stat
 from collections.abc import Iterator
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -11,12 +12,15 @@ _MARKER = Path(__file__).resolve().parents[2] / "packaging" / "windows" / "porta
 def _bundle_entries(directory: Path) -> Iterator[Path]:
     """Walk ordinary files and directories without following links or junctions."""
     for entry in sorted(directory.iterdir(), key=lambda path: path.name):
-        if entry.is_symlink() or entry.is_junction():
+        info = entry.lstat()
+        if stat.S_ISLNK(info.st_mode) or (
+            getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+        ):
             raise ValueError(f"Bundle contains a link: {entry}")
-        if entry.is_dir():
+        if stat.S_ISDIR(info.st_mode):
             yield entry
             yield from _bundle_entries(entry)
-        elif entry.is_file():
+        elif stat.S_ISREG(info.st_mode):
             yield entry
         else:
             raise ValueError(f"Bundle contains a non-regular file: {entry}")
@@ -25,8 +29,8 @@ def _bundle_entries(directory: Path) -> Iterator[Path]:
 def make_portable(bundle: Path, output: Path) -> Path:
     """Write a new archive with the marker beside the GUI executable."""
     bundle = bundle.resolve(strict=True)
-    if not (bundle / "DiskAnalyzerFree.exe").is_file():
-        raise ValueError(f"Expected DiskAnalyzerFree.exe in the frozen Windows bundle: {bundle}")
+    if any(not (bundle / name).is_file() for name in ("DiskAnalyzerFree.exe", "dafree.exe")):
+        raise ValueError(f"Expected DiskAnalyzerFree.exe and dafree.exe in the bundle: {bundle}")
     if any(entry.name.casefold() in {"data", "portable.txt"} for entry in bundle.iterdir()):
         raise ValueError(f"Expected a fresh frozen bundle without portable files: {bundle}")
     output = output.absolute()

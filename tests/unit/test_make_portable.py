@@ -14,6 +14,7 @@ def frozen_bundle(tmp_path: Path) -> Path:
     bundle = tmp_path / "build"
     bundle.mkdir()
     (bundle / "DiskAnalyzerFree.exe").write_bytes(b"gui launcher")
+    (bundle / "dafree.exe").write_bytes(b"console launcher")
     (bundle / "_internal").mkdir()
     (bundle / "_internal" / "Qt6Core.dll").write_bytes(b"separate library")
     (bundle / "licenses").mkdir()
@@ -28,11 +29,13 @@ def test_portable_archive_keeps_bundle_layout(frozen_bundle: Path, tmp_path: Pat
             "DiskAnalyzerFree.exe",
             "_internal/",
             "_internal/Qt6Core.dll",
+            "dafree.exe",
             "licenses/",
             "licenses/LGPL-3.0.txt",
             "portable.txt",
         ]
         assert archive.read("_internal/Qt6Core.dll") == b"separate library"
+        assert archive.read("dafree.exe") == b"console launcher"
         assert b"DiskAnalyzerFree.exe" in archive.read("portable.txt")
     assert not (frozen_bundle / "portable.txt").exists()
 

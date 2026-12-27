@@ -34,6 +34,7 @@ def main() -> None:
 
     with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
         print(f"publish_eligible={str(eligible).lower()}", file=output)
+        print(f"version={version}", file=output)
 
 
 if __name__ == "__main__":
