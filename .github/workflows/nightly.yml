@@ -253,14 +253,15 @@ jobs:
           cmake --build build/bench --target dafree_bench
           suffix=${{ runner.os == 'Windows' && '.exe' || '' }}
           ./build/bench/core/bench/dafree_bench$suffix \
-            --benchmark_filter='BM_(Aggregate|SaveLoad1M|Expand100kChildren|RowsWindow10M|Sort1M|Filter1M|Layout50k|Render1920x1080Cushion)' \
+            --benchmark_filter='BM_(Aggregate|SaveLoad1M|Expand100kChildren|RowsWindow10M|Sort1M|Filter1M|MftParse1M|Layout50k|Render1920x1080Cushion)' \
             --benchmark_min_time=0.2s --benchmark_repetitions=5 \
             --benchmark_out=build/perf-bench.json --benchmark_out_format=json
       - name: Measure scans, the desktop, hashing and startup
         run: |
           python tools/gen_fixtures.py --preset ci_500k --out "$RUNNER_TEMP/fx" > /dev/null
           extra=()
-          if [ "$RUNNER_OS" = Windows ]; then extra=(--mft "$RUNNER_TEMP/fx"); fi
+          # The system drive is always NTFS; other runner drives can use ReFS.
+          if [ "$RUNNER_OS" = Windows ]; then extra=(--mft "$SYSTEMDRIVE\\"); fi
           python -m tools.perf_measure --fixture "$RUNNER_TEMP/fx" "${extra[@]}" \
             --bundle dist/perf-frozen/DiskAnalyzerFree --wheel dist/perf-wheel/*.whl \
             --benchmarks build/perf-bench.json --out build/perf-report.json

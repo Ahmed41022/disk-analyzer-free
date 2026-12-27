@@ -57,18 +57,16 @@ def _worker(name: str, *arguments: str) -> dict[str, float]:
     return values
 
 
-def _scan_seconds(target: Path, mode: str, runs: int) -> float:
+def _scan_seconds(target: Path, runs: int) -> float:
     """Return the median seconds for one million entries after one unmeasured warm-up."""
     samples = []
     with TemporaryDirectory(prefix="dafree-perf-") as directory:
         for index in range(runs + 1):
             stats_path = Path(directory) / f"{index}.json"
             command = [sys.executable, "-m", "dafree", "--progress", "never", "--format", "json"]
-            command += ["scan", "--mode", mode, "--depth", "0", "--stats-json", str(stats_path)]
+            command += ["scan", "--mode", "walk", "--depth", "0", "--stats-json", str(stats_path)]
             _run([*command, str(target)])
             stats = json.loads(stats_path.read_text(encoding="utf-8"))
-            if stats["mode"] != mode:
-                raise RuntimeError(f"expected a {mode} scan, got {stats['mode']}")
             samples.append(stats["wall_ms"] / 1000 * MILLION / stats["nodes"])
     return statistics.median(samples[1:])
 
@@ -165,6 +163,28 @@ def _gui_worker(directory: Path) -> dict[str, float]:
     }
 
 
+def _mft_worker(root: Path) -> dict[str, float]:
+    """Return the seconds for one million file table records of a whole NTFS volume.
+
+    The scanner reads every record on the volume, so the size of one folder says nothing.
+    """
+    from dafree import api  # noqa: PLC0415
+
+    samples = []
+    records = 0
+    for _ in range(4):
+        start = time.perf_counter()
+        handle = api.start_scan(api.ScanRequest([root], mode=api.ScanMode.MFT))
+        while not handle.wait(5):
+            records = handle.progress().est_total or records
+        result = handle.take_result()
+        elapsed = time.perf_counter() - start
+        if result.tree.meta().mode is not api.ScanModeUsed.MFT or not records:
+            raise RuntimeError(f"{root} was not scanned from its file table")
+        samples.append(elapsed * MILLION / records)
+    return {"mft_scan": statistics.median(samples[1:]), "mft_records": records}
+
+
 def _hash_worker(directory: Path) -> dict[str, float]:
     """Time each content stage on files that the operating system has cached."""
     from dafree import api  # noqa: PLC0415
@@ -209,9 +229,9 @@ def _hash_worker(directory: Path) -> dict[str, float]:
 def main() -> int:
     """Write one JSON report with every measured value."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--worker", choices=("cli", "gui", "hash"), help=argparse.SUPPRESS)
+    parser.add_argument("--worker", choices=("cli", "gui", "hash", "mft"), help=argparse.SUPPRESS)
     parser.add_argument("--fixture", type=Path, help="Directory tree for the walk scan.")
-    parser.add_argument("--mft", type=Path, help="NTFS folder for the metadata scan.")
+    parser.add_argument("--mft", type=Path, help="Root of an NTFS volume, as an administrator.")
     parser.add_argument("--bundle", type=Path, help="Installed desktop application directory.")
     parser.add_argument("--wheel", type=Path, help="Built wheel file.")
     parser.add_argument("--benchmarks", type=Path, action="append", default=[])
@@ -220,6 +240,8 @@ def main() -> int:
     values: dict[str, float] = {}
     if args.worker == "cli":
         values = _cli_worker()
+    elif args.worker == "mft":
+        values = _mft_worker(args.mft)
     elif args.worker is not None:
         worker = _gui_worker if args.worker == "gui" else _hash_worker
         with TemporaryDirectory(prefix="dafree-perf-", ignore_cleanup_errors=True) as directory:
@@ -232,9 +254,9 @@ def main() -> int:
     factor = _calibrate()
     values |= _command_line() | _worker("gui") | _worker("hash")
     if args.fixture is not None:
-        values["walk_scan_warm"] = _scan_seconds(args.fixture, "walk", 5)
+        values["walk_scan_warm"] = _scan_seconds(args.fixture, 5)
     if args.mft is not None:
-        values["mft_scan"] = _scan_seconds(args.mft, "mft", 3)
+        values |= _worker("mft", "--mft", str(args.mft))
     if args.bundle is not None:
         values |= _packaged(args.bundle)
     if args.wheel is not None:

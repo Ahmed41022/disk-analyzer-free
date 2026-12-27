@@ -16,7 +16,7 @@ measurement cannot affect another.
 | Measurement | Method |
 | --- | --- |
 | Walk scan | `dafree scan` over 500,000 generated files and folders, scaled to one million. The first run fills the system's cache and is not counted. |
-| MFT scan | The same folder with `--mode mft` on Windows. The scan reads the whole volume's file table, so other files on the runner add time. |
+| MFT scan | A scan of the whole system drive on Windows, divided by the number of records in its file table. A separate benchmark parses one million synthetic records without a disk. |
 | Packaged app start | From launching the packaged app with `--self-test` until it exits. This includes showing the window, scanning one file and drawing a treemap. |
 | Progress update | Time on the interface thread for one progress report, including repainting. |
 | Idle CPU | Process CPU time over ten seconds with a finished scan open. |
@@ -38,6 +38,7 @@ cores than the plan's reference hardware.
 | Area | Metric | Result | Limit |
 | --- | --- | ---: | ---: |
 | Walk scan | 1M entries, warm | 1.38 s | ≤ 2.5 s |
+| MFT scan | Parse 1M synthetic records | 406 ms | ≤ 1,000 ms |
 | Process baseline | Desktop memory before scanning | 93.6 MB | ≤ 150 MB |
 | Process baseline | Command-line memory before scanning | 25.1 MB | ≤ 40 MB |
 | Aggregation | 10M nodes | 110 ms | ≤ 120 ms |
@@ -72,6 +73,7 @@ Both versions were built and measured on the reference computer. Values are roun
 | First sort of 1M rows by extension | 4,530 ms | 145 ms |
 | First sort of 1M rows by size | 640 ms | 105 ms |
 | Totals for 10M nodes | 210 ms | 100 ms |
+| Parse and build 1M MFT records | 1,300 ms | 410 ms |
 
 - **Sorting.** The first sort of a column compared both full names for every pair of rows.
   Each row now gets a 16-byte key with the same order, and only equal keys need the full
@@ -79,6 +81,9 @@ Both versions were built and measured on the reference computer. Values are roun
   Folders with 65,536 or more entries are sorted in parallel parts.
 - **Aggregation.** Folder totals used one pass over the whole tree to clear old values and
   another to add new ones. One pass now does both, and adjacent files share one update.
+- **MFT scans.** Every record used several small allocations and hash table entries. Records
+  now take 64 bytes in large blocks, and uncommon details are stored separately. The peak
+  is 195 bytes for each record, including the finished tree.
 - **Command start.** Every command loaded all commands and the native module. Each command
   now loads when it is used, and `dafree --version` reads a version file from the build.
 
@@ -89,4 +94,4 @@ Both versions were built and measured on the reference computer. Values are roun
 - Network shares. A hosted job tests SMB behavior against a local server, which says
   nothing about a real network.
 - The installed size on Linux. The release job checks it after rebuilding the locale data.
-- Memory per node. The native tests check it on every pull request.
+- Memory for each node and MFT record. The native tests check both on every pull request.

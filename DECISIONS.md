@@ -22,9 +22,15 @@ comparison, and compare names only when keys are equal. A randomized native test
 key against the comparison. Import commands on first use. The build writes
 `dafree/_version.py`, because `importlib.metadata` took half of the remaining start time.
 
+Divide the MFT time by the volume's record count, because the scanner reads the whole file
+table. The hosted job scans the system drive, which is always NTFS. Keep parsed records in
+fixed 64-byte form with their text in shared blocks. Look records up by number in an array,
+or in a hash map when a crafted volume has very sparse numbers. A new native test enforces
+the plan's limit of 200 bytes for each record, which nothing had measured before.
+
 **Alternatives**
 
-Sorting in parallel would have helped less on small runners and kept the repeated name
+Sorting in parallel alone would have helped less on small runners and kept the repeated name
 comparisons. Fixed limits for each runner type would hide slower runners as regressions.
 
 Task: T10.5

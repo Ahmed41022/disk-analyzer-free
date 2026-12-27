@@ -24,6 +24,15 @@ limit = { win32 = 3.0 }
 scaled = true
 
 [[target]]
+id = "mft_parse"
+benchmark = "BM_MftParse1M"
+area = "MFT scan"
+metric = "Parse 1M synthetic records"
+unit = "ms"
+limit = 1000
+scaled = true
+
+[[target]]
 id = "gui_rss"
 area = "Process baseline"
 metric = "Desktop memory before scanning"

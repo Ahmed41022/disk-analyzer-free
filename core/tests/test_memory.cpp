@@ -1,4 +1,5 @@
 #include "../src/testing/counting_alloc.hpp"
+#include "../src/testing/mft_records.hpp"
 #include "../src/testing/mock_tree.hpp"
 #include "dafree/scan.hpp"
 
@@ -86,4 +87,16 @@ TEST_CASE("memory_per_node_peak_le_140") {
     const auto bytes = static_cast<double>(result.peak) / static_cast<double>(result.nodes);
     MESSAGE("peak bytes/node: ", bytes);
     CHECK(bytes <= 140.0);
+}
+
+TEST_CASE("mft_memory_per_record_peak_le_200") {
+    constexpr std::uint64_t records = 1'000'000;
+    const auto baseline = dafree::testing::allocations().live;
+    dafree::testing::reset_allocation_peak();
+    const auto tree = dafree::testing::mft::scan_volume(records, 1);
+    const auto snapshot = dafree::testing::allocations();
+    REQUIRE(tree.size() == dafree::testing::mft::expected_nodes(records));
+    const auto bytes = static_cast<double>(snapshot.peak - baseline) / static_cast<double>(records);
+    MESSAGE("MFT peak bytes/record: ", bytes);
+    CHECK(bytes <= 200.0);
 }
