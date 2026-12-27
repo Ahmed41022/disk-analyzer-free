@@ -59,6 +59,7 @@ class DeleteDialog(QDialog):
         self._preview.setAlignment(Qt.AlignmentFlag.AlignTop)
         self.preview_scroll = QScrollArea(self)
         self.preview_scroll.setWidgetResizable(True)
+        self.preview_scroll.setAccessibleName(_("Preview"))
         self.preview_scroll.setMaximumHeight(300)
         self.preview_scroll.setWidget(self._preview_body)
         layout.addWidget(self.preview_scroll)
@@ -84,6 +85,7 @@ class DeleteDialog(QDialog):
         self.dry_run_checkbox.toggled.connect(self._sync_dry_run)
         self._refresh_plan()
         self._update_confirm()
+        (self.permanent_radio if permanent else self.trash_radio).setFocus()
 
     def _sync_dry_run(self, enabled: bool) -> None:
         self.dry_run = enabled

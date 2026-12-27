@@ -193,14 +193,7 @@ def test_main_window_shortcuts_respect_focus_and_deferred_features(qtbot: QtBot)
     qtbot.keySequence(window.query_edit, QKeySequence(QKeySequence.StandardKey.Copy))
     assert window.query_edit.selectedText() == "copy this"
     assert QApplication.clipboard().text() == "copy this"
-    for key in (
-        "delete_trash",
-        "delete_permanently",
-        "copy_path",
-        "save_snapshot",
-        "export",
-        "refresh_selection",
-    ):
+    for key in ("save_snapshot", "export", "refresh_selection"):
         assert not window.shortcuts.actions[key].isEnabled()
     assert window.shortcuts.actions["open_snapshot"].isEnabled()
     calls = []

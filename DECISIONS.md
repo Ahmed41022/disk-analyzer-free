@@ -2,6 +2,36 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0127 — 2026-12-27 — Make the desktop usable without a pointer
+
+**Question**
+
+How should keyboard focus, file shortcuts and contrast work across the window?
+
+**Choice**
+
+Attach the copy and delete shortcuts only to result views, and apply them to selected
+rows while the view owns the focus. Never fall back to the current row, because it can
+be unselected. Keep the existing preview and confirmation. Let Tab leave tables and
+multi-line editors, and put toolbar buttons in the Tab order without taking the focus on
+a click. Scroll areas take the focus only when nothing inside them can.
+
+Treemap keys step through the same largest items that screen readers list. Style rules
+add a focus outline for empty lists, flat buttons and default buttons, which Fusion
+paints the same with or without the focus. Dialogs use their preferred size unless the
+screen is smaller, and the scan dialog scrolls its options. Turn off dock animation.
+
+Check text contrast at 4.5:1 for all enabled text roles and percentage bars. Disabled
+text stays below that ratio, as WCAG 2.2 success criterion 1.4.3 permits.
+
+**Verification**
+
+`tests/gui/test_accessibility.py` walks every tab and dialog with real key presses. It
+repeats the dialog checks in a process with a 1920 by 1080 screen at 200% scale. A
+manual check with NVDA, VoiceOver and Orca is still required by the §12 checklist.
+
+Task: T10.4
+
 ## D-0126 — 2026-12-27 — Package and verify frozen desktop releases
 
 **Question**

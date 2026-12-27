@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -28,6 +29,8 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QPlainTextEdit,
     QPushButton,
+    QScrollArea,
+    QSizePolicy,
     QTabWidget,
     QVBoxLayout,
     QWidget,
@@ -36,6 +39,7 @@ from PySide6.QtWidgets import (
 from dafree import api
 from dafree.gui import _display_text
 from dafree.gui.controllers.task_runner import TaskRunner
+from dafree.gui.geometry import resize_to_screen
 from dafree.gui.widgets.volume_list import VolumeList
 from dafree.i18n import _
 from dafree.paths import AppPaths, active_paths
@@ -43,6 +47,7 @@ from dafree.settings import ExcludeRulesModel, ScanOptionsModel, Settings, save_
 
 _WINDOWS = sys.platform == "win32"
 _MAX_THREADS = (1 << 32) - 1
+_LIST_HEIGHT = 80
 _GUI_RELAUNCH = (
     "import subprocess\n"
     "import sys\n"
@@ -82,7 +87,7 @@ def _relaunch_elevated(targets: list[str]) -> None:
 class ScanDialog(QDialog):
     """Build a scan request; metadata validation and volume discovery use a shared runner."""
 
-    def __init__(  # noqa: PLR0913 -- explicit platform/storage seams keep native tests isolated.
+    def __init__(  # noqa: PLR0913, PLR0915 -- explicit platform and storage seams isolate native tests.
         self,
         settings: Settings,
         runner: TaskRunner,
@@ -96,14 +101,23 @@ class ScanDialog(QDialog):
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle(_("New scan"))
-        self.resize(650, 700)
+        resize_to_screen(self, 650, 700)
         self._settings, self._runner, self._paths = settings, runner, paths
         self._owner = object()
         self._pending: set[str] = set()
         self._relaunch = relaunch or _relaunch_elevated
         self.request: api.ScanRequest | None = None
         self._defaults = deepcopy(settings.default_scan)
-        layout = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        body = QWidget(self)
+        layout = QVBoxLayout(body)
+        layout.setContentsMargins(0, 0, 0, 0)
+        scroll = QScrollArea(self)
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        scroll.setWidget(body)
+        outer.addWidget(scroll, 1)
         self.volumes = VolumeList(settings, runner, self, provider=volume_provider)
         self.volumes.list.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.volumes.targetRequested.connect(self.add_target)
@@ -115,12 +129,18 @@ class ScanDialog(QDialog):
         self.targets.setAccessibleName(_("Scan targets"))
         self.targets.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         layout.addWidget(self.targets, 1)
+        for view in (self.volumes.list, self.targets):
+            # Shrink the lists first; the dialog scrolls only when that is not enough.
+            view.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored)
+            # Some platform styles need more room for their scroll bars.
+            view.ensurePolished()
+            view.setMinimumHeight(max(_LIST_HEIGHT, view.minimumSizeHint().height()))
         self._build_target_controls(layout)
         self._build_options(layout, elevation_provider)
         self.error = QLabel("", self)
         self.error.setTextFormat(Qt.TextFormat.PlainText)
         self.error.setWordWrap(True)
-        layout.addWidget(self.error)
+        outer.addWidget(self.error)
         self.buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel, self
         )
@@ -129,7 +149,7 @@ class ScanDialog(QDialog):
         self.start.setDefault(True)
         self.buttons.accepted.connect(self.accept)
         self.buttons.rejected.connect(self.reject)
-        layout.addWidget(self.buttons)
+        outer.addWidget(self.buttons)
         # Enter always belongs to the explicit Start action, including in path fields.
         for button in (self.add_volumes, self.add_path, self.add_folder, self.remove, self.restart):
             button.setAutoDefault(False)
@@ -200,6 +220,7 @@ class ScanDialog(QDialog):
             editor.setPlainText(_display_text("\n".join(values)))
             editor.setPlaceholderText(name)
             editor.setAccessibleName(name)
+            editor.setTabChangesFocus(True)
         self.exclusions.addTab(self.globs, _("Globs"))
         self.exclusions.addTab(self.exclude_paths, _("Paths"))
         self.exclusions.setMaximumHeight(130)

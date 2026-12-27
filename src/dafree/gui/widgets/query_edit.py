@@ -47,7 +47,7 @@ class QueryEdit(QLineEdit):
         self._timer.timeout.connect(self._parse)
         self.textChanged.connect(self._changed)
         self.setPlaceholderText(_("Search"))
-        self.setAccessibleName(_("Search results"))
+        self.setAccessibleName(_("Search"))
         self.setToolTip(_search_hint())
         self.cursorPositionChanged.connect(lambda old, new: self.update())
 
@@ -59,6 +59,7 @@ class QueryEdit(QLineEdit):
     def _changed(self, text: str) -> None:
         self._error = None
         self.setToolTip(_search_hint())
+        self.setAccessibleDescription("")
         self.update()
         self._timer.start()
 
@@ -67,7 +68,9 @@ class QueryEdit(QLineEdit):
             parsed = query.parse(self.text())
         except query.QueryError as error:
             self._error = error
-            self.setToolTip(_(error.message_id).format_map(error.arguments))
+            message = _(error.message_id).format_map(error.arguments)
+            self.setToolTip(message)
+            self.setAccessibleDescription(message)
             self.update()
         else:
             self._error = None

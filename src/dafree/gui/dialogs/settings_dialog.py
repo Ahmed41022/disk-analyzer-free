@@ -34,6 +34,7 @@ from dafree import api
 from dafree.gui import _display_text
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.dialogs.schedules_dialog import SchedulesPage
+from dafree.gui.geometry import resize_to_screen
 from dafree.gui.shortcuts import effective_shortcuts, shortcut_conflicts, shortcut_specs
 from dafree.gui.theme.palette import ThemeController
 from dafree.i18n import _
@@ -84,7 +85,7 @@ class SettingsDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle(_("Settings"))
         self.setWindowModality(Qt.WindowModality.WindowModal)
-        self.resize(820, 660)
+        resize_to_screen(self, 820, 660)
         self._settings, self._initial, self._paths = settings, deepcopy(settings), paths
         self._pending_settings: Settings | None = None
         self._initial_rule_text: dict[QPlainTextEdit, str] = {}
@@ -124,6 +125,7 @@ class SettingsDialog(QDialog):
         form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
         scroll = QScrollArea(self.pages)
         scroll.setWidgetResizable(True)
+        scroll.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         scroll.setWidget(body)
         self.pages.addTab(scroll, title)
         return form
@@ -290,6 +292,7 @@ class SettingsDialog(QDialog):
             editor.setPlainText(_display_text("\n".join(values)))
             self._initial_rule_text[editor] = editor.toPlainText()
             editor.setMaximumHeight(100)
+            editor.setTabChangesFocus(True)
             self._row(form, caption, editor)
 
     def _duplicates(self) -> None:

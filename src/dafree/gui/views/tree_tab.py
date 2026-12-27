@@ -13,6 +13,7 @@ from dafree.gui import _display_text, _format_size
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.models.tree_model import TreeTableModel
 from dafree.gui.widgets.breadcrumb import Breadcrumb
+from dafree.gui.widgets.context_menu import focused_nodes
 from dafree.gui.widgets.tree_table import TreeTableView
 from dafree.i18n import _
 from dafree.paths import AppPaths
@@ -187,7 +188,10 @@ class TreeTab(QWidget):
         if job.generation == self._generation and isinstance(result, _PreparedView):
             if result.view.options.filter != self._filter:
                 result.view.set_options(replace(result.view.options, filter=self._filter))
+            focused = False
             if self.table is not None:
+                # A dialog may be active, so ask which widget its window will focus next.
+                focused = self.window().focusWidget() is self.table
                 self.table.save_preferences()
                 self.table.setParent(None)
                 self.table.deleteLater()
@@ -205,6 +209,8 @@ class TreeTab(QWidget):
                 lambda node, point: self.contextMenuRequested.emit(self.tree, node, point)
             )
             self._restore_selection(result)
+            if focused:
+                self.table.setFocus()
             self.message.hide()
             self.ready.emit()
         self._submit_pending()
@@ -254,6 +260,12 @@ class TreeTab(QWidget):
                 return
         if self.requested_tree is not None:
             self.set_tree(self.requested_tree, selected_node=node)
+
+    def focused_selection(self) -> tuple[api.Tree | None, tuple[int, ...]]:
+        """Return the rows that keyboard file actions apply to."""
+        if self.table is None or self.tree is not self.requested_tree:
+            return None, ()
+        return self.tree, focused_nodes(self.table, self.table.tree_model.node_at)
 
     def set_filter(self, spec: api.FilterSpec | None) -> None:
         """Retain the latest valid filter across pending snapshots and new scans."""

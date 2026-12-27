@@ -159,7 +159,8 @@ and marks the problem with a red wavy underline and a localized tooltip. The uni
 selector (Automatic, Bytes, and kilo through exa) changes displayed size formatting
 for the cached rows, selection details, and scan total; it does not fetch rows again or
 rescan the filesystem.
-The [Treemap tab](reference/treemap.md) renders in the background. Click a rectangle
+The [Treemap tab](reference/treemap.md) renders in the background. It also works with
+[the keyboard](guide/shortcuts.md#move-around-with-the-keyboard). Click a rectangle
 to select its node in the Tree tab, double-click a directory to zoom, and use **Up**
 to return to the parent. Hover for size and percentage of the zoom root; right-click
 for **Properties**. Monitor scaling is applied to rendering and mouse hit testing.

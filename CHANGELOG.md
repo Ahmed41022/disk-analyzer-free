@@ -6,6 +6,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Changed
 
+- Improved keyboard and screen-reader access: Tab reaches every control, focus is always visible, the Treemap has keyboard navigation, and dialogs fit a 1080p screen at 200% scale.
+
 - Updated the optional PDF dependency to pypdf 7.2.0 for the security audit finding.
 
 - Added network share detection, safer logical-size accounting on CIFS, and directory read timings.
@@ -51,6 +53,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 - Refreshed CI actions and the locked development/documentation dependencies after reviewing the pending automated update PRs.
 
 ### Fixed
+
+- The Copy path, Delete to Trash and Delete permanently shortcuts now act on the selected rows. They were listed in Settings but did nothing.
 
 - Duplicate searches stop processing content when an in-flight read returns after cancellation.
 

@@ -176,6 +176,7 @@ class IssuesTab(QWidget):
         self.table = QTableView(self)
         self.model = _IssuesModel(self.table)
         self.table.setModel(self.model)
+        self.table.setTabKeyNavigation(False)
         self.table.setAccessibleName(_("Scan issues"))
         self.table.setWordWrap(False)
         self.table.verticalHeader().hide()

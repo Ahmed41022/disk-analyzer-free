@@ -66,7 +66,7 @@ class VolumeList(QWidget):
         self.list = QListWidget(self)
         self.list.setAccessibleName(_("Volumes"))
         layout.addWidget(self.message)
-        layout.addWidget(self.list)
+        layout.addWidget(self.list, 1)
         self.list.itemActivated.connect(self._activate)
         runner.finished.connect(self._finished)
         runner.failed.connect(self._failed)

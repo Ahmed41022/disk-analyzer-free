@@ -65,6 +65,7 @@ class MoveDialog(QDialog):
         self._preview.setAlignment(Qt.AlignmentFlag.AlignTop)
         self.preview_scroll = QScrollArea(self)
         self.preview_scroll.setWidgetResizable(True)
+        self.preview_scroll.setAccessibleName(_("Preview"))
         self.preview_scroll.setMaximumHeight(300)
         self.preview_scroll.setWidget(self._preview_body)
         layout.addWidget(self.preview_scroll)
@@ -83,6 +84,7 @@ class MoveDialog(QDialog):
         self.overwrite_checkbox.toggled.connect(self._sync_overwrite)
         self._show_empty_preview()
         self._update_confirm()
+        self.browse_button.setFocus()
 
     def choose_destination(self) -> None:
         selected = QFileDialog.getExistingDirectory(self, _("Choose destination"))

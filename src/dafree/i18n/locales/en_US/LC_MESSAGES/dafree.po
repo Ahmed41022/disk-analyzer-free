@@ -1904,3 +1904,13 @@ msgid ""
 msgstr ""
 "The command-line tool could not be installed. Check whether "
 "/usr/local/bin/dafree already exists."
+
+msgid "Preview"
+msgstr "Preview"
+
+msgid ""
+"Use the arrow keys to move between items, Enter to open a folder, "
+"Backspace to go up."
+msgstr ""
+"Use the arrow keys to move between items, Enter to open a folder, "
+"Backspace to go up."

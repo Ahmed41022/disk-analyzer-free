@@ -122,6 +122,7 @@ class CompareTab(QWidget):
     def _build_table(self) -> _ComparisonTable:
         table = _ComparisonTable(self)
         table.setModel(self.model)
+        table.setTabKeyNavigation(False)
         table.setAccessibleName(_("Snapshot comparison"))
         table.setAlternatingRowColors(True)
         table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)

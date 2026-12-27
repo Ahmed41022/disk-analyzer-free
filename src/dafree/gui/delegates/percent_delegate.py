@@ -16,6 +16,11 @@ from dafree.gui.models.tree_model import TreeTableModel
 _ALIGN_RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 
 
+def bar_color(depth: int, *, selected: bool) -> QColor:
+    """Pick a translucent hue by depth; selected rows need a darker bar behind light text."""
+    return QColor.fromHsv((210 + depth * 29) % 360, 150, 90 if selected else 190, 75)
+
+
 class PercentDelegate(QStyledItemDelegate):
     """Paint one inexpensive bar per visible percentage cell."""
 
@@ -48,8 +53,8 @@ class PercentDelegate(QStyledItemDelegate):
         bar = rect.adjusted(4, 5, -4, -5)
         bar.setWidth(round(bar.width() * min(1.0, max(0.0, value[7]))))
         bar = QStyle.visualRect(direction, rect, bar)
-        color = QColor.fromHsv((210 + value[1] * 29) % 360, 150, 190, 75)
-        painter.fillRect(bar, color)
+        selected = bool(state & QStyle.StateFlag.State_Selected.value)
+        painter.fillRect(bar, bar_color(value[1], selected=selected))
         self._texts.draw(
             painter,
             item,

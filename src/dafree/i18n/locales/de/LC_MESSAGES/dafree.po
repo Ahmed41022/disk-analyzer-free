@@ -1912,3 +1912,13 @@ msgid ""
 msgstr ""
 "Das Befehlszeilenwerkzeug konnte nicht installiert werden. Prüfen Sie, ob"
 " /usr/local/bin/dafree bereits vorhanden ist."
+
+msgid "Preview"
+msgstr "Vorschau"
+
+msgid ""
+"Use the arrow keys to move between items, Enter to open a folder, "
+"Backspace to go up."
+msgstr ""
+"Mit den Pfeiltasten zwischen Elementen wechseln, mit der Eingabetaste "
+"einen Ordner öffnen, mit der Rücktaste nach oben gehen."

@@ -76,6 +76,7 @@ class ChartsTab(QWidget):
         layout.addWidget(self.message)
         scroll = QScrollArea(self)
         scroll.setWidgetResizable(True)
+        scroll.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         splitter = QSplitter(Qt.Orientation.Horizontal, scroll)
         self.pie, self.bar = PieChart(settings, splitter), BarChart(settings, splitter)
         scroll.setWidget(splitter)
