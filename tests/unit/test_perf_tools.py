@@ -2,13 +2,17 @@
 
 import hashlib
 import importlib.util
+import io
 import json
+import struct
 import subprocess
 import sys
 import tomllib
 from pathlib import Path
 
 import pytest
+
+from tools.perf_measure import file_table_extents
 
 ROOT = Path(__file__).parents[2]
 SMALL_NODES = 1000
@@ -410,13 +414,22 @@ area = "Desktop"
 metric = "Sort"
 unit = "ms"
 limit = { linux = 100 }
+
+[[target]]
+id = "scan"
+area = "MFT scan"
+metric = "Records"
+unit = "s"
+limit = 3
+read = "only_read"
+read_included = 0.5
 """
 
 
 def _perf_check(
     tmp_path: Path, *, platform: str = "linux", factor: float = 2.0, **changes: object
 ) -> subprocess.CompletedProcess[str]:
-    values = {"start": 600.0, "rate": 500.0} | changes
+    values = {"start": 600.0, "rate": 500.0, "scan": 3.0} | changes
     report = {
         "platform": platform,
         "runner_factor": factor,
@@ -436,6 +449,38 @@ def test_perf_check_scales_limits_in_both_directions(tmp_path: Path) -> None:
     assert _perf_check(tmp_path, start=600.1).returncode == 1
     assert _perf_check(tmp_path, rate=499.9).returncode == 1
     assert _perf_check(tmp_path, factor=1.0).returncode == 1
+
+
+def test_perf_check_allows_for_the_time_that_only_reading_took(tmp_path: Path) -> None:
+    assert _perf_check(tmp_path, scan=3.1).returncode == 1
+    assert _perf_check(tmp_path, scan=3.1, only_read=0.4).returncode == 1
+    assert _perf_check(tmp_path, scan=10.9, only_read=8.5).returncode == 0
+    assert _perf_check(tmp_path, scan=11.1, only_read=8.5).returncode == 1
+
+
+def test_file_table_extents_follow_fragments_and_fixups() -> None:
+    """A small volume with 4 KB clusters and a table in three parts, one of them earlier."""
+    boot = bytearray(4096)
+    boot[3:11] = b"NTFS    "
+    struct.pack_into("<HB", boot, 11, 512, 8)
+    struct.pack_into("<Q", boot, 48, 5)
+    record = bytearray(4096)
+    record[:4] = b"FILE"
+    struct.pack_into("<HH", record, 4, 48, 3)
+    struct.pack_into("<H", record, 20, 56)
+    struct.pack_into("<II", record, 56, 0x10, 400)
+    struct.pack_into("<II", record, 456, 0x80, 120)
+    struct.pack_into("<H", record, 456 + 32, 46)
+    # Runs of 16, 300 and 2 clusters at 5, 1005 and 905. The first run crosses a block end.
+    record[502:514] = bytes([0x11, 16, 5, 0x22, 0x2C, 0x01, 0xE8, 0x03, 0x11, 2, 0x9C, 0])
+    struct.pack_into("<HHH", record, 48, 7, *struct.unpack_from("<H", record, 510), 0)
+    record[510:512] = record[1022:1024] = struct.pack("<H", 7)
+    volume = io.BytesIO(bytes(boot) + bytes(4 * 4096) + bytes(record))
+    assert file_table_extents(volume) == [
+        (5 * 4096, 16 * 4096),
+        (1005 * 4096, 300 * 4096),
+        (905 * 4096, 2 * 4096),
+    ]
 
 
 def test_perf_check_requires_every_measurement(tmp_path: Path) -> None:
