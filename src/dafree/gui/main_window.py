@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Literal, cast
 
 from PySide6.QtCore import QLocale, QPoint, QSignalBlocker, Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QAction, QCloseEvent, QDesktopServices
+from PySide6.QtGui import QAccessible, QAccessibleEvent, QAction, QCloseEvent, QDesktopServices
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -46,6 +46,7 @@ from dafree.gui.dialogs.properties_dialog import PropertiesDialog
 from dafree.gui.dialogs.scan_dialog import ScanDialog
 from dafree.gui.dialogs.schedules_dialog import SchedulesDialog
 from dafree.gui.dialogs.settings_dialog import SettingsDialog
+from dafree.gui.geometry import resize_to_screen
 from dafree.gui.macos import bundled_cli, install_command_line_tool
 from dafree.gui.shortcuts import ShortcutRegistry, shortcut_specs
 from dafree.gui.theme.palette import ThemeController
@@ -86,6 +87,8 @@ type ResultTab = (
     | CompareTab
     | IssuesTab
 )
+
+_ROW_ACTION_TABS = (TreeTab, TreemapTab, TopTab, FindTab, EmptyTab, DuplicatesTab)
 
 
 @dataclass(frozen=True)
@@ -142,6 +145,8 @@ class MainWindow(QMainWindow):
         self._issue_total = 0
         self._pages: dict[str, ResultTab] = {}
         self._tab_keys: list[str] = []
+        self._row_shortcuts: list[QAction] = []
+        self._action_focus: QWidget | None = None
         self._closing = False
         self._file_action: _FileAction | None = None
         self._refresh_view: TreeViewState | None = None
@@ -149,9 +154,13 @@ class MainWindow(QMainWindow):
         self.controller = ScanController(self, runner=self.runner, backend=scan_backend)
         self.setWindowTitle(_("Disk Analyzer Free"))
         rectangle = self._settings.window or WindowState()
-        self.resize(rectangle.width, rectangle.height)
         if self._settings.window is not None:
+            self.resize(rectangle.width, rectangle.height)
             self.move(rectangle.x, rectangle.y)
+        else:
+            resize_to_screen(self, rectangle.width, rectangle.height)
+        # Docks and toolbars would otherwise slide even when the system asks for less motion.
+        self.setAnimated(False)
         self._build_snapshot_menu()
         self._build_toolbar()
         self._build_sidebar(volume_provider)
@@ -220,7 +229,7 @@ class MainWindow(QMainWindow):
         self.new_scan = QAction(_("New scan"), self)
         self.new_scan.triggered.connect(lambda checked=False: self.scanRequested.emit([]))
         toolbar.addAction(self.new_scan)
-        self._recent_menu = QMenu(self)
+        self._recent_menu = QMenu(_("Recent scans"), self)
         button = toolbar.widgetForAction(self.new_scan)
         if isinstance(button, QToolButton):
             button.setMenu(self._recent_menu)
@@ -254,16 +263,19 @@ class MainWindow(QMainWindow):
             self.units.addItem(caption, mode)
         self.units.setCurrentIndex(list(api.UnitMode).index(self._settings.units))
         self.units.currentIndexChanged.connect(self._units_changed)
-        toolbar.addWidget(self.units)
+        toolbar.addWidget(self.units).setText(self.units.accessibleName())
         self.query_edit = QueryEdit(toolbar)
         self.query_edit.filterChanged.connect(self._filter_changed)
-        toolbar.addWidget(self.query_edit)
+        toolbar.addWidget(self.query_edit).setText(self.query_edit.accessibleName())
         self.settings_action = toolbar.addAction(_("Settings"))
         self.settings_action.triggered.connect(self.open_settings)
         for action in toolbar.actions():
             widget = toolbar.widgetForAction(action)
             if widget is not None and action.text():
                 widget.setAccessibleName(action.text())
+            if isinstance(widget, QToolButton):
+                # Qt leaves toolbar buttons out of the Tab order; clicks still keep the focus.
+                widget.setFocusPolicy(Qt.FocusPolicy.TabFocus)
 
     def _filter_changed(self, spec: api.FilterSpec | None) -> None:
         self._query_filter = spec
@@ -308,10 +320,38 @@ class MainWindow(QMainWindow):
         )
         cancel.setEnabled(self.cancel.isEnabled())
         self.cancel.changed.connect(lambda: cancel.setEnabled(self.cancel.isEnabled()))
+        for key, command in (
+            ("copy_path", RowAction.COPY_PATH),
+            ("delete_trash", RowAction.DELETE),
+            ("delete_permanently", RowAction.PERMANENT),
+        ):
+            action = self.shortcuts.register(
+                key, self, partial(self._focused_row_action, command), scoped=True, attach=False
+            )
+            self._row_shortcuts.append(action)
+        for page in self._pages.values():
+            self._attach_row_shortcuts(page)
         for spec in shortcut_specs():
             if spec.id not in self.shortcuts.actions:
                 self.shortcuts.register(spec.id, self)
         self.shortcuts.apply(self._settings.shortcuts)
+
+    def _attach_row_shortcuts(self, page: ResultTab) -> None:
+        """Limit file shortcuts to views with rows; other tables keep their own Copy key."""
+        if isinstance(page, _ROW_ACTION_TABS):
+            page.addActions(self._row_shortcuts)
+
+    def _focused_row_action(self, command: RowAction) -> None:
+        """Apply a shortcut to the rows selected in the focused result view."""
+        page = self.tabs.currentWidget()
+        if not isinstance(page, _ROW_ACTION_TABS):
+            return
+        tree, nodes = page.focused_selection()
+        if tree is None or any(node <= 0 or node >= len(tree) for node in nodes):
+            return
+        self._perform_row_action(
+            command, tree, nodes, duplicates=page if isinstance(page, DuplicatesTab) else None
+        )
 
     def _shortcut_tab(self, index: int) -> None:
         if self.tabs.isTabEnabled(index):
@@ -585,6 +625,7 @@ class MainWindow(QMainWindow):
         if key not in self._pages:
             page = self._create_page(key)
             self._pages[key] = page
+            self._attach_row_shortcuts(page)
             old, title = self.tabs.widget(index), self.tabs.tabText(index)
             with QSignalBlocker(self.tabs):
                 self.tabs.removeTab(index)
@@ -729,6 +770,9 @@ class MainWindow(QMainWindow):
         self.notice_label.setToolTip(text)
         self.notice_label.setAccessibleName(text)
         self.notice_label.show()
+        QAccessible.updateAccessibility(
+            QAccessibleEvent(self.notice_label, QAccessible.Event.Alert)
+        )
 
     def open_properties(self, tree: api.Tree, node: int) -> None:
         """Inspect a selected node in the in-app dialog."""
@@ -860,6 +904,7 @@ class MainWindow(QMainWindow):
         self._file_action = _FileAction(tree, dry_run)
         self._sync_export_action()
         self._sync_refresh_action()
+        self._action_focus = self.focusWidget()
         self.setEnabled(False)
         self.runner.submit(execute, task_id=self._file_action)
 
@@ -871,6 +916,11 @@ class MainWindow(QMainWindow):
             self._try_close()
             return False
         self.setEnabled(True)
+        focus, self._action_focus = self._action_focus, None
+        if focus is not None:
+            # Disabling the window dropped the focus; the view may also have been replaced.
+            with suppress(RuntimeError):
+                focus.setFocus()
         self._sync_export_action()
         if not task.dry_run and task.tree is self._completed_tree:
             page = self._pages.get("tree")

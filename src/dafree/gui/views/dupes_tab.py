@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from threading import Event, Lock
@@ -821,6 +821,21 @@ class DuplicatesTab(QWidget):
         if isinstance(node, int):
             self.nodeSelected.emit(tree, node)
 
+    def focused_selection(self) -> tuple[api.Tree | None, tuple[int, ...]]:
+        """Return the files that keyboard file actions apply to."""
+        items = self.results.selectedItems() if self.results.hasFocus() else []
+        return self._tree, self._item_nodes(items)
+
+    @staticmethod
+    def _item_nodes(items: Sequence[QTreeWidgetItem]) -> tuple[int, ...]:
+        """Skip group headings, which do not represent one file."""
+        return tuple(
+            node
+            for item in items
+            if item.parent() is not None
+            and isinstance(node := item.data(0, Qt.ItemDataRole.UserRole), int)
+        )
+
     def _context_menu(self, point: QPoint) -> None:
         tree = self._tree
         keyboard = point.x() < 0
@@ -828,12 +843,7 @@ class DuplicatesTab(QWidget):
         if tree is None or target is None or target.parent() is None:
             return
         items = self.results.selectedItems() if target.isSelected() else (target,)
-        nodes = tuple(
-            node
-            for item in items
-            if item.parent() is not None
-            and isinstance(node := item.data(0, Qt.ItemDataRole.UserRole), int)
-        )
+        nodes = self._item_nodes(items)
         if nodes:
             origin = self.results.visualItemRect(target).center() if keyboard else point
             self.contextMenuRequested.emit(tree, nodes, self.results.viewport().mapToGlobal(origin))

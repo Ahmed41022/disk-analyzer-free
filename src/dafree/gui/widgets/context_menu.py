@@ -40,6 +40,14 @@ def selected_nodes(
     return node_at(index.row())
 
 
+def focused_nodes(table: QAbstractItemView, node_at: Callable[[int], int]) -> tuple[int, ...]:
+    """Return the selected rows only while the table owns the keyboard focus."""
+    if not table.hasFocus():
+        return ()
+    rows = sorted(index.row() for index in table.selectionModel().selectedRows())
+    return tuple(node_at(row) for row in rows)
+
+
 class ContextMenu(QMenu):
     """Offer disk actions only for completed scans, and retain the selected nodes."""
 

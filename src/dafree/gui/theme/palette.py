@@ -25,7 +25,7 @@ def _set_palette(app: QApplication, dark: bool) -> None:
         QPalette.ColorRole.HighlightedText: ("#ffffff", "#ffffff"),
         QPalette.ColorRole.ToolTipBase: ("#30343c", "#ffffff"),
         QPalette.ColorRole.ToolTipText: ("#edf0f2", "#20242a"),
-        QPalette.ColorRole.PlaceholderText: ("#aeb8c4", "#66717e"),
+        QPalette.ColorRole.PlaceholderText: ("#aeb8c4", "#5c6672"),
         QPalette.ColorRole.Link: ("#7ab7f4", "#225f9f"),
     }
     for role, (dark_color, light_color) in colors.items():

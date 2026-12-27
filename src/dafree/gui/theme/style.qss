@@ -8,3 +8,17 @@ QAbstractItemView {
     selection-background-color: palette(highlight);
     selection-color: palette(highlighted-text);
 }
+/* Empty lists and tables have no current cell to mark the keyboard focus. */
+QAbstractScrollArea:focus {
+    border: 1px solid palette(highlight);
+}
+QPushButton:flat:focus {
+    border: 1px solid palette(highlight);
+}
+/* Fusion outlines a default button even without the focus, so make the focus distinct. */
+QPushButton:default:focus {
+    color: palette(button-text);
+    background-color: palette(button);
+    border: 2px solid palette(highlight);
+    border-radius: 2px;
+}

@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
 from dafree.gui import _display_text
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.dialogs.schedule_form import ScheduleForm
+from dafree.gui.geometry import resize_to_screen
 from dafree.i18n import _, current_locale
 from dafree.paths import AppPaths
 from dafree.schedule import RunOutcome, run_scheduled
@@ -309,7 +310,7 @@ class SchedulesDialog(QDialog):
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle(_("Scheduled scans"))
-        self.resize(740, 410)
+        resize_to_screen(self, 740, 410)
         layout = QVBoxLayout(self)
         self.page = SchedulesPage(paths, self, default_scan=default_scan, runner=runner)
         self.page.applied.connect(self._saved)

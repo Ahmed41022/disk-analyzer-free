@@ -11,7 +11,7 @@ from dafree.gui import _display_text
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.models.list_models import NodeListModel
 from dafree.gui.widgets.breadcrumb import Breadcrumb
-from dafree.gui.widgets.context_menu import selected_nodes
+from dafree.gui.widgets.context_menu import focused_nodes, selected_nodes
 from dafree.gui.widgets.query_edit import QueryEdit
 from dafree.i18n import _
 from dafree.settings import Settings
@@ -68,6 +68,7 @@ class FindTab(QWidget):
         self.table = _ResultTable(self)
         self.table.setAccessibleName(_("Search results"))
         self.table.setModel(self.model)
+        self.table.setTabKeyNavigation(False)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -215,6 +216,10 @@ class FindTab(QWidget):
     def _activate(self, index: QModelIndex) -> None:
         if self.tree is not None and index.isValid():
             self.nodeSelected.emit(self.tree, self.model.node_at(index.row()))
+
+    def focused_selection(self) -> tuple[api.Tree | None, tuple[int, ...]]:
+        """Return the rows that keyboard file actions apply to."""
+        return self.tree, focused_nodes(self.table, self.model.node_at)
 
     def _context_menu(self, point: QPoint) -> None:
         index = self.table.currentIndex() if point.x() < 0 else self.table.indexAt(point)

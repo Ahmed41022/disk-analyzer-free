@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-15 21:05+0200\n"
+"POT-Creation-Date: 2026-12-27 15:06+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1219,6 +1219,9 @@ msgstr ""
 msgid "Preparing treemap…"
 msgstr ""
 
+msgid "Preview"
+msgstr ""
+
 msgid "Print a setting as JSON."
 msgstr ""
 
@@ -1729,6 +1732,11 @@ msgstr ""
 msgid "Use none, desktop, webhook=URL, or both=URL."
 msgstr ""
 
+msgid ""
+"Use the arrow keys to move between items, Enter to open a folder, "
+"Backspace to go up."
+msgstr ""
+
 msgid "Validate and save a setting."
 msgstr ""
 
@@ -1966,3 +1974,4 @@ msgstr ""
 #, python-brace-format
 msgid "≥{start}"
 msgstr ""
+

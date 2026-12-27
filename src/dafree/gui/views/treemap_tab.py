@@ -51,6 +51,11 @@ class TreemapTab(QWidget):
         """Highlight a tree selection without changing zoom or emitting selection."""
         self.widget.select_node(node)
 
+    def focused_selection(self) -> tuple[api.Tree | None, tuple[int, ...]]:
+        """Return the item that keyboard file actions apply to."""
+        node = self.widget.selected_node
+        return self.widget.tree, (node,) if node is not None and self.widget.hasFocus() else ()
+
     def refresh_settings(self) -> None:
         """Apply committed style and size-format settings to the next render."""
         self.widget.refresh_settings()

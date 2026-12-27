@@ -7,11 +7,11 @@ from collections.abc import Sequence
 
 from PySide6.QtCore import QEvent, QLocale, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QKeyEvent, QMouseEvent, QPainter, QPaintEvent, QPen, QResizeEvent
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QScrollArea, QWidget
 
 from dafree.api.analysis import ChartSlice
 from dafree.gui import _display_text, _format_size, _number_translation
-from dafree.gui.accessibility import AccessibleRect, TreemapAccessibility
+from dafree.gui.accessibility import AccessibleRect, TreemapAccessibility, paint_canvas_focus
 from dafree.i18n import _
 from dafree.settings import Settings
 
@@ -92,7 +92,20 @@ class _ChartWidget(QWidget):
         self.setAccessibleName(_("{chart}: {slice}").format(chart=self._title, slice=label))
         self.setAccessibleDescription(label)
         self.accessibility.set_focus(index)
+        self._scroll_to(index)
         self.update()
+
+    def _scroll_to(self, index: int) -> None:
+        """Reveal a slice's label when the chart is taller than its scroll area."""
+        parent = self.parentWidget()
+        while parent is not None and not isinstance(parent, QScrollArea):
+            parent = parent.parentWidget()
+        content = parent.widget() if parent is not None else None
+        if parent is not None and content is not None and self.hasFocus():
+            row = self._label_rect(index).toAlignedRect()
+            for corner in (row.bottomLeft(), row.topLeft()):
+                point = self.mapTo(content, corner)
+                parent.ensureVisible(point.x(), point.y(), 0, 8)
 
     def _activate(self, index: int) -> None:
         self._select(index)
@@ -128,6 +141,10 @@ class _ChartWidget(QWidget):
 
     def slice_rect(self, index: int) -> QRectF:
         """Return the logical bounds of the slice's interactive graphic."""
+        raise NotImplementedError
+
+    def _label_rect(self, index: int) -> QRectF:
+        """Return the logical bounds of the slice's label."""
         raise NotImplementedError
 
     def slice_point(self, index: int) -> QPointF:
@@ -227,6 +244,9 @@ class PieChart(_ChartWidget):
             self._row_height(),
         )
 
+    def _label_rect(self, index: int) -> QRectF:
+        return self._legend_rect(index)
+
     def slice_rect(self, index: int) -> QRectF:
         """Return the logical pie bounds for an accessible sector."""
         if not 0 <= index < len(self.slices):
@@ -298,3 +318,4 @@ class PieChart(_ChartWidget):
                 painter.setBrush(Qt.BrushStyle.NoBrush)
                 painter.setPen(QPen(self.palette().highlight().color(), 2))
                 painter.drawRect(rect.adjusted(1, 1, -1, -1))
+        paint_canvas_focus(self, painter)

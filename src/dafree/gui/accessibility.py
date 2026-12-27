@@ -7,13 +7,28 @@ from math import isfinite
 from typing import cast
 from weakref import ref
 
-from PySide6.QtCore import QObject, QPoint, QRect, QRectF
-from PySide6.QtGui import QAccessible, QAccessibleEvent, QAccessibleInterface, QAccessibleObject
+from PySide6.QtCore import QObject, QPoint, QRect, QRectF, Qt
+from PySide6.QtGui import (
+    QAccessible,
+    QAccessibleEvent,
+    QAccessibleInterface,
+    QAccessibleObject,
+    QPainter,
+    QPen,
+)
 from PySide6.QtWidgets import QAccessibleWidget, QWidget
 
 from dafree.i18n import _
 
 _MAX_VIRTUAL_CHILDREN = 50
+
+
+def paint_canvas_focus(widget: QWidget, painter: QPainter) -> None:
+    """Outline a painted widget while it owns the keyboard focus."""
+    if widget.hasFocus():
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.setPen(QPen(widget.palette().highlight().color(), 2))
+        painter.drawRect(widget.rect().adjusted(1, 1, -1, -1))
 
 
 class _FactoryRegistration:
@@ -178,7 +193,9 @@ class TreemapAccessibility:
         if not 0 <= index < len(self._entries):
             raise IndexError(index)
         self.focus_index = index
-        if QAccessible.isActive():
+        widget = self._widget_ref()
+        # Selections made in another view must not move a screen reader to this canvas.
+        if widget is not None and widget.hasFocus() and QAccessible.isActive():
             QAccessible.updateAccessibility(
                 QAccessibleEvent(self._objects[index], QAccessible.Event.Focus)
             )
@@ -286,4 +303,4 @@ def _accessible_factory(class_name: str, obj: QObject) -> QAccessibleInterface |
     return None
 
 
-__all__ = ["AccessibleRect", "TreemapAccessibility"]
+__all__ = ["AccessibleRect", "TreemapAccessibility", "paint_canvas_focus"]

@@ -225,7 +225,7 @@ def test_unit_switch_does_not_refetch(qtbot: QtBot, tmp_path: Path, monkeypatch)
     assert window.total_label.text() == "Total: " + api.format_size(6144, api.UnitMode.BYTES)
     assert window._settings.units == api.UnitMode.BYTES
     assert window.units.accessibleName() == "Units"
-    assert window.query_edit.accessibleName() == "Search results"
+    assert window.query_edit.accessibleName() == "Search"
     qtbot.wait(30)
 
 

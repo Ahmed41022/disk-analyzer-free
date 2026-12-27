@@ -89,7 +89,7 @@ class ShortcutRegistry(QObject):
         super().__init__(parent)
         self.actions: dict[str, QAction] = {}
 
-    def register(
+    def register(  # noqa: PLR0913 -- explicit options describe one binding.
         self,
         action_id: str,
         owner: QWidget,
@@ -97,8 +97,12 @@ class ShortcutRegistry(QObject):
         *,
         action: QAction | None = None,
         scoped: bool = False,
+        attach: bool = True,
     ) -> QAction:
-        """Bind an existing action or create one; unimplemented handlers remain disabled."""
+        """Bind an existing action or create one; unimplemented handlers remain disabled.
+
+        An unattached action works only in the widgets that the caller adds it to.
+        """
         if action_id in self.actions:
             raise ValueError(f"Duplicate shortcut action: {action_id}")
         spec = next(spec for spec in shortcut_specs() if spec.id == action_id)
@@ -109,7 +113,8 @@ class ShortcutRegistry(QObject):
             if scoped
             else Qt.ShortcutContext.WindowShortcut
         )
-        owner.addAction(action)
+        if attach:
+            owner.addAction(action)
         if handler is not None:
             action.triggered.connect(lambda checked=False: handler())
         elif not existing:

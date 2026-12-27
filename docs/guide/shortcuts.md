@@ -22,4 +22,16 @@ To change a shortcut, open **Settings**, select **Shortcuts**, and edit its key 
 
 Two actions cannot share the same sequence, and one action cannot use a sequence that is the beginning of another action's multi-key sequence. The settings page reports these conflicts and will not save until they are resolved. Clear a shortcut to leave that action unassigned. If two stored bindings conflict, the application suppresses both until the conflict is fixed.
 
-Actions that are not available yet are shown disabled. Their shortcuts can still be customized and saved for a later version.
+Copy path, Delete to Trash and Delete permanently apply to the rows selected in the focused Tree, Treemap, Top, Find, Duplicates or Empty view of a completed scan. Both delete shortcuts open the same preview and confirmation as the context menu. In text fields and other tables, these keys keep their usual meaning.
+
+## Move around with the keyboard
+
+Press `Tab` and `Shift+Tab` to move between the toolbar, lists, tabs, tables and buttons. The control with the focus has a visible outline. `Tab` also leaves tables and multi-line text boxes.
+
+| Where | Keys |
+| --- | --- |
+| Any table | Arrow keys, `Page Up`, `Page Down`; `Enter` opens the row; the Menu key or `Shift+F10` opens its actions |
+| Tree | `Right` and `Left` open and close folders; `*` opens every folder directly inside the current one |
+| Treemap | Arrow keys, `Home` and `End` move between the largest items; `Enter` opens a folder; `Backspace` goes up |
+| Charts | Arrow keys, `Home` and `End` move between slices; `Enter` selects the folder |
+| Tabs | `Left` and `Right` change the tab while the tab bar has the focus |

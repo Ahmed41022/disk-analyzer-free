@@ -5,6 +5,7 @@ from PySide6.QtGui import QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QWidget
 
 from dafree.gui import _display_text
+from dafree.gui.accessibility import paint_canvas_focus
 from dafree.gui.widgets.pie_chart import _ChartWidget
 from dafree.i18n import _
 from dafree.settings import Settings
@@ -22,6 +23,9 @@ class BarChart(_ChartWidget):
         return QRectF(
             8, 12 + index * self._row_height(), max(1, self.width() - 16), self._row_height()
         )
+
+    def _label_rect(self, index: int) -> QRectF:
+        return self._row(index)
 
     def slice_rect(self, index: int) -> QRectF:
         """Return the visible bar's logical rectangle."""
@@ -61,3 +65,4 @@ class BarChart(_ChartWidget):
             if index == self.selected_index:
                 painter.setPen(QPen(self.palette().highlight().color(), 2))
                 painter.drawRect(row.adjusted(1, 1, -1, -1))
+        paint_canvas_focus(self, painter)

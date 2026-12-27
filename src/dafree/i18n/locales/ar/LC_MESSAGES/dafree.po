@@ -1909,3 +1909,13 @@ msgid ""
 msgstr ""
 "تعذّر تثبيت أداة سطر الأوامر. تحقق مما إذا كان /usr/local/bin/dafree "
 "موجودًا بالفعل."
+
+msgid "Preview"
+msgstr "معاينة"
+
+msgid ""
+"Use the arrow keys to move between items, Enter to open a folder, "
+"Backspace to go up."
+msgstr ""
+"استخدم مفاتيح الأسهم للتنقل بين العناصر، وEnter لفتح مجلد، وBackspace "
+"للانتقال إلى أعلى."

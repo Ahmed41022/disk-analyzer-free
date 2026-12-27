@@ -244,6 +244,7 @@ class AgeTab(QWidget):
         size_scroll, count_scroll = QScrollArea(splitter), QScrollArea(splitter)
         for scroll in (size_scroll, count_scroll):
             scroll.setWidgetResizable(True)
+            scroll.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             scroll.setMinimumWidth(240)
         self.size_chart = _AgeChart(settings, _("Size by age"), size_scroll)
         self.count_chart = _AgeChart(settings, _("Files by age"), count_scroll)

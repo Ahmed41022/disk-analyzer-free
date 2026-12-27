@@ -81,6 +81,7 @@ class TreeTableView(QTableView):
         self._tree_selection = self.selectionModel()
         model.bind_selection_model(self._tree_selection)
         self.setAccessibleName(_("Directory tree"))
+        self.setTabKeyNavigation(False)
         self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)

@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 from dafree import api
 from dafree.gui import _copy_text, _display_text, _format_size
 from dafree.gui.controllers.task_runner import TaskRunner
+from dafree.gui.geometry import resize_to_screen
 from dafree.i18n import _
 from dafree.settings import Settings
 
@@ -112,7 +113,7 @@ class PropertiesDialog(QDialog):
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle(_("Properties"))
-        self.resize(560, 480)
+        resize_to_screen(self, 560, 480)
         self._tree, self._node, self._settings = tree, node, settings
         self._path = tree.path(node)
         self._job = _OwnerJob(object())

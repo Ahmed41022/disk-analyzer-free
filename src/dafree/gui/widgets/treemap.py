@@ -9,6 +9,7 @@ from PySide6.QtCore import QEvent, QLocale, QPoint, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QContextMenuEvent,
     QImage,
+    QKeyEvent,
     QMouseEvent,
     QPainter,
     QPaintEvent,
@@ -20,13 +21,21 @@ from PySide6.QtWidgets import QWidget
 
 from dafree import api
 from dafree.gui import _display_text, _format_size
-from dafree.gui.accessibility import AccessibleRect, TreemapAccessibility
+from dafree.gui.accessibility import AccessibleRect, TreemapAccessibility, paint_canvas_focus
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.i18n import _
 from dafree.settings import Settings
 
 _ACCESSIBLE_LIMIT = 50
 _RESIZE_DELAY_MS = 150
+_MOVE_KEYS = (
+    Qt.Key.Key_Left,
+    Qt.Key.Key_Right,
+    Qt.Key.Key_Up,
+    Qt.Key.Key_Down,
+    Qt.Key.Key_Home,
+    Qt.Key.Key_End,
+)
 _COLORS = (
     0x0072B2FF,
     0xE69F00FF,
@@ -124,6 +133,12 @@ class TreemapWidget(QWidget):
         self._selected_rect = QRectF()
         self.accessibility = TreemapAccessibility(self)
         self.setAccessibleName(_("Treemap"))
+        self.setAccessibleDescription(
+            _(
+                "Use the arrow keys to move between items, Enter to open a folder, "
+                "Backspace to go up."
+            )
+        )
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setMouseTracking(True)
         self.setMinimumSize(1, 1)
@@ -183,6 +198,60 @@ class TreemapWidget(QWidget):
         self.tree.node(node)  # Validate against this snapshot's namespace.
         self.selected_node = node
         self._update_selection()
+        self._sync_accessible_focus()
+
+    def _entry_index(self) -> int | None:
+        """Find the selection among the largest visible items."""
+        entries = self.accessibility.entries
+        return next(
+            (index for index, entry in enumerate(entries) if entry.node == self.selected_node), None
+        )
+
+    def _sync_accessible_focus(self) -> None:
+        index = self._entry_index()
+        if index is not None:
+            self.accessibility.set_focus(index)
+
+    def _move_selection(self, key: int) -> None:
+        """Step through the same largest items that screen readers list."""
+        entries = self.accessibility.entries
+        if not entries:
+            return
+        current = self._entry_index()
+        if key == Qt.Key.Key_Home or (current is None and key != Qt.Key.Key_End):
+            index = 0
+        elif key == Qt.Key.Key_End or current is None:
+            index = len(entries) - 1
+        else:
+            step = -1 if key in (Qt.Key.Key_Left, Qt.Key.Key_Up) else 1
+            index = (current + step) % len(entries)
+        node = entries[index].node
+        self.select_node(node)
+        self.nodeSelected.emit(node)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        """Select items with arrows/Home/End, zoom in with Enter and out with Backspace."""
+        key = event.key()
+        if self.tree is None or event.modifiers() & (
+            Qt.KeyboardModifier.ControlModifier
+            | Qt.KeyboardModifier.AltModifier
+            | Qt.KeyboardModifier.MetaModifier
+        ):
+            super().keyPressEvent(event)
+            return
+        if key in _MOVE_KEYS:
+            self._move_selection(key)
+        elif key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            if self.selected_node is not None:
+                self.zoom_to(self.selected_node)
+        elif key == Qt.Key.Key_Backspace:
+            parent = self.tree.parent(self.zoom_root) if self.zoom_root is not None else None
+            if parent is not None:
+                self.zoom_to(parent)
+        else:
+            super().keyPressEvent(event)
+            return
+        event.accept()
 
     def refresh_settings(self) -> None:
         """Apply committed dimensions, units, flat-color preference and palette."""
@@ -251,6 +320,7 @@ class TreemapWidget(QWidget):
             self._ratio = result.ratio
             self._error = ""
             self.accessibility.update(result.accessible)
+            self._sync_accessible_focus()
             self._update_selection()
             self.ready.emit()
         if not self._resize_timer.isActive():
@@ -355,8 +425,12 @@ class TreemapWidget(QWidget):
         if not self.image.isNull():
             painter.drawImage(QPoint(0, 0), self.image)
             if not self._selected_rect.isEmpty():
-                painter.setPen(QPen(self.palette().highlightedText().color(), 2))
-                painter.drawRect(self._selected_rect.adjusted(1, 1, -1, -1))
+                # A dark and a light line stay visible over every item colour.
+                outline = self._selected_rect.adjusted(1, 1, -1, -1)
+                painter.setPen(QPen(Qt.GlobalColor.black, 4))
+                painter.drawRect(outline)
+                painter.setPen(QPen(Qt.GlobalColor.white, 2))
+                painter.drawRect(outline)
         else:
             painter.setPen(self.palette().text().color())
             message = self._error or (
@@ -365,3 +439,4 @@ class TreemapWidget(QWidget):
             painter.drawText(
                 self.rect(), Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, message
             )
+        paint_canvas_focus(self, painter)

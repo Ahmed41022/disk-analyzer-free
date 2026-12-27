@@ -24,7 +24,7 @@ from dafree.gui import _display_text
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.models.list_models import NodeListModel
 from dafree.gui.widgets.breadcrumb import Breadcrumb
-from dafree.gui.widgets.context_menu import selected_nodes
+from dafree.gui.widgets.context_menu import focused_nodes, selected_nodes
 from dafree.i18n import _
 from dafree.settings import Settings
 
@@ -60,7 +60,7 @@ class TopTab(QWidget):
     nodeSelected = Signal(object, object)
     contextMenuRequested = Signal(object, object, object)
 
-    def __init__(
+    def __init__(  # noqa: PLR0915 -- assemble one tab's fixed controls and signal wiring.
         self, settings: Settings, runner: TaskRunner, parent: QWidget | None = None
     ) -> None:
         super().__init__(parent)
@@ -98,6 +98,7 @@ class TopTab(QWidget):
         self.model = NodeListModel(None, [], settings, self)
         self.table = _TopTable(self)
         self.table.setModel(self.model)
+        self.table.setTabKeyNavigation(False)
         self.table.setAccessibleName(_("Largest files and folders"))
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
@@ -206,6 +207,10 @@ class TopTab(QWidget):
     def _activate(self, index: QModelIndex) -> None:
         if self.tree is not None and index.isValid():
             self.nodeSelected.emit(self.tree, self.model.node_at(index.row()))
+
+    def focused_selection(self) -> tuple[api.Tree | None, tuple[int, ...]]:
+        """Return the rows that keyboard file actions apply to."""
+        return self.tree, focused_nodes(self.table, self.model.node_at)
 
     def _context_menu(self, point: QPoint) -> None:
         index = self.table.currentIndex() if point.x() < 0 else self.table.indexAt(point)

@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 from dafree.gui import _display_text
+from dafree.gui.geometry import resize_to_screen
 from dafree.i18n import _
 from dafree.schedule.alerts import PathAbove, format_alert, parse_alert
 from dafree.schedule.cron import parse_cron
@@ -74,7 +75,7 @@ class ScheduleForm(QDialog):
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle(_("Edit scheduled scan") if spec else _("Create scheduled scan"))
-        self.resize(620, 680)
+        resize_to_screen(self, 620, 680)
         self._original = deepcopy(spec)
         self._scan = deepcopy(spec.scan if spec else default_scan or ScanOptionsModel())
         self._now = now or _local_now
@@ -144,6 +145,7 @@ class ScheduleForm(QDialog):
         form.addRow(self.elevated)
         scroll = QScrollArea(self)
         scroll.setWidgetResizable(True)
+        scroll.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         scroll.setWidget(body)
         layout.addWidget(scroll, 1)
         self.error = QLabel(self)
@@ -166,6 +168,7 @@ class ScheduleForm(QDialog):
     ) -> QPlainTextEdit:
         editor = QPlainTextEdit(parent)
         editor.setAccessibleName(label)
+        editor.setTabChangesFocus(True)
         editor.setMaximumHeight(90)
         editor.setPlainText(_display_text("\n".join(values)))
         self._initial_text[editor] = (editor.toPlainText(), values)
