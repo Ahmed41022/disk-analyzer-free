@@ -410,13 +410,21 @@ area = "Desktop"
 metric = "Sort"
 unit = "ms"
 limit = { linux = 100 }
+
+[[target]]
+id = "read"
+area = "MFT scan"
+metric = "Read"
+unit = "s"
+limit = 3
+disk_gigabytes = 1.5
 """
 
 
 def _perf_check(
     tmp_path: Path, *, platform: str = "linux", factor: float = 2.0, **changes: object
 ) -> subprocess.CompletedProcess[str]:
-    values = {"start": 600.0, "rate": 500.0} | changes
+    values = {"start": 600.0, "rate": 500.0, "read": 3.0} | changes
     report = {
         "platform": platform,
         "runner_factor": factor,
@@ -436,6 +444,16 @@ def test_perf_check_scales_limits_in_both_directions(tmp_path: Path) -> None:
     assert _perf_check(tmp_path, start=600.1).returncode == 1
     assert _perf_check(tmp_path, rate=499.9).returncode == 1
     assert _perf_check(tmp_path, factor=1.0).returncode == 1
+
+
+def test_perf_check_allows_only_the_extra_time_of_a_slow_disk(tmp_path: Path) -> None:
+    """1.5 GB at 0.5 GB/s takes 3 s instead of 0.5 s, so the limit rises from 3 to 5.5 s."""
+    assert _perf_check(tmp_path, read=3.1).returncode == 1
+    assert _perf_check(tmp_path, read=5.5, disk_speed=0.5).returncode == 0
+    assert _perf_check(tmp_path, read=5.6, disk_speed=0.5).returncode == 1
+    # A faster disk does not lower the limit, and a broken one cannot raise it without end.
+    assert _perf_check(tmp_path, read=3.0, disk_speed=9.0).returncode == 0
+    assert _perf_check(tmp_path, read=8.1, disk_speed=0.01).returncode == 1
 
 
 def test_perf_check_requires_every_measurement(tmp_path: Path) -> None:

@@ -7,6 +7,10 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
+# The plan's reference disk in GB/s, and the most time that a slower disk can add.
+REFERENCE_DISK = 3.0
+MAX_DISK_SECONDS = 5.0
+
 
 @dataclass(frozen=True)
 class Result:
@@ -57,6 +61,11 @@ def evaluate(targets: dict[str, object], report: dict[str, object]) -> list[Resu
         higher = better == "higher"
         if target.get("scaled", False):
             limit = limit / factor if higher else limit * factor
+        if "disk_gigabytes" in target:
+            # A missing speed adds nothing, so the original limit applies.
+            speed = values.get("disk_speed", REFERENCE_DISK)
+            slower = target["disk_gigabytes"] * (1 / speed - 1 / REFERENCE_DISK)
+            limit += min(MAX_DISK_SECONDS, max(0.0, slower))
         value = (
             _benchmark(benchmarks, target["benchmark"])
             if "benchmark" in target
