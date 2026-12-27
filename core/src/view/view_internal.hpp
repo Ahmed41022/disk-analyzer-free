@@ -3,6 +3,7 @@
 #include "../scan/glob.hpp"
 #include "dafree/view.hpp"
 
+#include <compare>
 #include <functional>
 #include <list>
 #include <mutex>
@@ -13,6 +14,15 @@ namespace dafree::detail {
 
 /// Compare names naturally using ASCII numeric runs and BMP simple folding.
 int natural_compare(std::string_view left, std::string_view right) noexcept;
+
+/// The first 16 bytes of an encoding whose byte order matches natural_compare.
+struct NamePrefix {
+    std::uint64_t high = 0, low = 0;
+    friend auto operator<=>(const NamePrefix &, const NamePrefix &) = default;
+};
+
+/// Different prefixes order two names; equal prefixes need natural_compare.
+NamePrefix name_prefix(std::string_view name) noexcept;
 
 /// A predicate may defer an owner check until all other tests have run.
 enum class FilterMatch : std::uint8_t { No, Yes, PendingOwner };

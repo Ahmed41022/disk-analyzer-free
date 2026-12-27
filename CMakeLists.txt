@@ -68,6 +68,11 @@ foreach(_locale IN LISTS DAFREE_LOCALES)
 endforeach()
 add_custom_target(dafree_translations ALL DEPENDS ${_dafree_mo_files})
 
+# Lets "dafree --version" answer without loading the native module.
+file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/_version.py"
+     CONTENT "\"\"\"Version recorded by the build.\"\"\"\n\nVERSION = \"@DAFREE_VERSION@\"\n" @ONLY)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/_version.py" DESTINATION dafree)
+
 if(DAFREE_BUILD_BENCH)
   FetchContent_MakeAvailable(benchmark)
 endif()

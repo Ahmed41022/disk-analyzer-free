@@ -1,0 +1,92 @@
+# Performance targets and results
+
+The project plan sets a limit for each operation that people wait for. The `perf` job in
+the nightly workflow measures them on Linux, Windows and macOS and fails when one is
+missed or missing. The limits are in `tests/perf/targets.toml`.
+
+[Performance checks and fixture tools](../performance.md) describes the benchmarks, the
+pull request comparison and the generated folders.
+
+## How the measurements work
+
+`tools/perf_measure.py` runs each measurement several times and keeps the median, except
+where the table says otherwise. Memory, idle CPU and hashing run in new processes, so one
+measurement cannot affect another.
+
+| Measurement | Method |
+| --- | --- |
+| Walk scan | `dafree scan` over 500,000 generated files and folders, scaled to one million. The first run fills the system's cache and is not counted. |
+| MFT scan | The same folder with `--mode mft` on Windows. The scan reads the whole volume's file table, so other files on the runner add time. |
+| Packaged app start | From launching the packaged app with `--self-test` until it exits. This includes showing the window, scanning one file and drawing a treemap. |
+| Progress update | Time on the interface thread for one progress report, including repainting. |
+| Idle CPU | Process CPU time over ten seconds with a finished scan open. |
+| Full hash | Best of four runs over six 128 MiB files that are already cached. |
+| Partial hash | Best of four runs over 4,000 files of 64 KiB. Only the partial stage counts. |
+| Sorting, filtering, treemap, snapshots | Google Benchmark, median of five repetitions. Each sort starts without a cached order. |
+
+Hosted runners differ in speed. Before measuring, the tool times a fixed sorting task and
+compares it with the reference computer. The result is a runner factor between 1 and 4.
+Limits marked `scaled` allow that much more time, or that much less throughput. Memory,
+sizes and the limits that the plan already sets for hosted runners are never scaled.
+
+## Results
+
+Measured on 2026-12-27 on the reference computer: Linux under WSL 2, GCC 13.3, 24 logical
+CPUs, 32 GB of memory and an NVMe disk. Other programs were running. The computer has more
+cores than the plan's reference hardware.
+
+| Area | Metric | Result | Limit |
+| --- | --- | ---: | ---: |
+| Walk scan | 1M entries, warm | 1.38 s | ≤ 2.5 s |
+| Process baseline | Desktop memory before scanning | 93.6 MB | ≤ 150 MB |
+| Process baseline | Command-line memory before scanning | 25.1 MB | ≤ 40 MB |
+| Aggregation | 10M nodes | 110 ms | ≤ 120 ms |
+| Snapshot | Save 1M nodes | 756 ms | ≤ 1,500 ms |
+| Snapshot | Load 1M nodes | 311 ms | ≤ 1,500 ms |
+| Desktop | Packaged app start, window and small scan | 1.06 s | ≤ 2.5 s |
+| Desktop | Progress update | 0.095 ms | ≤ 5 ms |
+| Desktop | Expand 100k children | 14.5 ms | ≤ 150 ms |
+| Desktop | Read 100 rows of 10M | 0.0064 ms | ≤ 2 ms |
+| Desktop | Sort 1M rows by name | 110 ms | ≤ 300 ms |
+| Desktop | Sort 1M rows by size | 105 ms | ≤ 300 ms |
+| Desktop | Sort 1M rows by extension | 145 ms | ≤ 300 ms |
+| Desktop | Filter 1M rows | 130 ms | ≤ 200 ms |
+| Desktop | Treemap layout | 12.8 ms | ≤ 100 ms |
+| Desktop | Treemap rendering, 1920 by 1080 | 23.4 ms | ≤ 60 ms |
+| Desktop | Idle CPU after a scan | 0.0057 % of one core | ≤ 1 % of one core |
+| Duplicates | BLAKE3 throughput | 2.06 GB/s | ≥ 1.5 GB/s |
+| Duplicates | Partial hashes | 48,383 files/s | ≥ 20,000 files/s |
+| Command line | dafree --version | 77.5 ms | ≤ 300 ms |
+| Size | Python wheel | 1.66 MB | ≤ 5 MB |
+
+Each nightly run adds the same table for its hosted Linux, Windows and macOS computers to
+the job summary and keeps the raw reports for 30 days.
+
+## Changes from this review
+
+The old and new versions ran alternately on the reference computer.
+
+| Operation | Before | After |
+| --- | ---: | ---: |
+| First sort of 1M rows by name | 3,950 ms | 110 ms |
+| First sort of 1M rows by extension | 4,530 ms | 145 ms |
+| First sort of 1M rows by size | 640 ms | 105 ms |
+| Totals for 10M nodes | 210 ms | 100 ms |
+
+- **Sorting.** The first sort of a column compared both full names for every pair of rows.
+  Each row now gets a 16-byte key with the same order, and only equal keys need the full
+  comparison. Rows that share an extension or an owner use one precomputed rank.
+  Folders with more than 65,536 entries are sorted in parallel parts.
+- **Aggregation.** Folder totals used one pass over the whole tree to clear old values and
+  another to add new ones. One pass now does both, and adjacent files share one update.
+- **Command start.** Every command loaded all commands and the native module. Each command
+  now loads when it is used, and `dafree --version` reads a version file from the build.
+
+## Not measured automatically
+
+- Scans after a restart, scans on hard disks and MFT scans on hard disks. Hosted runners
+  have neither hard disks nor a way to clear every cache.
+- Network shares. A hosted job tests SMB behavior against a local server, which says
+  nothing about a real network.
+- The installed size on Linux. The release job checks it after rebuilding the locale data.
+- Memory per node. The native tests check it on every pull request.

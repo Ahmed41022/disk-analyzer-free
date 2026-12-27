@@ -5,6 +5,7 @@ import importlib.util
 import json
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -382,3 +383,88 @@ def test_executable_comparison_enforces_relative_limits(
         rss_threshold_pct=10,
     )
     assert result.regression is regression
+
+
+_TARGETS = """
+[[target]]
+id = "start"
+area = "Command line"
+metric = "Start"
+unit = "ms"
+limit = 300
+scaled = true
+
+[[target]]
+id = "rate"
+area = "Duplicates"
+metric = "Rate"
+unit = "files/s"
+limit = 1000
+better = "higher"
+scaled = true
+
+[[target]]
+id = "sort"
+benchmark = "BM_Sort1M/1"
+area = "Desktop"
+metric = "Sort"
+unit = "ms"
+limit = { linux = 100 }
+"""
+
+
+def _perf_check(
+    tmp_path: Path, *, platform: str = "linux", factor: float = 2.0, **changes: object
+) -> subprocess.CompletedProcess[str]:
+    values = {"start": 600.0, "rate": 500.0} | changes
+    report = {
+        "platform": platform,
+        "runner_factor": factor,
+        "values": {name: value for name, value in values.items() if value is not None},
+        "benchmarks": {"BM_Sort1M/1/real_time": 100.0, "BM_Sort1M/10/real_time": 9999.0},
+    }
+    path, targets = tmp_path / "report.json", tmp_path / "targets.toml"
+    path.write_text(json.dumps(report), encoding="utf-8")
+    targets.write_text(_TARGETS, encoding="utf-8")
+    return _run("perf_check.py", str(path), "--targets", str(targets))
+
+
+def test_perf_check_scales_limits_in_both_directions(tmp_path: Path) -> None:
+    """A runner twice as slow gets twice the time and half the rate, but no more."""
+    result = _perf_check(tmp_path)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert _perf_check(tmp_path, start=600.1).returncode == 1
+    assert _perf_check(tmp_path, rate=499.9).returncode == 1
+    assert _perf_check(tmp_path, factor=1.0).returncode == 1
+
+
+def test_perf_check_requires_every_measurement(tmp_path: Path) -> None:
+    """A measurement that silently disappears must not look like a pass."""
+    result = _perf_check(tmp_path, start=None)
+    assert result.returncode == 1
+    assert "missing" in result.stdout
+    assert _perf_check(tmp_path, start=float("nan")).returncode == 1
+    invalid = 2
+    assert _perf_check(tmp_path, factor=0.5).returncode == invalid
+
+
+def test_perf_check_skips_targets_of_other_platforms(tmp_path: Path) -> None:
+    result = _perf_check(tmp_path, platform="darwin")
+    assert result.returncode == 0
+    assert "Sort" not in result.stdout
+
+
+def test_perf_targets_name_existing_measurements() -> None:
+    """Each target reads a value that the tools or the native benchmarks produce."""
+    targets = tomllib.loads((ROOT / "tests" / "perf" / "targets.toml").read_text(encoding="utf-8"))
+    measure = (ROOT / "tools" / "perf_measure.py").read_text(encoding="utf-8")
+    native = "".join(
+        path.read_text(encoding="utf-8") for path in (ROOT / "core" / "bench").glob("*.cpp")
+    )
+    names = [target["id"] for target in targets["target"]]
+    assert len(names) == len(set(names))
+    for target in targets["target"]:
+        if "benchmark" in target:
+            assert f"BENCHMARK({target['benchmark'].split('/')[0]})" in native
+        else:
+            assert f'"{target["id"]}"' in measure

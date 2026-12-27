@@ -44,5 +44,6 @@ nav:
   - Desktop installers: guide/installers.md
   - Portable mode: guide/portable.md
   - Keyboard shortcuts: guide/shortcuts.md
+  - Performance targets: architecture/performance.md
   - Performance and fixtures: performance.md
   - Implementation plan: PLAN.md

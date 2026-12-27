@@ -1,0 +1,256 @@
+"""Measure the performance targets that the native benchmarks do not cover."""
+
+import argparse
+import json
+import os
+import random
+import statistics
+import subprocess
+import sys
+import time
+from collections.abc import Callable
+from contextlib import suppress
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from tools.bench_compare import benchmark_medians
+from tools.dist.check_size import installed_sizes
+
+MEGABYTE = 1_000_000
+MILLION = 1_000_000
+# Best _calibrate() time on the reference computer in docs/architecture/performance.md.
+REFERENCE_MS = 50.0
+MAX_FACTOR = 4.0
+HASH_FILES, HASH_FILE_BYTES = 6, 128 << 20
+SMALL_FILES, SMALL_FILE_BYTES = 4000, 64 << 10
+
+
+def _calibrate() -> float:
+    """Return how much slower this computer is than the reference, from 1 to 4."""
+    # A list that fits in the CPU cache compares processors, not Python's memory allocator.
+    values = random.Random(2026).sample(range(1 << 30), 4000)  # noqa: S311 -- not secret.
+    best = min(_elapsed(lambda: [sorted(values) for _ in range(100)]) for _ in range(15)) * 1000
+    return min(MAX_FACTOR, max(1.0, best / REFERENCE_MS))
+
+
+def _elapsed(action: Callable[[], object]) -> float:
+    start = time.perf_counter()
+    action()
+    return time.perf_counter() - start
+
+
+def _run(command: list[str], *, allow: tuple[int, ...] = (0,)) -> subprocess.CompletedProcess[str]:
+    completed = subprocess.run(  # noqa: S603 -- fixed arguments and caller-selected paths.
+        command, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False
+    )
+    if completed.returncode not in allow:
+        raise RuntimeError(
+            f"{command[:4]} exited {completed.returncode}: {completed.stderr[-800:]}"
+        )
+    return completed
+
+
+def _worker(name: str, *arguments: str) -> dict[str, float]:
+    """Measure memory and CPU time in a fresh interpreter."""
+    result = _run([sys.executable, "-m", "tools.perf_measure", "--worker", name, *arguments])
+    values: dict[str, float] = json.loads(result.stdout.splitlines()[-1])
+    return values
+
+
+def _scan_seconds(target: Path, mode: str, runs: int) -> float:
+    """Return the median seconds for one million entries after one unmeasured warm-up."""
+    samples = []
+    with TemporaryDirectory(prefix="dafree-perf-") as directory:
+        for index in range(runs + 1):
+            stats_path = Path(directory) / f"{index}.json"
+            command = [sys.executable, "-m", "dafree", "--progress", "never", "--format", "json"]
+            command += ["scan", "--mode", mode, "--depth", "0", "--stats-json", str(stats_path)]
+            _run([*command, str(target)])
+            stats = json.loads(stats_path.read_text(encoding="utf-8"))
+            if stats["mode"] != mode:
+                raise RuntimeError(f"expected a {mode} scan, got {stats['mode']}")
+            samples.append(stats["wall_ms"] / 1000 * MILLION / stats["nodes"])
+    return statistics.median(samples[1:])
+
+
+def _command_line() -> dict[str, float]:
+    version = [sys.executable, "-m", "dafree", "--version"]
+    samples = [_elapsed(lambda: _run(version)) * 1000 for _ in range(11)]
+    return {"cli_version": statistics.median(samples[1:]), **_worker("cli")}
+
+
+def _packaged(bundle: Path) -> dict[str, float]:
+    """Time the packaged desktop from launch to a verified window and a one-file scan."""
+    name = "DiskAnalyzerFree.exe" if sys.platform == "win32" else "DiskAnalyzerFree"
+    with TemporaryDirectory(prefix="dafree-perf-") as directory:
+        target = Path(directory) / "scan"
+        target.mkdir()
+        (target / "one.bin").write_bytes(b"x")
+        command = [str(bundle / name), "--self-test", str(target), "--expect-size", "1"]
+        samples = [_elapsed(lambda: _run(command)) for _ in range(6)]
+    return {
+        "gui_start": statistics.median(samples[1:]),
+        "gui_size": sum(installed_sizes(bundle).values()) / MEGABYTE,
+    }
+
+
+def _cli_worker() -> dict[str, float]:
+    from dafree import api  # noqa: PLC0415 -- each worker imports only what it measures.
+    from dafree.cli.main import cli  # noqa: PLC0415
+
+    with suppress(SystemExit), open(os.devnull, "w", encoding="utf-8") as output:  # noqa: PTH123
+        standard, sys.stdout = sys.stdout, output
+        try:
+            cli.main(["scan", "--help"], prog_name="dafree")
+        finally:
+            sys.stdout = standard
+    return {"cli_rss": api.platform.peak_rss() / MEGABYTE}
+
+
+def _gui_worker(directory: Path) -> dict[str, float]:
+    from PySide6.QtCore import QTimer  # noqa: PLC0415
+
+    from dafree import api  # noqa: PLC0415
+    from dafree.gui.app import build_app  # noqa: PLC0415
+    from dafree.gui.main_window import MainWindow  # noqa: PLC0415
+    from dafree.paths import AppPaths  # noqa: PLC0415
+    from dafree.settings import Settings  # noqa: PLC0415
+
+    paths = AppPaths(*(directory / name for name in ("config", "data", "logs", "snaps")), False)
+    app = build_app([], paths, Settings(locale="en_US"))
+    window = MainWindow(paths=paths, volume_provider=lambda: [])
+    window.show()
+
+    def settle(seconds: float) -> None:
+        QTimer.singleShot(round(seconds * 1000), app.quit)
+        app.exec()
+
+    settle(2)
+    memory = api.platform.peak_rss() / MEGABYTE
+    updates = []
+    for index in range(1, 201):
+        progress = api.ScanProgress(
+            1000 * index,
+            100 * index,
+            12_345 * index,
+            16_384 * index,
+            3,
+            f"/synthetic/folder/{index}/deeper/file{index}.txt",
+            250 * index,
+            api.ScanState.RUNNING,
+            None,
+            api.ScanModeUsed.WALK,
+        )
+        start = time.perf_counter()
+        window.controller.progressChanged.emit(progress)
+        app.processEvents()
+        updates.append((time.perf_counter() - start) * 1000)
+    target = directory / "scan"
+    target.mkdir()
+    for index in range(50):
+        (target / f"{index}.bin").write_bytes(b"x")
+    window.controller.start(api.ScanRequest([target]))
+    settle(4)
+    if window._completed_tree is None:
+        raise RuntimeError("the scan did not finish before the idle measurement")
+    cpu, wall = time.process_time(), time.perf_counter()
+    settle(10)
+    idle = 100 * (time.process_time() - cpu) / (time.perf_counter() - wall)
+    window.close()
+    settle(0.5)
+    return {
+        "gui_rss": memory,
+        "progress_update": statistics.median(updates),
+        "idle_cpu": idle,
+    }
+
+
+def _hash_worker(directory: Path) -> dict[str, float]:
+    """Time each content stage on files that the operating system has cached."""
+    from dafree import api  # noqa: PLC0415
+
+    def stage_seconds(folder: Path, stage: api.DupStage, minimum: int) -> float:
+        tree = api.scan(api.ScanRequest([folder])).tree
+        best = float("inf")
+        for _ in range(4):
+            job = api.start_find_duplicates(tree, 0, api.DupOptions(min_size=minimum))
+            begin = end = None
+            while not job.wait(1):
+                now = time.perf_counter()
+                if job.progress().stage is stage:
+                    begin = now if begin is None else begin
+                    end = now
+            if begin is not None and end is not None and end > begin:
+                best = min(
+                    best, time.perf_counter() - begin if stage is api.DupStage.HASH else end - begin
+                )
+            job.take_result()
+        return best
+
+    large, small = directory / "large", directory / "small"
+    large.mkdir()
+    small.mkdir()
+    block = os.urandom(1 << 20)
+    for index in range(HASH_FILES):
+        with (large / f"{index}.bin").open("wb") as stream:
+            for _ in range(HASH_FILE_BYTES >> 20):
+                stream.write(block)
+    body = os.urandom(SMALL_FILE_BYTES - 4)
+    for index in range(SMALL_FILES):
+        (small / f"{index}.bin").write_bytes(index.to_bytes(4, "little") + body)
+    full = stage_seconds(large, api.DupStage.HASH, 1 << 20)
+    partial = stage_seconds(small, api.DupStage.SAMPLE, 1)
+    return {
+        "full_hash": HASH_FILES * HASH_FILE_BYTES / 1e9 / full,
+        "partial_hash": SMALL_FILES / partial,
+    }
+
+
+def main() -> int:
+    """Write one JSON report with every measured value."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--worker", choices=("cli", "gui", "hash"), help=argparse.SUPPRESS)
+    parser.add_argument("--fixture", type=Path, help="Directory tree for the walk scan.")
+    parser.add_argument("--mft", type=Path, help="NTFS folder for the metadata scan.")
+    parser.add_argument("--bundle", type=Path, help="Installed desktop application directory.")
+    parser.add_argument("--wheel", type=Path, help="Built wheel file.")
+    parser.add_argument("--benchmarks", type=Path, action="append", default=[])
+    parser.add_argument("--out", type=Path)
+    args = parser.parse_args()
+    values: dict[str, float] = {}
+    if args.worker == "cli":
+        values = _cli_worker()
+    elif args.worker is not None:
+        worker = _gui_worker if args.worker == "gui" else _hash_worker
+        with TemporaryDirectory(prefix="dafree-perf-", ignore_cleanup_errors=True) as directory:
+            values = worker(Path(directory))
+    if args.worker is not None:
+        print(json.dumps(values), flush=True)
+        return 0
+    if args.out is None:
+        parser.error("--out is required")
+    factor = _calibrate()
+    values |= _command_line() | _worker("gui") | _worker("hash")
+    if args.fixture is not None:
+        values["walk_scan_warm"] = _scan_seconds(args.fixture, "walk", 5)
+    if args.mft is not None:
+        values["mft_scan"] = _scan_seconds(args.mft, "mft", 3)
+    if args.bundle is not None:
+        values |= _packaged(args.bundle)
+    if args.wheel is not None:
+        values["wheel_size"] = args.wheel.stat().st_size / MEGABYTE
+    benchmarks: dict[str, float] = {}
+    for path in args.benchmarks:
+        benchmarks |= benchmark_medians(path)
+    report = {
+        "platform": sys.platform,
+        "runner_factor": factor,
+        "values": values,
+        "benchmarks": benchmarks,
+    }
+    args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

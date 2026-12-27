@@ -136,6 +136,14 @@ TEST_CASE("aggregate_matches_recursive_oracle") {
         dafree::SegVector<dafree::Node> nodes;
         dafree::SegVector<dafree::Counts> counts;
         make_random_tree(random, nodes, counts, requested);
+        // Earlier totals, including those of empty folders, must not affect the result.
+        for (dafree::NodeId id = 0; id < nodes.size(); ++id) {
+            counts[id] = {id % 100u, id % 7u};
+            if ((nodes[id].flags & dafree::kDir) != 0) {
+                nodes[id].size = random();
+                nodes[id].alloc = random();
+            }
+        }
         dafree::aggregate(nodes, counts);
         std::vector<Expected> expected_by_id(nodes.size());
         recursive_oracle(nodes, dafree::kRoot, expected_by_id);

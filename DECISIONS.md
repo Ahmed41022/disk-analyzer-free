@@ -2,6 +2,33 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0128 — 2026-12-27 — Measure every performance target each night
+
+**Question**
+
+How should hosted runners check limits that the plan sets for a reference computer?
+
+**Choice**
+
+Keep the limits in `tests/perf/targets.toml` and fail on a missed or missing value. Scale
+only the limits that the plan sets for the reference computer, by a factor from 1 to 4 from
+a fixed task that fits in the CPU cache. Larger tasks measured Python's allocator: the same
+computer scored twice as slow on Windows as on Linux. Use the 500,000-entry fixture and
+report the time for one million entries, because creating a million files takes longer than
+the measurements.
+
+Sort siblings by a precomputed 16-byte key whose byte order matches the natural name
+comparison, and compare names only when keys are equal. A randomized native test checks the
+key against the comparison. Import commands on first use. The build writes
+`dafree/_version.py`, because `importlib.metadata` took half of the remaining start time.
+
+**Alternatives**
+
+Sorting in parallel would have helped less on small runners and kept the repeated name
+comparisons. Fixed limits for each runner type would hide slower runners as regressions.
+
+Task: T10.5
+
 ## D-0127 — 2026-12-27 — Make the desktop usable without a pointer
 
 **Question**

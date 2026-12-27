@@ -6,6 +6,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Changed
 
+- Sorting a million rows by name or extension is more than 20 times faster, folder totals take about half the time, and commands start faster because each one loads only what it needs.
+
 - Improved keyboard and screen-reader access: Tab reaches every control, focus is always visible, the Treemap has keyboard navigation, and dialogs fit a 1080p screen at 200% scale.
 
 - Updated the optional PDF dependency to pypdf 7.2.0 for the security audit finding.

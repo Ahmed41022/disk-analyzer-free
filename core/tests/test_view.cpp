@@ -194,6 +194,109 @@ TEST_SUITE("view") {
         CHECK(view.row_count() == 8);
     }
 
+    TEST_CASE("name_prefix_order_matches_natural_compare") {
+        // Short alphabets make shared prefixes, long numbers and exact ties common.
+        const std::vector<std::string> pieces{"a",
+                                              "A",
+                                              "b",
+                                              "0",
+                                              "00",
+                                              "7",
+                                              "12",
+                                              "012",
+                                              "99999999",
+                                              ".",
+                                              "-",
+                                              " ",
+                                              "file",
+                                              "\xC3\x84",
+                                              "\xC3\xA4",
+                                              "\xF0\x9F\x98\x80",
+                                              "\xED\xA0\x80",
+                                              "\xFF",
+                                              std::string(1, '\0'),
+                                              std::string(300, '4')};
+        std::mt19937 random(20'261'227);
+        const auto name = [&] {
+            std::string result;
+            for (auto count = random() % 7u; count > 0; --count)
+                result += pieces[random() % pieces.size()];
+            return result;
+        };
+        std::size_t decided = 0;
+        for (int round = 0; round < 200'000; ++round) {
+            const auto left = name(), right = name();
+            const auto a = dafree::detail::name_prefix(left);
+            const auto b = dafree::detail::name_prefix(right);
+            const int expected = dafree::detail::natural_compare(left, right);
+            if (a != b) {
+                ++decided;
+                REQUIRE((a < b) == (expected < 0));
+                REQUIRE(expected != 0);
+            }
+        }
+        CHECK(decided > 100'000);
+    }
+
+    TEST_CASE("parallel_sort_matches_the_direct_comparison") {
+        constexpr std::uint32_t count = 200'000;
+        std::mt19937 random(97);
+        std::vector<std::string> names(count);
+        std::vector<dafree::TreeBuilder::NewNode> entries;
+        for (std::uint32_t index = 0; index < count; ++index) {
+            // Long shared beginnings and few sizes force ties in the precomputed keys.
+            names[index] = (index % 3 == 0 ? "a long shared beginning " : "Item ") +
+                           std::to_string(random() % 90'000u);
+            entries.push_back({names[index], 0, index % 5u, 1, 0, 0, 0, {}});
+        }
+        dafree::TreeBuilder builder({"/large"});
+        builder.add_children(1, entries);
+        auto tree = std::make_shared<dafree::Tree>(std::move(builder).finish({}));
+        for (const auto key : {dafree::SortKey::Name, dafree::SortKey::Size}) {
+            dafree::ViewOptions options;
+            options.sort = key;
+            const auto actual = ids(dafree::TreeView(tree, options));
+            REQUIRE(actual.size() == count + 1);
+            const auto ordered = [&](dafree::NodeId left, dafree::NodeId right) {
+                const auto a = tree->node(left).size, b = tree->node(right).size;
+                if (key == dafree::SortKey::Size && a != b)
+                    return a > b;
+                const int name = dafree::detail::natural_compare(tree->name_bytes(left),
+                                                                 tree->name_bytes(right));
+                if (name != 0)
+                    return key == dafree::SortKey::Name ? name > 0 : name < 0;
+                return left < right;
+            };
+            CHECK(std::is_sorted(actual.begin() + 1, actual.end(), ordered));
+            auto unique = actual;
+            std::sort(unique.begin(), unique.end());
+            CHECK(std::adjacent_find(unique.begin(), unique.end()) == unique.end());
+        }
+    }
+
+    TEST_CASE("sort_by_text_breaks_ties_by_name") {
+        const std::vector<std::string> input{"b2.TXT", "b10.txt", "a.bin", "c", "a.txt", "b1.txt"};
+        dafree::TreeBuilder builder({"/ties"});
+        std::vector<dafree::TreeBuilder::NewNode> children;
+        for (const auto &name : input)
+            children.push_back({name, 0, 1, 1, 0, 0, 0, {}});
+        builder.add_children(1, children);
+        auto tree = std::make_shared<dafree::Tree>(std::move(builder).finish({}));
+        dafree::ViewOptions options;
+        options.sort = dafree::SortKey::Ext;
+        const auto names = [&](bool descending) {
+            options.descending = descending;
+            std::vector<std::string> result;
+            for (const auto &row : dafree::TreeView(tree, options).rows(1, 100))
+                result.push_back(row.name);
+            return result;
+        };
+        CHECK(names(false) ==
+              std::vector<std::string>{"c", "a.bin", "a.txt", "b1.txt", "b2.TXT", "b10.txt"});
+        CHECK(names(true) ==
+              std::vector<std::string>{"a.txt", "b1.txt", "b2.TXT", "b10.txt", "a.bin", "c"});
+    }
+
     TEST_CASE("sort_each_key_both_directions") {
         constexpr std::uint32_t count = 120;
         std::mt19937 random(671);
