@@ -40,7 +40,9 @@ overrides:
       - libgl1
       - libglib2.0-0 | libglib2.0-0t64
       - libgssapi-krb5-2
+      - libice6
       - liblzma5
+      - libsm6
       - libssl3 | libssl3t64
       - libstdc++6
       - libuuid1
@@ -75,6 +77,8 @@ overrides:
       - freetype
       - glib2
       - krb5-libs
+      - libICE
+      - libSM
       - libX11
       - libffi
       - libgcc
