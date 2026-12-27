@@ -160,6 +160,8 @@ After changing nanobind bindings, regenerate the checked-in type stub:
 python tools/gen_stubs.py
 ```
 
+After a visible change to the desktop app, run `python -m tools.screenshots` on Linux to replace the pictures in `docs/images`. It draws the app offscreen over generated files and needs the DejaVu fonts.
+
 When adding a translation, initialize its gettext catalogue with `pybabel init -l xx`. Update `src/dafree/i18n/dafree.pot` with `pybabel extract`, then run `python tools/i18n_check.py` to check for stale strings and placeholder mismatches. Build the documentation with:
 
 ```console

@@ -24,7 +24,10 @@ reports hard links separately, and supports cancellation and byte verification.
 
 ## Screenshots
 
-Screenshots of the light and dark interfaces will be added when the GUI milestone is complete.
+| Light | Dark |
+| --- | --- |
+| ![Folders sorted by size in the Tree tab, light theme](https://raw.githubusercontent.com/Ahmed41022/disk-analyzer-free/main/docs/images/tab-tree-light.png) | ![Folders sorted by size in the Tree tab, dark theme](https://raw.githubusercontent.com/Ahmed41022/disk-analyzer-free/main/docs/images/tab-tree-dark.png) |
+| ![File sizes as rectangles in the Treemap tab, light theme](https://raw.githubusercontent.com/Ahmed41022/disk-analyzer-free/main/docs/images/tab-treemap-light.png) | ![Growth since an earlier scan in the Compare tab, dark theme](https://raw.githubusercontent.com/Ahmed41022/disk-analyzer-free/main/docs/images/tab-compare-dark.png) |
 
 ## Project scope
 

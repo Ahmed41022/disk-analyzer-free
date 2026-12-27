@@ -54,6 +54,10 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Fixed
 
+- Changing the theme updates windows that are already open. Labels, lists and buttons used to keep the old colours until a restart.
+
+- Empty checkboxes and radio buttons are visible in the dark theme, the Duplicates tab shows full file paths, the Tree table gets most of the width, and volume notices say what their path means.
+
 - The Copy path, Delete to Trash and Delete permanently shortcuts now act on the selected rows. They were listed in Settings but did nothing.
 
 - Duplicate searches stop processing content when an in-flight read returns after cancellation.
