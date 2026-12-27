@@ -64,7 +64,7 @@ the job summary and keeps the raw reports for 30 days.
 
 ## Changes from this review
 
-The old and new versions ran alternately on the reference computer.
+Both versions were built and measured on the reference computer. Values are rounded medians.
 
 | Operation | Before | After |
 | --- | ---: | ---: |
@@ -76,7 +76,7 @@ The old and new versions ran alternately on the reference computer.
 - **Sorting.** The first sort of a column compared both full names for every pair of rows.
   Each row now gets a 16-byte key with the same order, and only equal keys need the full
   comparison. Rows that share an extension or an owner use one precomputed rank.
-  Folders with more than 65,536 entries are sorted in parallel parts.
+  Folders with 65,536 or more entries are sorted in parallel parts.
 - **Aggregation.** Folder totals used one pass over the whole tree to clear old values and
   another to add new ones. One pass now does both, and adjacent files share one update.
 - **Command start.** Every command loaded all commands and the native module. Each command
