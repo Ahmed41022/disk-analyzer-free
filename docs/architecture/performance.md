@@ -29,11 +29,10 @@ compares it with the reference computer. The result is a runner factor between 1
 Limits marked `scaled` allow that much more time, or that much less throughput. Memory,
 sizes and the limits that the plan already sets for hosted runners are never scaled.
 
-The plan's limit for an MFT scan is 3 seconds for each million records on the reference
-computer. Hosted Windows runners need between 2.7 and 3.9 seconds. Runs on one machine agree,
-but machines differ, and the slower ones are faster in most other measurements. The cause is
-not known, so the nightly job uses a fixed limit of 5 seconds. The parsing benchmark covers
-the scanner's own work more strictly.
+Hosted disks can be many times slower than an SSD, and an MFT scan cannot be faster than
+reading the file table. After the scans, the tool therefore reads the same table without
+parsing it. The limit rises by the time that this took beyond the 0.34 seconds of a disk with
+3 GB/s. The scanner's own share keeps the plan's limit on every machine.
 
 ## Results
 

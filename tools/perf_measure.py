@@ -5,6 +5,7 @@ import json
 import os
 import random
 import statistics
+import struct
 import subprocess
 import sys
 import time
@@ -12,6 +13,7 @@ from collections.abc import Callable
 from contextlib import suppress
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import BinaryIO
 
 from tools.bench_compare import benchmark_medians
 from tools.dist.check_size import installed_sizes
@@ -21,6 +23,7 @@ MILLION = 1_000_000
 # Best _calibrate() time on the reference computer in docs/architecture/performance.md.
 REFERENCE_MS = 50.0
 MAX_FACTOR = 4.0
+DATA_ATTRIBUTE, END_OF_ATTRIBUTES = 0x80, 0xFFFFFFFF
 HASH_FILES, HASH_FILE_BYTES = 6, 128 << 20
 SMALL_FILES, SMALL_FILE_BYTES = 4000, 64 << 10
 
@@ -167,6 +170,61 @@ def _gui_worker(directory: Path) -> dict[str, float]:
     }
 
 
+def file_table_extents(volume: BinaryIO) -> list[tuple[int, int]]:
+    """Return the offset and length in bytes of each part of an NTFS volume's file table.
+
+    Later parts of a very fragmented table are listed in other records and are left out.
+    """
+    volume.seek(0)
+    boot = volume.read(4096)
+    if boot[3:11] != b"NTFS    ":
+        raise RuntimeError("the volume is not NTFS")
+    sector = int.from_bytes(boot[11:13], "little")
+    cluster = sector * boot[13]
+    volume.seek(int.from_bytes(boot[48:56], "little") * cluster)
+    record = bytearray(volume.read(4096))
+    # The end of each 512-byte block is stored in a separate array.
+    fixups, count = struct.unpack_from("<HH", record, 4)
+    for index in range(1, count):
+        block = fixups + 2 * index
+        record[512 * index - 2 : 512 * index] = record[block : block + 2]
+    position = struct.unpack_from("<H", record, 20)[0]
+    while (kind := struct.unpack_from("<I", record, position)[0]) != DATA_ATTRIBUTE:
+        if kind == END_OF_ATTRIBUTES:
+            raise RuntimeError("the file table has no data")
+        position += struct.unpack_from("<I", record, position + 4)[0]
+    position += struct.unpack_from("<H", record, position + 32)[0]
+    extents, start = [], 0
+    while header := record[position]:
+        size, delta = header & 15, header >> 4
+        middle = position + 1 + size
+        length = int.from_bytes(record[position + 1 : middle], "little")
+        start += int.from_bytes(record[middle : middle + delta], "little", signed=True)
+        extents.append((start * cluster, length * cluster))
+        position = middle + delta
+    return extents
+
+
+def _mft_read_seconds(root: Path) -> float:
+    """Return the seconds to only read one million records, in the same way as the scanner."""
+    buffer = memoryview(bytearray(8 << 20))
+    passes = []
+    with open(rf"\\.\{root.drive}", "rb", buffering=0) as volume:  # noqa: PTH123 -- raw device.
+        extents = file_table_extents(volume)
+        for _ in range(2):
+            begin = time.perf_counter()
+            for offset, length in extents:
+                volume.seek(offset)
+                remaining = length
+                while remaining:
+                    received = volume.readinto(buffer[: min(remaining, len(buffer))])
+                    if not received:
+                        raise RuntimeError("the file table could not be read")
+                    remaining -= received
+            passes.append(time.perf_counter() - begin)
+    return min(passes) * MILLION * 1024 / sum(length for _, length in extents)
+
+
 def _mft_worker(root: Path) -> dict[str, float]:
     """Return the seconds for one million file table records of a whole NTFS volume.
 
@@ -186,8 +244,9 @@ def _mft_worker(root: Path) -> dict[str, float]:
         if result.tree.meta().mode is not api.ScanModeUsed.MFT or not records:
             raise RuntimeError(f"{root} was not scanned from its file table")
         samples.append(elapsed * MILLION / records)
+    read = {"mft_read": _mft_read_seconds(root)}
     runs = {f"mft_run_{index}": value for index, value in enumerate(samples)}
-    return {"mft_scan": statistics.median(samples[1:]), "mft_records": records, **runs}
+    return {"mft_scan": statistics.median(samples[1:]), "mft_records": records, **runs, **read}
 
 
 def _hash_worker(directory: Path) -> dict[str, float]:

@@ -57,6 +57,9 @@ def evaluate(targets: dict[str, object], report: dict[str, object]) -> list[Resu
         higher = better == "higher"
         if target.get("scaled", False):
             limit = limit / factor if higher else limit * factor
+        if "read" in target:
+            # Without this measurement, the original limit applies.
+            limit += max(0.0, values.get(target["read"], 0.0) - target["read_included"])
         value = (
             _benchmark(benchmarks, target["benchmark"])
             if "benchmark" in target

@@ -6,6 +6,8 @@
 # better     "lower" (default) or "higher".
 # scaled     Multiply the limit by the measured runner factor. Limits that the plan
 #            already states for CI runners, sizes and memory are never scaled.
+# read       Result with the seconds that only reading the same data took. The limit
+#            rises by the part of this time that exceeds read_included.
 
 [[target]]
 id = "walk_scan_warm"
@@ -20,10 +22,11 @@ id = "mft_scan"
 area = "MFT scan"
 metric = "1M records, SSD"
 unit = "s"
-# The plan's 3 s applies to the reference computer. Hosted runners need 2.7 to 3.9 s,
-# depending on the type of machine that a job gets.
-limit = { win32 = 5.0 }
+limit = { win32 = 3.0 }
 scaled = true
+# Hosted disks can need far longer than an SSD, which reads the 1.024 GB in 0.34 s at 3 GB/s.
+read = "mft_read"
+read_included = 0.34
 
 [[target]]
 id = "mft_parse"
