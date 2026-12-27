@@ -34,6 +34,9 @@ reading the file table. After the scans, the tool therefore reads the same table
 parsing it. The limit rises by the time that this took beyond the 0.34 seconds of a disk with
 3 GB/s. The scanner's own share keeps the plan's limit on every machine.
 
+Hosted Macs are sometimes busy with other processes when a job starts. The job waits up to
+ten minutes until the load is below the number of cores. The limits stay the same.
+
 ## Results
 
 Measured on 2026-12-27 on the reference computer: Linux under WSL 2, GCC 13.3, 24 logical
