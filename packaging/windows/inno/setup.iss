@@ -4,8 +4,10 @@ AppId={{56622188-4EA8-4220-A944-C81AF5AF3D92}
 AppName=Disk Analyzer Free
 AppVersion={#Version}
 AppPublisher=Disk Analyzer Free contributors
-DefaultDirName={localappdata}\Programs\Disk Analyzer Free
-DefaultGroupName=Disk Analyzer Free
+; The MSI owns "Programs\Disk Analyzer Free" and the Start menu folder of that name.
+; Separate locations let either installer be removed without breaking the other.
+DefaultDirName={localappdata}\Programs\DiskAnalyzerFree
+DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed={#Architecture}
 ArchitecturesInstallIn64BitMode={#Architecture}
@@ -25,7 +27,7 @@ Name: "addpath"; Description: "Add dafree to PATH"; Flags: unchecked
 Source: "{#Bundle}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\Disk Analyzer Free"; Filename: "{app}\DiskAnalyzerFree.exe"
+Name: "{userprograms}\Disk Analyzer Free"; Filename: "{app}\DiskAnalyzerFree.exe"
 
 [Code]
 const

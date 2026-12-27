@@ -57,6 +57,16 @@ def test_installers_publish_only_compiler_success(
     assert sorted(path.name for path in output.iterdir()) == ["setup.exe", "setup.msi"]
 
 
+def test_windows_installers_use_separate_locations() -> None:
+    packaging = Path(__file__).resolve().parents[2] / "packaging/windows"
+    setup = (packaging / "inno/setup.iss").read_text(encoding="utf-8")
+    product = (packaging / "wix/Product.wxs").read_text(encoding="utf-8")
+    assert 'Id="INSTALLFOLDER" Name="Disk Analyzer Free"' in product
+    assert "DefaultDirName={localappdata}\\Programs\\DiskAnalyzerFree\n" in setup
+    assert 'Id="AppProgramsFolder" Name="Disk Analyzer Free"' in product
+    assert 'Name: "{userprograms}\\Disk Analyzer Free"' in setup
+
+
 def test_windows_payload_rejects_wrong_arch_and_portable_state(bundle: Path) -> None:
     with pytest.raises(ValueError, match="native arm64"):
         windows_payload(bundle, "arm64")
