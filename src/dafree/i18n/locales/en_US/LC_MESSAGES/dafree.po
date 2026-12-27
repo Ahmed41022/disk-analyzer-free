@@ -1914,3 +1914,11 @@ msgid ""
 msgstr ""
 "Use the arrow keys to move between items, Enter to open a folder, "
 "Backspace to go up."
+
+#, python-brace-format
+msgid "Network volume: {path}"
+msgstr "Network volume: {path}"
+
+#, python-brace-format
+msgid "Hard disk: {path}"
+msgstr "Hard disk: {path}"

@@ -1919,3 +1919,11 @@ msgid ""
 msgstr ""
 "استخدم مفاتيح الأسهم للتنقل بين العناصر، وEnter لفتح مجلد، وBackspace "
 "للانتقال إلى أعلى."
+
+#, python-brace-format
+msgid "Network volume: {path}"
+msgstr "وحدة تخزين شبكية: {path}"
+
+#, python-brace-format
+msgid "Hard disk: {path}"
+msgstr "قرص صلب: {path}"

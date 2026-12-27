@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 15:06+0200\n"
+"POT-Creation-Date: 2026-12-27 20:04+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -776,6 +776,10 @@ msgstr ""
 msgid "Grown"
 msgstr ""
 
+#, python-brace-format
+msgid "Hard disk: {path}"
+msgstr ""
+
 msgid "Hard link — not counted in totals"
 msgstr ""
 
@@ -1036,6 +1040,10 @@ msgid "Moving verified files to Trash… This step cannot be cancelled."
 msgstr ""
 
 msgid "Name"
+msgstr ""
+
+#, python-brace-format
+msgid "Network volume: {path}"
 msgstr ""
 
 msgid "New scan"

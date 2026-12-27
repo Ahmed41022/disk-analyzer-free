@@ -22,3 +22,18 @@ QPushButton:default:focus {
     border: 2px solid palette(highlight);
     border-radius: 2px;
 }
+/* Fusion outlines empty boxes darker than the window, which hides them in the dark theme. */
+QCheckBox::indicator:unchecked, QAbstractItemView::indicator:unchecked {
+    width: 13px;
+    height: 13px;
+    background-color: palette(base);
+    border: 1px solid palette(placeholder-text);
+    border-radius: 2px;
+}
+QRadioButton::indicator:unchecked {
+    width: 13px;
+    height: 13px;
+    background-color: palette(base);
+    border: 1px solid palette(placeholder-text);
+    border-radius: 7px;
+}

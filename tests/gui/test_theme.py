@@ -13,7 +13,16 @@ if find_spec("PySide6") is None:
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPalette
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import (
+    QApplication,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+from pytestqt.qtbot import QtBot
 
 from dafree.gui.theme.palette import Theme, ThemeController, apply_palette
 
@@ -80,5 +89,35 @@ def test_constructor_preserves_already_applied_palette(theme_app: QApplication) 
         assert not _is_dark(theme_app)
         controller.set_theme("dark")
         assert _is_dark(theme_app)
+    finally:
+        controller.close()
+
+
+@pytest.mark.parametrize("first,second", [("light", "dark"), ("dark", "light")])
+def test_open_windows_change_colours_with_the_theme(
+    theme_app: QApplication, qtbot: QtBot, first: Theme, second: Theme
+) -> None:
+    """Labels, lists and buttons that already exist must not keep the previous theme."""
+    apply_palette(theme_app, first)
+    window = QWidget()
+    qtbot.addWidget(window)
+    layout = QVBoxLayout(window)
+    roles = {
+        QLabel("text"): QPalette.ColorRole.WindowText,
+        QListWidget(): QPalette.ColorRole.Base,
+        QLineEdit(): QPalette.ColorRole.Text,
+        QPushButton("button"): QPalette.ColorRole.Button,
+    }
+    for widget in roles:
+        layout.addWidget(widget)
+    window.show()
+    theme_app.processEvents()
+    controller = ThemeController(theme_app, first)
+    try:
+        controller.set_theme(second)
+        theme_app.processEvents()
+        for widget, role in roles.items():
+            expected = theme_app.palette().color(role)
+            assert widget.palette().color(role) == expected, type(widget).__name__
     finally:
         controller.close()

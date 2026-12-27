@@ -1922,3 +1922,11 @@ msgid ""
 msgstr ""
 "Mit den Pfeiltasten zwischen Elementen wechseln, mit der Eingabetaste "
 "einen Ordner öffnen, mit der Rücktaste nach oben gehen."
+
+#, python-brace-format
+msgid "Network volume: {path}"
+msgstr "Netzlaufwerk: {path}"
+
+#, python-brace-format
+msgid "Hard disk: {path}"
+msgstr "Festplatte: {path}"
