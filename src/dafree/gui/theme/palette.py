@@ -38,11 +38,13 @@ def _set_palette(app: QApplication, dark: bool) -> None:
         palette.setColor(
             QPalette.ColorGroup.Disabled, role, QColor("#77808b" if dark else "#89929e")
         )
-    if app.palette() != palette:
-        # Widgets keep the old colours when the palette changes under an active stylesheet.
-        app.setStyleSheet("")
-        app.setPalette(palette)
     stylesheet = files("dafree.gui.theme").joinpath("style.qss").read_text(encoding="utf-8")
+    # Open widgets keep the old colours when only the palette changes, because Qt resolves
+    # stylesheet colours when it applies the sheet. A different text for each theme makes
+    # Qt apply it again. Clearing the sheet instead deletes a style that is still in use.
+    stylesheet += f"/* {'dark' if dark else 'light'} */\n"
+    if app.palette() != palette:
+        app.setPalette(palette)
     if app.styleSheet() != stylesheet:
         app.setStyleSheet(stylesheet)
 
