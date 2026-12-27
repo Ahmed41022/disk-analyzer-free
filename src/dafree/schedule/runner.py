@@ -16,6 +16,10 @@ from typing import Protocol
 from dafree.paths import AppPaths
 from dafree.schedule.spec import ScheduleSpec
 
+_COMMAND_TIMEOUT = 30
+# Windows PowerShell can take more than 30 seconds to start on a busy computer.
+_POWERSHELL_TIMEOUT = 120
+
 
 class SchedulerError(RuntimeError):
     """An operating-system scheduler request could not be completed."""
@@ -64,7 +68,7 @@ class SubprocessRunner:
             list(argv),
             input=None if input is None else input.encode(encoding, errors),
             capture_output=True,
-            timeout=30,
+            timeout=_POWERSHELL_TIMEOUT if argv[0] == "powershell.exe" else _COMMAND_TIMEOUT,
             check=False,
             env=environment,
         )

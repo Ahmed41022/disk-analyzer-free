@@ -5,6 +5,7 @@ import ssl
 from collections.abc import Sequence
 from contextlib import nullcontext
 from pathlib import Path
+from typing import Any
 from urllib.request import Request
 
 import pytest
@@ -197,3 +198,20 @@ def test_scheduler_decodes_redirected_task_xml(
     monkeypatch.setattr(runtime.locale, "getpreferredencoding", lambda _: "utf-8")
     result = runtime.SubprocessRunner().run(["fixture.exe"])
     assert result.stdout == xml
+
+
+@pytest.mark.parametrize(
+    ("command", "expected"), [("powershell.exe", 120), ("schtasks.exe", 30), ("crontab", 30)]
+)
+def test_scheduler_allows_for_slow_powershell_startup(
+    monkeypatch: pytest.MonkeyPatch, command: str, expected: int
+) -> None:
+    timeouts: list[int] = []
+
+    def run(argv: list[str], **kwargs: Any) -> runtime.subprocess.CompletedProcess[bytes]:
+        timeouts.append(kwargs["timeout"])
+        return runtime.subprocess.CompletedProcess(argv, 0, b"", b"")
+
+    monkeypatch.setattr(runtime.subprocess, "run", run)
+    runtime.SubprocessRunner().run([command])
+    assert timeouts == [expected]
