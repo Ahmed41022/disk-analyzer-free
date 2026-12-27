@@ -132,7 +132,9 @@ class ScanDialog(QDialog):
         for view in (self.volumes.list, self.targets):
             # Shrink the lists first; the dialog scrolls only when that is not enough.
             view.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored)
-            view.setMinimumHeight(_LIST_HEIGHT)
+            # Some platform styles need more room for their scroll bars.
+            view.ensurePolished()
+            view.setMinimumHeight(max(_LIST_HEIGHT, view.minimumSizeHint().height()))
         self._build_target_controls(layout)
         self._build_options(layout, elevation_provider)
         self.error = QLabel("", self)
