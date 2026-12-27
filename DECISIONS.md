@@ -2,6 +2,24 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0129 — 2026-12-27 — Separate the user guide from contributor documentation
+
+**Question**
+
+How should the documentation serve people who use the app and people who work on it?
+
+**Choice**
+
+Write task-based guide pages with one screenshot for each tab, and move internal behavior
+to a contributor section. Generate every screenshot offscreen from made-up files, in both
+themes, so no page shows a real computer. Generate the Python API reference from
+docstrings with mkdocstrings, without importing the native module.
+
+Take screenshots on Linux only, because fonts differ between systems. The tool does not run
+in CI: small rendering differences would replace every picture without a real change.
+
+Task: T10.6
+
 ## D-0128 — 2026-12-27 — Measure every performance target each night
 
 **Question**
@@ -1678,6 +1696,7 @@ The selected stack and licenses are:
 | coverage.py / gcovr | Apache-2.0 / BSD-3-Clause | Development and coverage checks. |
 | pip-licenses / pip-audit | MIT / Apache-2.0 | Development policy and vulnerability checks. |
 | MkDocs Material / mkdocs-click | MIT / MIT | Documentation tooling. |
+| mkdocstrings / mkdocstrings-python / griffelib / mkdocs-autorefs | ISC | Documentation tooling. |
 | PyInstaller | GPL-2.0 with bootloader exception | Build-only; onedir distributions keep Qt libraries separate. |
 | robin-map / doctest | MIT / MIT | C++ dependency and test framework. |
 | zstd / xxHash / BLAKE3 / PCRE2 / Google Benchmark | BSD-3-Clause / BSD-2-Clause / Apache-2.0 or CC0 / BSD-3-Clause / Apache-2.0 | Pinned C++ compression, hashing, regex, and benchmark dependencies. |

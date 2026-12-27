@@ -1,11 +1,6 @@
-# Desktop bootstrap
+# Desktop design
 
-Install the optional GUI dependency and launch the desktop scaffold:
-
-```console
-python -m pip install ".[gui]"
-dafree gui
-```
+This page describes how the desktop app behaves in detail, for contributors. The [user guide](guide/first-scan.md) explains how to use it.
 
 The initial window uses Fusion and the shared `theme` and `locale` preferences.
 Open **Settings** from the main window to choose a system, light, or dark theme,
@@ -68,7 +63,7 @@ them. Hidden columns keep their widths. Changes update shared preferences and,
 when the table has application paths, save after a short debounce or on close.
 Allocated values prefixed with **≈** carry unreliable allocation metadata.
 Dates and percentages follow the current Qt locale. File category icons use
-original geometric artwork; classification remains deferred to T2.5.
+original geometric artwork.
 
 The table paints only cells intersecting Qt's visible geometry, retaining Qt's
 scrolling, header, selection, and accessibility behavior. Delegates share native
@@ -89,8 +84,7 @@ percentage without exposing internal numeric IDs.
 
 The main window includes a Locations sidebar, the planned tab positions, and a
 status bar with mode, file/folder counts, total size, elapsed time, and a clickable
-issue count. Tree, Treemap, Charts, Top, Types, Age and Issues contents are created only when activated. Later
-analysis tabs and deferred toolbar actions remain disabled. The sidebar discovers
+issue count. Tree, Treemap, Charts, Top, Types, Age and Issues contents are created only when activated. The sidebar discovers
 native volumes in a worker, shows used/free capacity and network icons, and retains
 recent targets and saved snapshots.
 
@@ -177,7 +171,7 @@ slices, and **Enter/Space** to activate a folder. Full labels remain available t
 screen readers and on hover when a narrow window elides visible legend text.
 
 The Tree tab prepares native views off-thread and pairs its table with a breadcrumb
-and selection metadata; miniature charts remain M5 work. Issues retain the native
+and selection metadata. Issues retain the native
 summary's first 1,000 entries and show its complete count; kind filtering applies
 to copying and CSV export. Windows displays an administrator badge only when elevation is known.
 
@@ -274,4 +268,4 @@ Launch `dist/selftest/DiskAnalyzerFree/DiskAnalyzerFree` (add `.exe` on Windows)
 the same self-test flags. The output must be inside the checkout and must not already
 contain a bundle. Build work and FetchContent caches remain inside the ignored repo
 build/cache directories. Linux CI and the release verification workflow exercise
-actual frozen executables; installers and the final release bundle remain M10 work.
+actual frozen executables.

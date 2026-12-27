@@ -38,7 +38,7 @@ dev = [
   "pip-audit",
   "nanobind>=3.1",
 ]
-docs = ["mkdocs-material>=9.8,<10", "mkdocs-click>=0.9,<1"]
+docs = ["mkdocs-material>=9.8,<10", "mkdocs-click>=0.9,<1", "mkdocstrings-python>=2,<3"]
 freeze = ["PyInstaller>=6.22,<7"]
 
 [project.scripts]
