@@ -192,13 +192,13 @@ class platform:
         return _core.platform.is_elevated()
 
     @staticmethod
-    def relaunch_elevated(args: Sequence[str]) -> None:
-        """Relaunch the current executable with explicit arguments, excluding its name.
+    def relaunch_elevated(args: Sequence[str], executable: str | None = None) -> None:
+        """Relaunch the current executable, or another one, with arguments excluding its name.
 
         Windows requests consent and raises Cancelled if the user declines. POSIX
         raises Unsupported. The caller controls when to exit the original process.
         """
-        _core.platform.relaunch_elevated(list(args))
+        _core.platform.relaunch_elevated(list(args), executable)
 
     @staticmethod
     def owner_of(path: str | os.PathLike[str]) -> str | None:

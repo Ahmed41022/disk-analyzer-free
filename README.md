@@ -167,7 +167,7 @@ The Windows scan dialog also offers MFT selection and **Restart as administrator
 
 Pure C++ parsers handle headers, sector fixups, timestamps, UTF-16 names, stream attributes and mapping pairs, including resident and sparse/compressed allocation. The in-memory index builds breadth-first trees with hard-link accounting, subtree selection, exclusions and orphan diagnostics, preserving lone UTF-16 surrogates. Tests cover malformed and unaligned records, roundtrip properties, elevated and restricted-token scans, and sanitizer-backed fuzzing.
 
-The Python platform API exposes `api.platform.is_elevated()` and `api.platform.relaunch_elevated(args)`. On Windows the latter requests consent for the current executable with explicit arguments and raises `api.Cancelled` if consent is declined. The original process remains under the caller's control. POSIX reports effective UID and raises `api.Unsupported` for elevated relaunch.
+The Python platform API exposes `api.platform.is_elevated()` and `api.platform.relaunch_elevated(args, executable=None)`. On Windows the latter requests consent for the current executable, or the given one, with explicit arguments and raises `api.Cancelled` if consent is declined. The original process remains under the caller's control. POSIX reports effective UID and raises `api.Unsupported` for elevated relaunch.
 
 ## Safety
 

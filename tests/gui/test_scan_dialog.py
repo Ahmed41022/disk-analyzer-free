@@ -346,7 +346,9 @@ def test_default_relaunch_arguments(monkeypatch, frozen: bool) -> None:
     """Source restarts re-enter the chosen interpreter and frozen builds receive raw roots."""
     monkeypatch.setattr(module.sys, "frozen", frozen, raising=False)
     calls = []
-    monkeypatch.setattr(api.platform, "relaunch_elevated", calls.append)
+    monkeypatch.setattr(
+        api.platform, "relaunch_elevated", lambda args, _executable=None: calls.append(args)
+    )
     targets = ["folder with spaces", "العربية", "bad-\ud800"]
     module._relaunch_elevated(targets)
     assert len(calls) == 1
@@ -376,7 +378,9 @@ def test_portable_relaunch_preserves_mode(tmp_path, monkeypatch, frozen: bool) -
     """Elevated restarts preserve portable storage and literal target arguments."""
     monkeypatch.setattr(module.sys, "frozen", frozen, raising=False)
     calls = []
-    monkeypatch.setattr(api.platform, "relaunch_elevated", calls.append)
+    monkeypatch.setattr(
+        api.platform, "relaunch_elevated", lambda args, _executable=None: calls.append(args)
+    )
     paths = AppPaths(tmp_path, tmp_path, tmp_path / "logs", tmp_path / "snapshots", True)
     with using_paths(paths):
         module._relaunch_elevated(["--portable", "folder"])
@@ -386,6 +390,19 @@ def test_portable_relaunch_preserves_mode(tmp_path, monkeypatch, frozen: bool) -
     else:
         assert calls[0][0] == "-c"
         assert calls[0][2:] == [module.sys.executable, *expected]
+
+
+def test_frozen_console_restart_opens_the_windowed_launcher(tmp_path, monkeypatch) -> None:
+    """A window opened with "dafree gui" must not restart as a console command."""
+    calls = []
+    monkeypatch.setattr(module.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(module.sys, "executable", str(tmp_path / "dafree.exe"))
+    monkeypatch.setattr(api.platform, "relaunch_elevated", lambda *call: calls.append(call))
+    module._relaunch_elevated(["C:\\"])
+    windowed = tmp_path / "DiskAnalyzerFree.exe"
+    windowed.touch()
+    module._relaunch_elevated(["C:\\"])
+    assert calls == [(["C:\\"], None), (["C:\\"], str(windowed))]
 
 
 def test_source_restart_reenters_virtual_environment(tmp_path, monkeypatch, qtbot):

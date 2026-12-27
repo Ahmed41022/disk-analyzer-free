@@ -951,8 +951,10 @@ class platform:
         """
 
     @staticmethod
-    def relaunch_elevated(args: Sequence[str]) -> None:
-        """Relaunch the current executable with elevation and explicit arguments."""
+    def relaunch_elevated(args: Sequence[str], executable: str | None = None) -> None:
+        """
+        Relaunch the current or given executable with elevation and explicit arguments.
+        """
 
     @staticmethod
     def owner_of(path: str) -> str | None:
