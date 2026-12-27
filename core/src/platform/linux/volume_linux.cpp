@@ -21,7 +21,7 @@ namespace dafree::platform {
 
 auto volume_bytes(std::uint64_t blocks, std::uint64_t fragment_size) noexcept -> std::uint64_t;
 
-static constexpr char kMountInfoPath[] = "/proc/self/mountinfo";
+static constexpr const char *kMountInfoPath = "/proc/self/mountinfo";
 
 struct MountRow {
     std::string path;
