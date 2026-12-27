@@ -29,6 +29,11 @@ compares it with the reference computer. The result is a runner factor between 1
 Limits marked `scaled` allow that much more time, or that much less throughput. Memory,
 sizes and the limits that the plan already sets for hosted runners are never scaled.
 
+Most of an MFT scan is reading about one gigabyte for each million records, and hosted disks
+are slower than the 3 GB/s of the plan's reference disk. The tool measures the disk's
+uncached read speed and adds only the extra time that this amount of data needs, up to five
+seconds. The parsing benchmark has a fixed limit without this allowance.
+
 ## Results
 
 Measured on 2026-12-27 on the reference computer: Linux under WSL 2, GCC 13.3, 24 logical
