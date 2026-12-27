@@ -167,22 +167,6 @@ def _gui_worker(directory: Path) -> dict[str, float]:
     }
 
 
-def _disk_speed(root: Path) -> float:
-    """Return the volume's uncached sequential read speed in GB/s, like the scanner reads it."""
-    chunk, total = 8 << 20, 512 << 20
-    speeds = []
-    # Each pass reads another region, because Windows caches what it has read.
-    with open(rf"\\.\{root.drive}", "rb", buffering=0) as volume:  # noqa: PTH123 -- raw device.
-        for index in range(3):
-            volume.seek((4 + 2 * index) << 30)
-            start = time.perf_counter()
-            remaining = total
-            while remaining > 0:
-                remaining -= len(volume.read(chunk)) or remaining
-            speeds.append(total / 1e9 / (time.perf_counter() - start))
-    return statistics.median(speeds)
-
-
 def _mft_worker(root: Path) -> dict[str, float]:
     """Return the seconds for one million file table records of a whole NTFS volume.
 
@@ -202,9 +186,8 @@ def _mft_worker(root: Path) -> dict[str, float]:
         if result.tree.meta().mode is not api.ScanModeUsed.MFT or not records:
             raise RuntimeError(f"{root} was not scanned from its file table")
         samples.append(elapsed * MILLION / records)
-    report = {f"mft_run_{index}": value for index, value in enumerate(samples)}
-    report |= {"mft_records": records, "disk_speed": _disk_speed(root)}
-    return {"mft_scan": statistics.median(samples[1:]), **report}
+    runs = {f"mft_run_{index}": value for index, value in enumerate(samples)}
+    return {"mft_scan": statistics.median(samples[1:]), "mft_records": records, **runs}
 
 
 def _hash_worker(directory: Path) -> dict[str, float]:
