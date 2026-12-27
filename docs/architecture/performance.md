@@ -45,7 +45,7 @@ cores than the plan's reference hardware.
 | Snapshot | Save 1M nodes | 756 ms | ≤ 1,500 ms |
 | Snapshot | Load 1M nodes | 311 ms | ≤ 1,500 ms |
 | Desktop | Packaged app start, window and small scan | 1.06 s | ≤ 2.5 s |
-| Desktop | Progress update | 0.095 ms | ≤ 5 ms |
+| Desktop | Progress update | 0.76 ms | ≤ 5 ms |
 | Desktop | Expand 100k children | 14.5 ms | ≤ 150 ms |
 | Desktop | Read 100 rows of 10M | 0.0064 ms | ≤ 2 ms |
 | Desktop | Sort 1M rows by name | 110 ms | ≤ 300 ms |

@@ -106,7 +106,7 @@ def _cli_worker() -> dict[str, float]:
 
 
 def _gui_worker(directory: Path) -> dict[str, float]:
-    from PySide6.QtCore import QTimer  # noqa: PLC0415
+    from PySide6.QtCore import QEventLoop, QTimer  # noqa: PLC0415
 
     from dafree import api  # noqa: PLC0415
     from dafree.gui.app import build_app  # noqa: PLC0415
@@ -120,8 +120,10 @@ def _gui_worker(directory: Path) -> dict[str, float]:
     window.show()
 
     def settle(seconds: float) -> None:
-        QTimer.singleShot(round(seconds * 1000), app.quit)
-        app.exec()
+        # QApplication.quit() would close the window that is being measured.
+        loop = QEventLoop()
+        QTimer.singleShot(round(seconds * 1000), loop.quit)
+        loop.exec()
 
     settle(2)
     memory = api.platform.peak_rss() / MEGABYTE
@@ -147,13 +149,15 @@ def _gui_worker(directory: Path) -> dict[str, float]:
     target.mkdir()
     for index in range(50):
         (target / f"{index}.bin").write_bytes(b"x")
-    window.controller.start(api.ScanRequest([target]))
+    window.start_scan(api.ScanRequest([target]))
     settle(4)
     if window._completed_tree is None:
         raise RuntimeError("the scan did not finish before the idle measurement")
     cpu, wall = time.process_time(), time.perf_counter()
     settle(10)
     idle = 100 * (time.process_time() - cpu) / (time.perf_counter() - wall)
+    if not window.isVisible():
+        raise RuntimeError("the window closed during the measurements")
     window.close()
     settle(0.5)
     return {
