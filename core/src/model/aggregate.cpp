@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <limits>
 #include <stdexcept>
+#include <vector>
 
 namespace dafree {
 namespace {
@@ -53,28 +54,60 @@ void aggregate(SegVector<Node> &nodes, SegVector<Counts> &counts) {
     if (nodes.size() != counts.size()) {
         throw std::invalid_argument("node and count arrays must have equal sizes");
     }
-    for (NodeId id = 0; id < nodes.size(); ++id) {
-        if ((nodes[id].flags & kDir) != 0) {
-            nodes[id].size = 0;
-            nodes[id].alloc = 0;
-        }
+    if (nodes.size() == 0)
+        return;
+    // One reverse pass meets every child before its parent. A parent starts from zero when
+    // its first child is found, so old totals need no separate pass over the whole tree.
+    std::vector<bool> started(nodes.size());
+    const auto start = [&](NodeId id) {
+        started[id] = true;
         counts[id] = {};
-    }
+        auto &node = nodes[id];
+        if ((node.flags & kDir) != 0) {
+            node.size = 0;
+            node.alloc = 0;
+        }
+    };
+    // Siblings are adjacent, so keep one parent's totals in registers until it changes.
+    NodeId parent_id = kNone;
+    std::uint64_t size = 0, alloc = 0;
+    Counts below;
+    const auto store = [&] {
+        if (parent_id == kNone)
+            return;
+        nodes[parent_id].size = size;
+        nodes[parent_id].alloc = alloc;
+        counts[parent_id] = below;
+    };
     for (NodeId next = nodes.size(); next > 1; --next) {
         const auto id = next - 1;
-        const auto child = nodes[id];
+        const auto &child = nodes[id];
         if (child.parent >= id) {
             throw std::invalid_argument("tree nodes must have an earlier parent");
         }
-        auto &parent = nodes[child.parent];
+        if (child.parent != parent_id) {
+            // This also completes the totals of this node before they are read below.
+            store();
+            parent_id = child.parent;
+            if (!started[parent_id])
+                start(parent_id);
+            size = nodes[parent_id].size;
+            alloc = nodes[parent_id].alloc;
+            below = counts[parent_id];
+        }
+        if (!started[id])
+            start(id); // No children.
         if ((child.flags & (kHardlinkDup | kExcluded)) == 0) {
-            parent.size = saturating_add(parent.size, child.size);
-            parent.alloc = saturating_add(parent.alloc, child.alloc);
+            size = saturating_add(size, child.size);
+            alloc = saturating_add(alloc, child.alloc);
         }
         const auto child_counts = contribution(child.flags, counts[id]);
-        counts[child.parent].files = saturating_add(counts[child.parent].files, child_counts.files);
-        counts[child.parent].dirs = saturating_add(counts[child.parent].dirs, child_counts.dirs);
+        below.files = saturating_add(below.files, child_counts.files);
+        below.dirs = saturating_add(below.dirs, child_counts.dirs);
     }
+    store();
+    if (!started[kRoot])
+        start(kRoot);
 }
 
 auto TreeHandle::record_deleted(NodeId id, std::string_view expected_path) -> bool {

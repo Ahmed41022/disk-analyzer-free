@@ -9,7 +9,7 @@ from pathlib import Path, PurePosixPath
 
 from packaging.version import Version
 from PyInstaller.config import CONF
-from PyInstaller.utils.hooks import collect_data_files
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
 repo = Path(SPECPATH).resolve().parents[1]
 with (repo / "pyproject.toml").open("rb") as pyproject:
@@ -96,6 +96,8 @@ a = Analysis(
     [str(entries / script) for script in scripts],
     pathex=[str(repo)],
     datas=datas,
+    # The command line imports these by name when they are first used.
+    hiddenimports=[*collect_submodules("dafree.cli.commands"), "dafree._version"],
     excludes=excludes,
 )
 if is_linux:

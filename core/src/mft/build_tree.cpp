@@ -19,7 +19,7 @@ namespace {
 constexpr unsigned kFileReferenceRecordBits = 48;
 constexpr std::uint32_t kNtfsReparsePointAttribute = 0x400;
 constexpr std::uint64_t reference_mask = UINT64_C(0x0000ffffffffffff);
-constexpr std::size_t no_entity = std::numeric_limits<std::size_t>::max();
+constexpr std::uint64_t kRootRecord = 5;
 constexpr char32_t kInvalidUtf8ByteBase = 0x110000;
 constexpr std::string_view kWindowsExtendedUncPrefix = "//?/UNC/";
 constexpr std::string_view kWindowsExtendedPathPrefix = "//?/";
@@ -139,87 +139,220 @@ class Reporter {
     std::string root_;
 };
 
-auto ordered_numbers(const mft_detail::IndexData &index) -> std::vector<std::uint64_t> {
+/// One record number in ascending order; conflicting copies leave no usable record.
+struct Slot {
+    std::uint64_t number;
+    const mft_detail::IndexedRecord *record;
+};
+
+auto ordered_slots(const mft_detail::IndexData &index) -> std::vector<Slot> {
     constexpr unsigned kRadixDigitBits = std::numeric_limits<unsigned char>::digits;
     constexpr unsigned kRadixValueBits = std::numeric_limits<std::uint64_t>::digits;
     constexpr std::size_t kRadixBucketCount = std::size_t{1} << kRadixDigitBits;
     constexpr std::uint64_t kRadixDigitMask = kRadixBucketCount - 1;
-    std::vector<std::uint64_t> numbers;
-    numbers.reserve(index.records.size());
-    for (const auto &[number, record] : index.records) {
-        (void)record;
-        numbers.push_back(number);
-    }
-    std::vector<std::uint64_t> scratch(numbers.size());
-    for (unsigned shift = 0; shift < kRadixValueBits; shift += kRadixDigitBits) {
+    std::size_t total = 0;
+    for (const auto &batch : index.batches)
+        for (const auto &block : batch.records.blocks())
+            total += block.size();
+    std::vector<Slot> slots;
+    slots.reserve(total);
+    std::uint64_t used_bits = 0;
+    for (const auto &batch : index.batches)
+        for (const auto &block : batch.records.blocks())
+            for (const auto &record : block) {
+                slots.push_back({record.number, &record});
+                used_bits |= record.number;
+            }
+    std::vector<Slot> scratch(slots.size());
+    for (unsigned shift = 0; shift < kRadixValueBits && (used_bits >> shift) != 0;
+         shift += kRadixDigitBits) {
         std::array<std::size_t, kRadixBucketCount> counts{};
-        for (const auto number : numbers)
-            ++counts.at(static_cast<std::size_t>((number >> shift) & kRadixDigitMask));
+        for (const auto &slot : slots)
+            ++counts.at(static_cast<std::size_t>((slot.number >> shift) & kRadixDigitMask));
         std::size_t offset = 0;
         for (auto &count : counts) {
             const auto size = count;
             count = offset;
             offset += size;
         }
-        for (const auto number : numbers)
-            scratch[counts.at(static_cast<std::size_t>((number >> shift) & kRadixDigitMask))++] =
-                number;
-        numbers.swap(scratch);
+        for (const auto &slot : slots)
+            scratch[counts.at(
+                static_cast<std::size_t>((slot.number >> shift) & kRadixDigitMask))++] = slot;
+        slots.swap(scratch);
     }
-    return numbers;
+    std::size_t output = 0;
+    for (const auto &slot : slots) {
+        if (output != 0 && slots[output - 1].number == slot.number)
+            slots[output - 1].record = nullptr;
+        else
+            slots[output++] = slot;
+    }
+    slots.resize(output);
+    return slots;
 }
 
-struct Entity {
-    std::uint64_t number;
-    const mft_detail::IndexedRecord *base;
-    std::optional<StdInfo> standard;
-    bool reparse = false, orphan_reported = false;
-    std::vector<const mft_detail::IndexedName *> names;
-    std::vector<const mft_detail::IndexedStream *> streams;
-    std::uint64_t size = 0, alloc = 0;
+using EntityId = std::uint32_t;
+constexpr EntityId no_entity = std::numeric_limits<EntityId>::max();
 
-    [[nodiscard]] auto directory() const -> bool { return (base->header.flags & 2) != 0; }
-
-    void append(const mft_detail::IndexedRecord &record) {
-        if (!standard && record.standard)
-            standard = record.standard;
-        reparse = reparse || record.reparse;
-        for (const auto &name : record.names)
-            names.push_back(&name);
-        for (const auto &stream : record.streams)
-            streams.push_back(&stream);
+/// Find the uncommon details of a record by its number.
+class ExtraLookup {
+  public:
+    explicit ExtraLookup(const mft_detail::IndexData &index) {
+        for (const auto &batch : index.batches)
+            for (const auto &extra : batch.extras)
+                sorted_.push_back(&extra);
+        std::ranges::sort(sorted_, {}, &mft_detail::RecordExtra::number);
     }
 
-    void summarize(bool include_ads) {
-        bool unnamed_seen = false;
-        std::unordered_set<std::string> named_seen;
-        for (const auto *stream : streams) {
-            if (stream->name.empty()) {
-                if (unnamed_seen)
-                    continue;
-                unnamed_seen = true;
-            } else if (!include_ads || !named_seen.insert(folded(stream->name)).second)
-                continue;
-            size = saturated(size, stream->size);
-            alloc = saturated(alloc, stream->alloc);
-        }
-        if (standard && (standard->file_attributes & kNtfsReparsePointAttribute) != 0)
-            reparse = true;
+    [[nodiscard]] auto of(const mft_detail::IndexedRecord &record) const
+        -> const mft_detail::RecordExtra & {
+        static const mft_detail::RecordExtra none;
+        if (!record.has_extra)
+            return none;
+        return **std::ranges::lower_bound(sorted_, record.number, {},
+                                          &mft_detail::RecordExtra::number);
     }
+
+  private:
+    std::vector<const mft_detail::RecordExtra *> sorted_;
 };
 
+/// All files and folders. Only a few have extension records, so those are kept apart.
+class Entities {
+  public:
+    explicit Entities(const mft_detail::IndexData &index) : extras_(index) {}
+
+    void reserve(std::size_t count) { bases_.reserve(count); }
+    [[nodiscard]] auto size() const -> std::size_t { return bases_.size(); }
+    void add(const mft_detail::IndexedRecord *record) { bases_.push_back(record); }
+    void extend(EntityId id, const mft_detail::IndexedRecord *record) {
+        extensions_[id].push_back(record);
+    }
+
+    [[nodiscard]] auto base(EntityId id) const -> const mft_detail::IndexedRecord & {
+        return *bases_[id];
+    }
+    [[nodiscard]] auto extra(const mft_detail::IndexedRecord &record) const
+        -> const mft_detail::RecordExtra & {
+        return extras_.of(record);
+    }
+    [[nodiscard]] auto directory(EntityId id) const -> bool { return bases_[id]->directory; }
+    [[nodiscard]] auto reparse(EntityId id) const -> bool { return reparse_[id]; }
+
+    /// Visit the base record first and then the extensions by record number.
+    template <class Visit> void each_record(EntityId id, const Visit &visit) const {
+        visit(*bases_[id]);
+        if (extensions_.empty())
+            return;
+        if (const auto found = extensions_.find(id); found != extensions_.end())
+            for (const auto *record : found->second)
+                visit(*record);
+    }
+
+    [[nodiscard]] auto standard(EntityId id) const -> const mft_detail::IndexedRecord * {
+        const mft_detail::IndexedRecord *result = nullptr;
+        each_record(id, [&](const auto &record) {
+            if (!result && record.has_standard)
+                result = &record;
+        });
+        return result;
+    }
+
+    void find_reparse_points() {
+        reparse_.resize(bases_.size());
+        for (EntityId id = 0; id < bases_.size(); ++id) {
+            const auto *const information = standard(id);
+            bool found = information != nullptr &&
+                         (information->attributes & kNtfsReparsePointAttribute) != 0;
+            each_record(id, [&](const auto &record) { found = found || record.reparse; });
+            reparse_[id] = found;
+        }
+    }
+
+  private:
+    std::vector<const mft_detail::IndexedRecord *> bases_;
+    std::unordered_map<EntityId, std::vector<const mft_detail::IndexedRecord *>> extensions_;
+    std::vector<bool> reparse_;
+    ExtraLookup extras_;
+};
+
+struct Sizes {
+    std::uint64_t size = 0, alloc = 0;
+};
+
+/// Add the ordinary contents once and, on request, each differently named stream once.
+auto sizes_of(const Entities &entities, EntityId id, bool include_ads) -> Sizes {
+    Sizes result;
+    bool contents_seen = false;
+    std::optional<std::unordered_set<std::string>> named_seen;
+    entities.each_record(id, [&](const mft_detail::IndexedRecord &record) {
+        if (record.has_contents && !contents_seen) {
+            contents_seen = true;
+            result.size = saturated(result.size, record.size);
+            result.alloc = saturated(result.alloc, record.alloc);
+        }
+        if (!include_ads)
+            return;
+        for (const auto &stream : entities.extra(record).streams) {
+            if (!named_seen)
+                named_seen.emplace();
+            if (!named_seen->insert(folded(stream.name)).second)
+                continue;
+            result.size = saturated(result.size, stream.size);
+            result.alloc = saturated(result.alloc, stream.alloc);
+        }
+    });
+    return result;
+}
+
+/// One folder entry. Its parent is known from its position in Graph::edges.
 struct Edge {
-    std::size_t parent = no_entity, child = no_entity;
-    const mft_detail::IndexedName *name = nullptr;
+    const char *text = nullptr;
+    EntityId child = no_entity;
+    std::uint16_t length = 0;
     bool metafile = false, blocked = false;
+
+    [[nodiscard]] auto name() const -> std::string_view { return {text, length}; }
+};
+
+/// Find entities by record number, directly while numbers are about as dense as on a volume.
+class NumberMap {
+  public:
+    NumberMap(std::uint64_t largest, std::size_t count) {
+        constexpr std::uint64_t slack = 65'536, sparseness = 8;
+        if (largest < slack + count * sparseness)
+            direct_.assign(static_cast<std::size_t>(largest) + 1, no_entity);
+        else
+            sparse_.reserve(count);
+    }
+
+    void add(std::uint64_t number, EntityId entity) {
+        if (direct_.empty())
+            sparse_.emplace(number, entity);
+        else
+            direct_[static_cast<std::size_t>(number)] = entity;
+    }
+
+    [[nodiscard]] auto find(std::uint64_t number) const -> EntityId {
+        if (direct_.empty()) {
+            const auto found = sparse_.find(number);
+            return found == sparse_.end() ? no_entity : found->second;
+        }
+        return number < direct_.size() ? direct_[static_cast<std::size_t>(number)] : no_entity;
+    }
+
+  private:
+    std::vector<EntityId> direct_;
+    std::unordered_map<std::uint64_t, EntityId> sparse_;
 };
 
 struct Graph {
-    std::vector<Entity> entities;
-    std::unordered_map<std::uint64_t, std::size_t> by_number;
-    std::vector<std::size_t> offsets;
+    explicit Graph(const mft_detail::IndexData &index) : entities(index) {}
+
+    Entities entities;
+    std::vector<std::uint32_t> offsets;
     std::vector<Edge> edges;
-    std::size_t root = no_entity;
+    EntityId root = no_entity;
 };
 
 struct NameKey {
@@ -235,107 +368,155 @@ struct NameHash {
     }
 };
 
-auto make_graph(const mft_detail::IndexData &index, const ScanOptions &options, Reporter &reporter)
-    -> Graph {
-    Graph graph;
-    const auto numbers = ordered_numbers(index);
-    graph.entities.reserve(numbers.size());
-    graph.by_number.reserve(numbers.size());
-    for (const auto number : numbers) {
-        const auto &record = index.records.at(number);
-        if (record.duplicate || record.error) {
+/// Collect one entity's distinct names without the DOS aliases of long names.
+class NameFilter {
+  public:
+    auto select(const Entities &entities, EntityId id) -> std::span<const mft_detail::IndexedName> {
+        names_.clear();
+        entities.each_record(id, [&](const auto &record) {
+            if (record.has_name)
+                names_.push_back(record.name());
+            const auto more = entities.extra(record).names;
+            names_.insert(names_.end(), more.begin(), more.end());
+        });
+        if (names_.size() < 2)
+            return names_;
+        // Nearly every file has one or two names. Sets keep crafted volumes linear.
+        constexpr std::size_t few = 16;
+        if (names_.size() > few) {
+            select_many();
+            return names_;
+        }
+        kept_.clear();
+        for (const auto &name : names_) {
+            const auto same_parent = [&](const auto &other) { return other.parent == name.parent; };
+            const bool alias =
+                name.name_space == 2 && std::ranges::any_of(names_, [&](const auto &other) {
+                    return mft_detail::long_name(other) && same_parent(other);
+                });
+            const bool repeated = std::ranges::any_of(kept_, [&](const auto &other) {
+                return same_parent(other) && other.name() == name.name();
+            });
+            if (!alias && !repeated)
+                kept_.push_back(name);
+        }
+        return kept_;
+    }
+
+  private:
+    void select_many() {
+        std::unordered_set<std::uint64_t> long_parents;
+        for (const auto &name : names_)
+            if (mft_detail::long_name(name))
+                long_parents.insert(name.parent);
+        std::unordered_set<NameKey, NameHash> seen;
+        std::erase_if(names_, [&](const auto &name) {
+            return (name.name_space == 2 && long_parents.contains(name.parent)) ||
+                   !seen.insert({name.parent, name.name()}).second;
+        });
+    }
+
+    std::vector<mft_detail::IndexedName> names_, kept_;
+};
+
+auto make_graph(const mft_detail::IndexData &index, Reporter &reporter) -> Graph {
+    Graph graph(index);
+    const auto slots = ordered_slots(index);
+    if (slots.size() >= no_entity)
+        throw ScanError(ScanError::Code::InvalidTarget, "MFT has too many records");
+    graph.entities.reserve(slots.size());
+    NumberMap by_number(slots.empty() ? 0 : slots.back().number, slots.size());
+    for (const auto &[number, record] : slots) {
+        if (!record || record->malformed) {
             reporter.emit(number, IssueKind::Other,
-                          record.duplicate ? "conflicting MFT record number"
-                                           : "malformed MFT record");
+                          record ? "malformed MFT record" : "conflicting MFT record number");
             continue;
         }
-        if ((record.header.flags & 1) != 0 && record.header.base_record == 0) {
-            graph.by_number.emplace(number, graph.entities.size());
-            graph.entities.push_back({number, &record, {}, false, false, {}, {}, 0, 0});
-            graph.entities.back().append(record);
+        if (!record->extension) {
+            by_number.add(number, static_cast<EntityId>(graph.entities.size()));
+            graph.entities.add(record);
         }
     }
-    for (const auto number : numbers) {
-        const auto &record = index.records.at(number);
-        if (record.duplicate || record.error || record.header.base_record == 0 ||
-            (record.header.flags & 1) == 0)
+    for (const auto &[number, record] : slots) {
+        if (!record || record->malformed || !record->extension)
             continue;
-        const auto base = graph.by_number.find(record.header.base_record & reference_mask);
-        if (base == graph.by_number.end() ||
-            graph.entities[base->second].base->header.sequence !=
-                record.header.base_record >> kFileReferenceRecordBits) {
+        const auto reference = graph.entities.extra(*record).base_record;
+        const auto base = by_number.find(reference & reference_mask);
+        if (base == no_entity ||
+            graph.entities.base(base).sequence != reference >> kFileReferenceRecordBits) {
             reporter.emit(number, IssueKind::Orphaned, "MFT extension base is absent or stale");
             continue;
         }
-        graph.entities[base->second].append(record);
+        graph.entities.extend(base, record);
     }
-    const auto root = graph.by_number.find(5);
-    if (root == graph.by_number.end() || !graph.entities[root->second].directory())
+    graph.root = by_number.find(kRootRecord);
+    if (graph.root == no_entity || !graph.entities.directory(graph.root))
         throw ScanError(ScanError::Code::InvalidTarget, "MFT directory record 5 is unavailable");
-    graph.root = root->second;
-    std::vector<Edge> edges;
-    for (std::size_t child = 0; child < graph.entities.size(); ++child) {
-        auto &entity = graph.entities[child];
-        entity.summarize(options.include_ads);
+    graph.entities.find_reparse_points();
+    struct Entry {
+        Edge edge;
+        EntityId parent;
+    };
+    std::vector<Entry> entries;
+    entries.reserve(graph.entities.size());
+    std::vector<bool> reported(graph.entities.size());
+    NameFilter filter;
+    for (EntityId child = 0; child < graph.entities.size(); ++child) {
         if (child == graph.root)
             continue;
-        std::unordered_set<std::uint64_t> win32_parents;
-        for (const auto *name : entity.names)
-            if (name->name_space == 1 || name->name_space == 3)
-                win32_parents.insert(name->parent);
-        std::unordered_set<NameKey, NameHash> seen_names;
-        for (const auto *name : entity.names) {
-            if ((name->name_space == 2 && win32_parents.contains(name->parent)) ||
-                !seen_names.insert({name->parent, name->name}).second)
-                continue;
-            if (name->name.empty() || name->name == "." || name->name == ".." ||
-                name->name.find_first_of("/\\") != std::string::npos ||
-                name->name.find('\0') != std::string::npos) {
-                reporter.emit(entity.number, IssueKind::InvalidName, "invalid MFT entry name");
-                entity.orphan_reported = true;
+        const auto number = graph.entities.base(child).number;
+        for (const auto &item : filter.select(graph.entities, child)) {
+            const auto name = item.name();
+            if (name.empty() || name == "." || name == ".." ||
+                name.find_first_of("/\\") != std::string_view::npos ||
+                name.find('\0') != std::string_view::npos) {
+                reporter.emit(number, IssueKind::InvalidName, "invalid MFT entry name");
+                reported[child] = true;
                 continue;
             }
-            const auto parent = graph.by_number.find(name->parent & reference_mask);
-            if (parent == graph.by_number.end() || !graph.entities[parent->second].directory() ||
-                graph.entities[parent->second].base->header.sequence !=
-                    name->parent >> kFileReferenceRecordBits) {
-                reporter.emit(entity.number, IssueKind::Orphaned, "MFT parent is absent or stale");
-                entity.orphan_reported = true;
+            const auto parent = by_number.find(item.parent & reference_mask);
+            if (parent == no_entity || !graph.entities.directory(parent) ||
+                graph.entities.base(parent).sequence != item.parent >> kFileReferenceRecordBits) {
+                reporter.emit(number, IssueKind::Orphaned, "MFT parent is absent or stale");
+                reported[child] = true;
                 continue;
             }
-            const bool metafile = entity.number < 16 ||
-                                  (parent->second == graph.root && folded(name->name) == "$extend");
-            edges.push_back({parent->second, child, name, metafile, false});
+            const bool metafile =
+                number < 16 || (parent == graph.root && folded(name) == "$extend");
+            entries.push_back({{item.text, child, item.length, metafile, false}, parent});
         }
     }
+    if (entries.size() >= no_entity)
+        throw ScanError(ScanError::Code::InvalidTarget, "MFT has too many names");
     // Two counting-sort passes group direct children without record-number-sized arrays.
     graph.offsets.resize(graph.entities.size() + 1);
-    for (const auto &edge : edges)
-        ++graph.offsets[edge.parent + 1];
+    for (const auto &entry : entries)
+        ++graph.offsets[entry.parent + 1];
     for (std::size_t position = 1; position < graph.offsets.size(); ++position)
         graph.offsets[position] += graph.offsets[position - 1];
     auto cursor = graph.offsets;
-    graph.edges.resize(edges.size());
-    for (const auto &edge : edges)
-        graph.edges[cursor[edge.parent]++] = edge;
+    graph.edges.resize(entries.size());
+    for (const auto &entry : entries)
+        graph.edges[cursor[entry.parent]++] = entry.edge;
+    std::vector<Entry>().swap(entries);
 
     std::vector<bool> reachable(graph.entities.size()), directories(graph.entities.size());
-    std::vector<std::size_t> queue{graph.root};
+    std::vector<EntityId> queue{graph.root};
     reachable[graph.root] = directories[graph.root] = true;
     for (std::size_t position = 0; position < queue.size(); ++position) {
         const auto parent = queue[position];
         for (auto offset = graph.offsets[parent]; offset < graph.offsets[parent + 1]; ++offset) {
             const auto &edge = graph.edges[offset];
             reachable[edge.child] = true;
-            if (graph.entities[edge.child].directory() && !directories[edge.child]) {
+            if (graph.entities.directory(edge.child) && !directories[edge.child]) {
                 directories[edge.child] = true;
                 queue.push_back(edge.child);
             }
         }
     }
-    for (std::size_t position = 0; position < graph.entities.size(); ++position)
-        if (!reachable[position] && !graph.entities[position].orphan_reported)
-            reporter.emit(graph.entities[position].number, IssueKind::Orphaned,
+    for (EntityId id = 0; id < graph.entities.size(); ++id)
+        if (!reachable[id] && !reported[id])
+            reporter.emit(graph.entities.base(id).number, IssueKind::Orphaned,
                           "MFT record is not reachable from the volume root");
     // Structural reachability is separate from traversal: skipping a reparse point
     // intentionally must not turn its indexed descendants into alleged orphans.
@@ -344,15 +525,15 @@ auto make_graph(const mft_detail::IndexData &index, const ScanOptions &options, 
     queue.resize(1);
     for (std::size_t position = 0; position < queue.size(); ++position) {
         const auto parent = queue[position];
-        if (graph.entities[parent].reparse)
+        if (graph.entities.reparse(parent))
             continue;
         for (auto offset = graph.offsets[parent]; offset < graph.offsets[parent + 1]; ++offset) {
             auto &edge = graph.edges[offset];
-            if (!graph.entities[edge.child].directory())
+            if (!graph.entities.directory(edge.child))
                 continue;
             if (directories[edge.child]) {
                 edge.blocked = true;
-                reporter.emit(graph.entities[edge.child].number, IssueKind::SymlinkLoop,
+                reporter.emit(graph.entities.base(edge.child).number, IssueKind::SymlinkLoop,
                               "MFT directory was already visited");
             } else {
                 directories[edge.child] = true;
@@ -364,7 +545,7 @@ auto make_graph(const mft_detail::IndexData &index, const ScanOptions &options, 
 }
 
 struct Selection {
-    std::size_t entity;
+    EntityId entity;
     std::string path;
     bool metafile = false;
 };
@@ -398,11 +579,11 @@ auto select(const Graph &graph, std::string_view root, std::optional<std::string
         const auto component =
             folded(std::string_view(relative.text).substr(position, end - position));
         const Edge *match = nullptr;
-        if (!graph.entities[selected.entity].reparse)
+        if (!graph.entities.reparse(selected.entity))
             for (auto offset = graph.offsets[selected.entity];
                  offset < graph.offsets[selected.entity + 1]; ++offset) {
                 const auto &edge = graph.edges[offset];
-                if (!edge.blocked && folded(edge.name->name) == component) {
+                if (!edge.blocked && folded(edge.name()) == component) {
                     match = &edge;
                     break;
                 }
@@ -410,7 +591,7 @@ auto select(const Graph &graph, std::string_view root, std::optional<std::string
         if (!match)
             throw ScanError(ScanError::Code::InvalidTarget, "MFT subtree was not found");
         selected.entity = match->child;
-        selected.path = joined(selected.path, match->name->name);
+        selected.path = joined(selected.path, match->name());
         selected.metafile = selected.metafile || match->metafile;
         position = end;
     }
@@ -477,9 +658,10 @@ class Exclusions {
 
 // FILE_ATTRIBUTE bit values are the NTFS on-disk contract.
 // NOLINTBEGIN(cppcoreguidelines-avoid-magic-numbers)
-auto flags_of(const Entity &entity, bool metafile) -> std::uint16_t {
-    unsigned flags = entity.directory() ? kDir : 0;
-    const auto attributes = entity.standard ? entity.standard->file_attributes : 0;
+auto flags_of(const Entities &entities, EntityId id, bool metafile) -> std::uint16_t {
+    unsigned flags = entities.directory(id) ? kDir : 0;
+    const auto *const standard = entities.standard(id);
+    const auto attributes = standard ? standard->attributes : 0;
     if (attributes & 0x2)
         flags |= kHidden;
     if (attributes & 0x4)
@@ -490,7 +672,7 @@ auto flags_of(const Entity &entity, bool metafile) -> std::uint16_t {
         flags |= kCompressed;
     if (attributes & (0x1000 | 0x40000 | 0x400000))
         flags |= kCloudPlaceholder;
-    if (entity.reparse)
+    if (entities.reparse(id))
         flags |= kReparse;
     if (metafile)
         flags |= kHidden | kSystem;
@@ -498,22 +680,17 @@ auto flags_of(const Entity &entity, bool metafile) -> std::uint16_t {
 }
 // NOLINTEND(cppcoreguidelines-avoid-magic-numbers)
 
-auto node_time(std::int64_t seconds) -> std::uint32_t {
-    if (seconds <= 0)
-        return 1;
-    return static_cast<std::uint32_t>(std::min<std::uint64_t>(
-        static_cast<std::uint64_t>(seconds), std::numeric_limits<std::uint32_t>::max()));
-}
-
-auto node_for(const Entity &entity, std::string_view name, std::uint16_t flags)
-    -> TreeBuilder::NewNode {
+auto node_for(const Entities &entities, EntityId id, std::string_view name, std::uint16_t flags,
+              bool include_ads) -> TreeBuilder::NewNode {
+    const auto sizes = sizes_of(entities, id, include_ads);
+    const auto *const standard = entities.standard(id);
     return {name,
             flags,
-            entity.size,
-            entity.alloc,
-            entity.standard ? node_time(entity.standard->modified) : 0,
-            entity.standard ? node_time(entity.standard->created) : 0,
-            entity.standard ? node_time(entity.standard->accessed) : 0,
+            sizes.size,
+            sizes.alloc,
+            standard ? standard->modified : 0,
+            standard ? standard->created : 0,
+            standard ? standard->accessed : 0,
             std::nullopt};
 }
 
@@ -531,14 +708,16 @@ auto build_tree_from_mft(const MftIndex &index, std::string_view root_path,
     meta.mode = ScanModeUsed::Mft;
     meta.options = options;
     Reporter reporter(meta, sink, root_path);
-    const auto graph = make_graph(*index.data_, options, reporter);
+    const auto graph = make_graph(*index.data_, reporter);
     const auto selected = select(graph, root_path, subtree);
     meta.options.targets = {selected.path};
     const Exclusions exclusions(options.exclude, selected.path);
     TreeBuilder builder({selected.path});
-    const auto &root_entity = graph.entities[selected.entity];
+    const auto &entities = graph.entities;
+    const bool root_directory = entities.directory(selected.entity);
     const auto root_metadata =
-        node_for(root_entity, selected.path, flags_of(root_entity, selected.metafile));
+        node_for(entities, selected.entity, selected.path,
+                 flags_of(entities, selected.entity, selected.metafile), options.include_ads);
     auto &root_node = builder.tree_.nodes_[1];
     root_node.flags = root_metadata.flags;
     root_node.size = root_metadata.size;
@@ -546,26 +725,31 @@ auto build_tree_from_mft(const MftIndex &index, std::string_view root_path,
     root_node.mtime = root_metadata.mtime;
     root_node.btime = root_metadata.btime;
     root_node.atime = root_metadata.atime;
-    root_node.ext_id = builder.tree_.exts_.intern(selected.path, root_entity.directory());
+    root_node.ext_id = builder.tree_.exts_.intern(selected.path, root_directory);
 
     struct Pending {
-        std::size_t entity;
+        EntityId entity;
         NodeId node;
-        std::string relative;
         bool metafile;
     };
     std::vector<Pending> queue;
-    if (root_entity.directory() && !root_entity.reparse)
-        queue.push_back({selected.entity, 1, {}, selected.metafile});
+    // Only path rules need each folder's path, so ordinary scans do not store them.
+    std::vector<std::string> paths;
+    if (root_directory && !entities.reparse(selected.entity)) {
+        queue.push_back({selected.entity, 1, selected.metafile});
+        if (exclusions.needs_paths())
+            paths.emplace_back();
+    }
     std::vector<bool> seen_files(graph.entities.size()), seen_dirs(graph.entities.size());
-    seen_dirs[selected.entity] = root_entity.directory();
-    seen_files[selected.entity] = !root_entity.directory();
+    seen_dirs[selected.entity] = root_directory;
+    seen_files[selected.entity] = !root_directory;
     for (std::size_t position = 0; position < queue.size(); ++position) {
         // Copy because appending child directories may reallocate the queue.
         const auto parent = queue[position];
         std::vector<TreeBuilder::NewNode> children;
         struct Child {
-            std::size_t offset, entity;
+            std::size_t offset;
+            EntityId entity;
             std::string relative;
             bool metafile;
         };
@@ -573,23 +757,23 @@ auto build_tree_from_mft(const MftIndex &index, std::string_view root_path,
         for (auto offset = graph.offsets[parent.entity]; offset < graph.offsets[parent.entity + 1];
              ++offset) {
             const auto &edge = graph.edges[offset];
-            const auto &entity = graph.entities[edge.child];
+            const bool directory = entities.directory(edge.child);
             if (edge.blocked)
                 continue;
             const bool metafile = parent.metafile || edge.metafile;
             if (metafile && !options.show_ntfs_metafiles)
                 continue;
-            auto flags = flags_of(entity, metafile);
+            auto flags = flags_of(entities, edge.child, metafile);
             std::string relative;
             if (exclusions.needs_paths()) {
-                relative = parent.relative;
+                relative = paths[position];
                 if (!relative.empty())
                     relative.push_back('/');
-                relative.append(edge.name->name);
+                relative.append(edge.name());
             }
-            if (exclusions.excluded(relative, edge.name->name, flags))
+            if (exclusions.excluded(relative, edge.name(), flags))
                 continue;
-            if (entity.directory()) {
+            if (directory) {
                 if (seen_dirs[edge.child])
                     continue;
                 seen_dirs[edge.child] = true;
@@ -598,15 +782,19 @@ auto build_tree_from_mft(const MftIndex &index, std::string_view root_path,
                     flags = static_cast<std::uint16_t>(flags | kHardlinkDup);
                 seen_files[edge.child] = true;
             }
-            if (entity.directory() && !entity.reparse)
+            if (directory && !entities.reparse(edge.child))
                 directories.push_back({children.size(), edge.child, std::move(relative), metafile});
-            children.push_back(node_for(entity, edge.name->name, flags));
+            children.push_back(
+                node_for(entities, edge.child, edge.name(), flags, options.include_ads));
         }
         const auto [first, last] = builder.add_children(parent.node, children);
         (void)last;
-        for (auto &directory : directories)
+        for (auto &directory : directories) {
             queue.push_back({directory.entity, first + static_cast<NodeId>(directory.offset),
-                             std::move(directory.relative), directory.metafile});
+                             directory.metafile});
+            if (exclusions.needs_paths())
+                paths.push_back(std::move(directory.relative));
+        }
     }
     return std::move(builder).finish(std::move(meta));
 }

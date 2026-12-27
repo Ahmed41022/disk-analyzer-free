@@ -465,6 +465,27 @@ TEST_CASE("mft_dos_aliases_are_skipped_only_when_a_windows_name_exists_for_that_
     CHECK(tree.node(selected_root(tree)).size == 15);
 }
 
+TEST_CASE("mft_files_with_many_names_keep_each_distinct_name_once") {
+    // The base record and an extension each hold more names than the short path accepts.
+    constexpr unsigned count = 20;
+    std::vector<Bytes> base{file_name(5, u"ALIAS~1", 2)}, extension;
+    for (unsigned index = 0; index < count; ++index) {
+        base.push_back(file_name(5, ascii_name("base" + std::to_string(index))));
+        extension.push_back(file_name(5, ascii_name("more" + std::to_string(index))));
+    }
+    extension.push_back(file_name(5, u"base3"));
+    extension.push_back(file_name(5, u"ALIAS~2", 2));
+    const auto tree = build({root_record(),
+                             {16, raw_record(base)},
+                             {17, raw_record(extension, false, 1, reference(16))}});
+    const auto root = selected_root(tree);
+    CHECK(tree.counts(root).files == 2 * count);
+    CHECK(lookup(tree, "base19"));
+    CHECK(lookup(tree, "more0"));
+    CHECK_FALSE(lookup(tree, "ALIAS~1"));
+    CHECK_FALSE(lookup(tree, "ALIAS~2"));
+}
+
 TEST_CASE("mft_dos_alias_in_another_parent_is_retained") {
     const auto tree =
         build({root_record(),

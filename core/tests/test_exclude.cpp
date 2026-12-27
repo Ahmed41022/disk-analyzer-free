@@ -3,6 +3,8 @@
 
 #include <doctest/doctest.h>
 
+#include <random>
+
 #include <array>
 #include <string>
 
@@ -143,4 +145,38 @@ TEST_CASE("glob_long_pattern_workspace_can_be_reused") {
     CHECK(glob.matches(literal + "xxb", false, workspace));
     CHECK_FALSE(glob.matches("b", false, workspace));
     CHECK(glob.matches(literal + "b", false, workspace));
+}
+
+TEST_CASE("simple_globs_match_like_the_general_matcher") {
+    // Writing each literal as a one-character class selects the general matcher.
+    const std::vector<std::string> letters{"a", "B", "\xC3\x84", "\xF0\x9F\x98\x80"};
+    const std::vector<std::string> folded{"A", "b", "\xC3\xA4", "\xF0\x9F\x98\x80"};
+    std::mt19937 random(4711);
+    std::size_t matched = 0;
+    for (int round = 0; round < 60'000; ++round) {
+        std::string simple, general, input;
+        for (auto count = random() % 7u; count > 0; --count) {
+            const auto kind = random() % 6u;
+            const std::string piece =
+                kind == 0 && !simple.ends_with('*') ? "*" : (kind == 1 ? "?" : "");
+            const auto &letter = letters[random() % letters.size()];
+            simple += piece.empty() ? letter : piece;
+            general += piece.empty() ? "[" + letter + "]" : piece;
+        }
+        for (auto count = random() % 9u; count > 0; --count) {
+            const auto index = random() % letters.size();
+            input += random() % 2u == 0 ? letters[index] : folded[index];
+        }
+        if (random() % 8u == 0)
+            input += random() % 2u == 0 ? "/" : "\xFF";
+        for (const bool ignore_case : {false, true}) {
+            const bool expected =
+                dafree::detail::CompiledGlob::compile(general, ignore_case).matches(input);
+            INFO("pattern ", simple, " input ", input);
+            REQUIRE(dafree::detail::CompiledGlob::compile(simple, ignore_case).matches(input) ==
+                    expected);
+            matched += expected ? 1u : 0u;
+        }
+    }
+    CHECK(matched > 1'000);
 }
