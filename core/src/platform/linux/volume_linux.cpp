@@ -1,5 +1,6 @@
+#include "volume_linux.hpp"
+
 #include "../common/volume_magic.hpp"
-#include "dafree/platform.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -19,6 +20,8 @@
 namespace dafree::platform {
 
 auto volume_bytes(std::uint64_t blocks, std::uint64_t fragment_size) noexcept -> std::uint64_t;
+
+static constexpr char kMountInfoPath[] = "/proc/self/mountinfo";
 
 struct MountRow {
     std::string path;
@@ -46,8 +49,7 @@ static auto unescape_mount(std::string_view input) -> std::string {
     return output;
 }
 
-static auto mount_rows() -> std::vector<MountRow> {
-    std::ifstream input("/proc/self/mountinfo");
+static auto mount_rows(std::istream &input) -> std::vector<MountRow> {
     std::vector<MountRow> rows;
     std::string line;
     while (std::getline(input, line)) {
@@ -139,7 +141,7 @@ static auto volume_for_path(std::string_view path, const std::vector<MountRow> &
     if (!info.is_network && (!have_stat || !have_capacity))
         return std::nullopt;
     if (info.mount.empty())
-        info.mount = "/";
+        info.mount.push_back('/');
     if (have_capacity) {
         const std::uint64_t fragment = fs.f_frsize != 0 ? fs.f_frsize : fs.f_bsize;
         info.total = volume_bytes(fs.f_blocks, fragment);
@@ -161,13 +163,20 @@ static auto volume_for_path(std::string_view path, const std::vector<MountRow> &
     return info;
 }
 
+auto detail::volume_info_from_mountinfo(std::string_view path, std::istream &mountinfo)
+    -> std::optional<VolumeInfo> {
+    return volume_for_path(path, mount_rows(mountinfo), true);
+}
+
 auto volume_info(std::string_view path) -> std::optional<VolumeInfo> {
-    return volume_for_path(path, mount_rows(), true);
+    std::ifstream input(kMountInfoPath);
+    return detail::volume_info_from_mountinfo(path, input);
 }
 
 auto list_volumes() -> std::vector<VolumeInfo> {
     std::vector<VolumeInfo> volumes;
-    const auto rows = mount_rows();
+    std::ifstream input(kMountInfoPath);
+    const auto rows = mount_rows(input);
     std::unordered_set<std::string_view> seen;
     for (const MountRow &row : rows) {
         if (!seen.insert(row.path).second)
