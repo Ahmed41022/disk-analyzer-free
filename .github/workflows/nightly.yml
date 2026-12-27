@@ -247,10 +247,24 @@ jobs:
           python -m pip install "$(ls dist/perf-wheel/*.whl)[gui]" pytest pytest-qt pytest-timeout
       - name: Freeze the desktop application
         run: python tools/dist/build_frozen.py --out dist/perf-frozen
-      - name: Run the native benchmarks
+      - name: Build the native benchmarks and the test files
         run: |
           cmake --preset bench -DDAFREE_BUILD_TESTS=OFF
           cmake --build build/bench --target dafree_bench
+          python tools/gen_fixtures.py --preset ci_500k --out "$RUNNER_TEMP/fx" > /dev/null
+      # Hosted Macs can be busy with other processes for minutes. One measured a load of 32 on
+      # 3 cores and scrolled four times slower than an idle one. Measure anyway after 10 minutes.
+      - name: Wait until the Mac is idle
+        if: runner.os == 'macOS'
+        run: |
+          for _ in $(seq 40); do
+            load=$(sysctl -n vm.loadavg)
+            echo "$(date +%T) load $load"
+            if awk -v cores="$(sysctl -n hw.ncpu)" '{ exit !($2 < cores) }' <<< "$load"; then break; fi
+            sleep 15
+          done
+      - name: Run the native benchmarks
+        run: |
           suffix=${{ runner.os == 'Windows' && '.exe' || '' }}
           ./build/bench/core/bench/dafree_bench$suffix \
             --benchmark_filter='BM_(Aggregate|SaveLoad1M|Expand100kChildren|RowsWindow10M|Sort1M|Filter1M|MftParse1M|Layout50k|Render1920x1080Cushion)' \
@@ -258,7 +272,6 @@ jobs:
             --benchmark_out=build/perf-bench.json --benchmark_out_format=json
       - name: Measure scans, the desktop, hashing and startup
         run: |
-          python tools/gen_fixtures.py --preset ci_500k --out "$RUNNER_TEMP/fx" > /dev/null
           extra=()
           # The system drive is always NTFS; other runner drives can use ReFS.
           if [ "$RUNNER_OS" = Windows ]; then extra=(--mft "$SYSTEMDRIVE\\"); fi
