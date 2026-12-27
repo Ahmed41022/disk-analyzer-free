@@ -27,6 +27,13 @@ Enforce the planned coverage of file actions (95%) and of queries, schedules, re
 in CI. File actions were at 93 to 94% on each system because refusals such as paths behind
 links and changed mounts had no tests.
 
+Native coverage counts the native and the Python tests together, as planned, and CI enforces
+it: 85% for the engine, 75% for POSIX file access and 90% for permanent removal. Removal was
+at 74% because nothing tested an action that is interrupted. The new tests change files in
+the middle of an action and check that no file is lost. They also showed that trashing an
+entry which is already in the trash freed nothing and replaced the record of its original
+place. All three systems now refuse it, and permanent removal remains available.
+
 Task: T10.7
 
 ## D-0129 — 2026-12-27 — Separate the user guide from contributor documentation

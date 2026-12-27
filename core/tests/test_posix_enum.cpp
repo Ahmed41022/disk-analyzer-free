@@ -120,6 +120,47 @@ TEST_CASE("access_denied_dir_reports_issue") {
     CHECK(access_denied);
 }
 
+TEST_CASE("entries_without_metadata_stay_visible_as_denied") {
+    if (::geteuid() == 0) {
+        MESSAGE("Access-denial test requires a non-root user");
+        return;
+    }
+    TempDir temp;
+    const std::string folder = temp.path() + "/names-only";
+    REQUIRE(::mkdir(folder.c_str(), 0700) == 0);
+    REQUIRE(::mkdir((folder + "/.child").c_str(), 0700) == 0);
+    std::ofstream(folder + "/file") << "12345";
+    REQUIRE(::symlink("file", (folder + "/link").c_str()) == 0);
+    // Names can be listed, but reading any entry's metadata is refused.
+    REQUIRE(::chmod(folder.c_str(), 0400) == 0);
+    const auto listing = dafree::platform::read_dir(folder);
+    ::chmod(folder.c_str(), 0700);
+    CHECK(listing.partial);
+    CHECK(listing.issues.size() == 3);
+    REQUIRE(listing.entries.size() == 3);
+    for (const auto &entry : listing.entries) {
+        CHECK(entry.access_denied);
+        CHECK(entry.hidden == (entry.name == ".child"));
+        CHECK((entry.kind == dafree::EntryKind::Dir) == (entry.name == ".child"));
+        CHECK((entry.kind == dafree::EntryKind::Symlink) == (entry.name == "link"));
+    }
+}
+
+TEST_CASE("metadata_errors_name_their_cause") {
+    TempDir temp;
+    const auto kind = [](const std::string &path) {
+        try {
+            (void)dafree::platform::stat_nofollow(path);
+        } catch (const dafree::IoError &error) {
+            return error.kind();
+        }
+        return dafree::IssueKind::Other;
+    };
+    CHECK(kind("") == dafree::IssueKind::NotFound);
+    CHECK(kind(temp.path() + "/missing") == dafree::IssueKind::NotFound);
+    CHECK(kind(temp.path() + "/" + std::string(300, 'x')) == dafree::IssueKind::PathTooLong);
+}
+
 TEST_CASE("deep_path_beyond_path_max") {
 #ifdef __linux__
     TempDir temp;

@@ -230,6 +230,27 @@ TEST_CASE("recycle_bucket_keeps_data_and_original_name_metadata") {
     }
 }
 
+TEST_CASE("entries_already_in_the_recycle_bin_are_recognized") {
+    TempDir temp;
+    const auto bin = temp.root + L"\\Bin";
+    REQUIRE(::CreateDirectoryW(bin.c_str(), nullptr));
+    REQUIRE(::CreateDirectoryW((bin + L"\\user").c_str(), nullptr));
+    write_file(bin + L"\\user\\old.txt", "old");
+    write_file(temp.root + L"\\Binder.txt", "other");
+    const auto root = detail::to_wtf8(temp.root);
+    const auto bin_path = detail::to_wtf8(bin);
+    const auto directory = detail::open_action_path({.root = bin_path, .relative = {}}, 0);
+    const auto inside = [&](std::string_view relative) {
+        return detail::is_within_directory(
+            detail::open_action_path({.root = root, .relative = relative}, 0),
+            directory.ancestors.back().get());
+    };
+    CHECK(inside("Bin"));
+    CHECK(inside("Bin\\user"));
+    CHECK(inside("BIN\\user\\old.txt"));
+    CHECK_FALSE(inside("Binder.txt"));
+}
+
 TEST_CASE("long_path_over_260") {
     TempDir temp;
     std::wstring path = temp.root;

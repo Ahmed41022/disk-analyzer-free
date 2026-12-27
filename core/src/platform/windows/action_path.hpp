@@ -33,6 +33,8 @@ auto dispose_action_tree(HANDLE handle, const RawEntry &entry, std::string_view 
 void dispose_action_entry(HANDLE handle, std::string_view display);
 auto check_trash_contents(HANDLE handle, const RawEntry &entry, std::string_view path,
                           RemoveReport &report) -> bool;
+// Compare identities, because one directory can have several names.
+auto is_within_directory(const ActionPath &path, HANDLE directory) -> bool;
 void recycle_in_directory(HANDLE source, HANDLE destination, std::wstring_view original,
                           std::uint64_t bytes);
 

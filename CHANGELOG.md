@@ -60,6 +60,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Fixed
 
+- Items that are already in the Trash or Recycle Bin can no longer be moved there again. This reported success, freed no space and lost the original location.
+
 - The packaged app contains the license texts of Python and every bundled package.
 
 - Changing the theme updates windows that are already open. Labels, lists and buttons used to keep the old colours until a restart.

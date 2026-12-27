@@ -285,6 +285,12 @@ jobs:
         run: |
           python -m pip install --require-hashes -r requirements/dev.txt
           python -m pip install ".[gui]" cmake ninja gcovr==8.8
+      - name: Instrument the extension so that Python tests count for native coverage
+        if: runner.os == 'Linux'
+        run: |
+          python -m pip install --no-deps --force-reinstall . -Cbuild-dir=build/coverage-extension \
+            -Cinstall.strip=false -Ccmake.build-type=Debug \
+            -Ccmake.define.DAFREE_COVERAGE=ON -Ccmake.define.DAFREE_BUILD_TESTS=OFF
       - name: Python correctness suites with coverage
         run: |
           python -m coverage run --parallel-mode -m pytest -m "not slow" \
@@ -331,6 +337,15 @@ jobs:
           gcovr --root . --add-tracefile build/coverage-data.json \
             --filter 'core/(src/scan/|include/dafree/(scan|scan_types|backend)\.hpp$)' \
             --print-summary --fail-under-line 85
+      - name: Enforce native line coverage from native and Python tests
+        if: runner.os == 'Linux'
+        run: |
+          gcovr --root . --filter 'core/src/' --json build/coverage-all.json \
+            build/coverage build/coverage-extension
+          check() { gcovr --root . --add-tracefile build/coverage-all.json --filter "$1" --print-summary --fail-under-line "$2"; }
+          check 'core/src/(model|scan|view|analysis|io|viz|mft)/' 85
+          check 'core/src/platform/(posix|linux)/' 75
+          check 'core/src/platform/posix/remove_tree\.cpp$' 90
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && runner.os == 'Linux'
         with:
