@@ -19,7 +19,7 @@ entries = repo / "tools" / "dist"
 
 def keep_qt_entry(entry):
     # The app paints with Qt's raster widgets. Keep native and offscreen
-    # platforms, SVG handlers, and platform styles.
+    # platforms, SVG handlers, input methods, desktop themes, and styles.
     path = PurePosixPath(entry[0].replace("\\", "/"))
     name = path.name.casefold()
     if name == "opengl32sw.dll" and "PySide6" in path.parts:
@@ -50,7 +50,10 @@ def keep_qt_entry(entry):
         }
     if category in {"imageformats", "iconengines"}:
         return name.startswith(("qsvg", "libqsvg"))
-    return category == "styles"
+    if category == "platforminputcontexts":
+        # Dead keys, Compose and IBus. The virtual keyboard needs QML.
+        return name != "libqtvirtualkeyboardplugin.so"
+    return category in {"platformthemes", "styles"}
 
 
 def version_resource(name):

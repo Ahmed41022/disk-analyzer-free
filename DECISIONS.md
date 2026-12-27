@@ -47,6 +47,11 @@ installers. Linux uses nfpm 2.48.0, appimagetool 1.9.1 and type2-runtime
 20251108, all MIT licensed, with pinned asset hashes. The embedded runtime's
 notices accompany the AppImage. Check the glibc floor for each Linux target.
 A pinned Ubuntu 24.04 image verifies the deb installation.
+The rpm requires library sonames because Fedora and openSUSE name the packages
+differently. Pinned Fedora and openSUSE Leap images verify its installation.
+GTK 3 is only recommended because Qt skips its GTK theme without it.
+The MSI and the setup program use separate folders and Start menu entries, so
+removing one leaves the other working.
 Unsigned dry runs require no release credentials. Native host smoke tests
 exercise the packaged launchers and installation paths before publication.
 

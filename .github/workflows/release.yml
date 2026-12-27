@@ -431,13 +431,41 @@ jobs:
               bundle=/usr/lib/disk-analyzer-free/_internal
               qt="$bundle/PySide6/Qt"
               test -f "$qt/plugins/platforms/libqxcb.so"
-              dependencies="$(LD_LIBRARY_PATH="$bundle:$qt/lib" find "$bundle" -type f -name "*.so*" -exec ldd {} +)"
+              test -f "$qt/plugins/platforminputcontexts/libibusplatforminputcontextplugin.so"
+              test -f "$qt/plugins/platformthemes/libqxdgdesktopportal.so"
+              # Qt skips its GTK theme when the recommended GTK package is absent.
+              dependencies="$(LD_LIBRARY_PATH="$bundle:$qt/lib" find "$bundle" -type f -name "*.so*" ! -name libqgtk3.so -exec ldd {} +)"
               case "$dependencies" in *"not found"*) printf "%s\n" "$dependencies"; exit 1 ;; esac
               case "$(dafree --version)" in *"$DAFREE_EXPECTED_VERSION"*) : ;; *) exit 1 ;; esac
               mkdir /tmp/dafree-fixture
               printf payload > /tmp/dafree-fixture/sample.bin
               result="$(QT_QPA_PLATFORM=offscreen DiskAnalyzerFree --self-test /tmp/dafree-fixture --expect-size 7)"
               case "$result" in *"\"ok\": true"*) : ;; *) exit 1 ;; esac'
+      - name: Install the RPM in Fedora and openSUSE containers
+        if: runner.os == 'Linux'
+        run: |
+          package="$GITHUB_WORKSPACE/dist/release/DiskAnalyzerFree-$RELEASE_VERSION-$RELEASE_TARGET.rpm"
+          fedora=fedora@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c # 45
+          opensuse=opensuse/leap@sha256:709fcfbedc4c14104f43dfcdf601342d947c25051c8f9242bbff7d08965b52b4 # 16.0
+          for image in "$fedora" "$opensuse"; do
+            docker run --rm --volume "$package:/tmp/dafree.rpm:ro" \
+              --env "DAFREE_EXPECTED_VERSION=$RELEASE_VERSION" "$image" sh -euxc '
+                if command -v dnf > /dev/null; then
+                  dnf install --assumeyes --setopt=install_weak_deps=False /tmp/dafree.rpm dejavu-sans-fonts
+                else
+                  zypper --non-interactive install --no-recommends --allow-unsigned-rpm \
+                    /tmp/dafree.rpm dejavu-fonts
+                fi
+                case "$(dafree --version)" in *"$DAFREE_EXPECTED_VERSION"*) : ;; *) exit 1 ;; esac
+                bundle=/usr/lib/disk-analyzer-free/_internal
+                dependencies="$(LD_LIBRARY_PATH="$bundle:$bundle/PySide6/Qt/lib" \
+                  ldd "$bundle/PySide6/Qt/plugins/platforms/libqxcb.so")"
+                case "$dependencies" in *"not found"*) printf "%s\n" "$dependencies"; exit 1 ;; esac
+                mkdir /tmp/dafree-fixture
+                printf payload > /tmp/dafree-fixture/sample.bin
+                result="$(QT_QPA_PLATFORM=offscreen DiskAnalyzerFree --self-test /tmp/dafree-fixture --expect-size 7)"
+                case "$result" in *"\"ok\": true"*) : ;; *) exit 1 ;; esac'
+          done
       - name: Smoke test extracted Windows portable ZIP
         if: runner.os == 'Windows'
         shell: pwsh

@@ -49,6 +49,13 @@ def _make_appdir(bundle: Path, appdir: Path) -> None:
     (appdir / ".DirIcon").symlink_to(f"{_APP_ID}.svg")
 
 
+def _root_owned(entry: tarfile.TarInfo) -> tarfile.TarInfo:
+    """Drop the build account, which could match an unrelated user after extraction."""
+    entry.uid = entry.gid = 0
+    entry.uname = entry.gname = "root"
+    return entry
+
+
 def package_linux(bundle: Path, output: Path, *, version: str, arch: str) -> None:
     """Produce the four Linux release files using verified native packaging tools."""
     cache = _REPO / "build" / "release-tools" / arch
@@ -121,4 +128,4 @@ def package_linux(bundle: Path, output: Path, *, version: str, arch: str) -> Non
             check=True,
         )
         with tarfile.open(output / f"{prefix}.tar.gz", "x:gz") as archive:
-            archive.add(bundle, arcname="DiskAnalyzerFree")
+            archive.add(bundle, arcname="DiskAnalyzerFree", filter=_root_owned)
