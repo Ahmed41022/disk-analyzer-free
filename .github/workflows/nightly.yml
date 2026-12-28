@@ -247,6 +247,10 @@ jobs:
           python -m pip install "$(ls dist/perf-wheel/*.whl)[gui]" pytest pytest-qt pytest-timeout
       - name: Freeze the desktop application
         run: python tools/dist/build_frozen.py --out dist/perf-frozen
+      # Spotlight otherwise indexes the new files with up to two of the three cores for minutes.
+      - name: Stop indexing on the Mac
+        if: runner.os == 'macOS'
+        run: sudo mdutil -a -i off
       - name: Build the native benchmarks and the test files
         run: |
           cmake --preset bench -DDAFREE_BUILD_TESTS=OFF
@@ -269,6 +273,7 @@ jobs:
           ./build/bench/core/bench/dafree_bench$suffix \
             --benchmark_filter='BM_(Aggregate|SaveLoad1M|Expand100kChildren|RowsWindow10M|Sort1M|Filter1M|MftParse1M|Layout50k|Render1920x1080Cushion)' \
             --benchmark_min_time=0.2s --benchmark_repetitions=5 \
+            --benchmark_enable_random_interleaving=true \
             --benchmark_out=build/perf-bench.json --benchmark_out_format=json
       - name: Measure scans, the desktop, hashing and startup
         run: |

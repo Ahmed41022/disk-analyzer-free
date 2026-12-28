@@ -26,6 +26,8 @@ MAX_FACTOR = 4.0
 DATA_ATTRIBUTE, END_OF_ATTRIBUTES = 0x80, 0xFFFFFFFF
 HASH_FILES, HASH_FILE_BYTES = 6, 128 << 20
 SMALL_FILES, SMALL_FILE_BYTES = 4000, 64 << 10
+# Each folder in this part of the ci_500k fixture has 11,111 entries.
+CACHED_SUBTREE, CACHED_FOLDERS = "d00000001", 5
 
 
 def _calibrate() -> float:
@@ -60,24 +62,49 @@ def _worker(name: str, *arguments: str) -> dict[str, float]:
     return values
 
 
-def _scan_seconds(target: Path, runs: int) -> float:
-    """Return the median seconds for one million entries after one unmeasured warm-up."""
+def _scan_samples(targets: list[Path], runs: int) -> list[float]:
+    """Return each run's seconds for one million entries after one unmeasured warm-up."""
     samples = []
     with TemporaryDirectory(prefix="dafree-perf-") as directory:
         for index in range(runs + 1):
             stats_path = Path(directory) / f"{index}.json"
             command = [sys.executable, "-m", "dafree", "--progress", "never", "--format", "json"]
             command += ["scan", "--mode", "walk", "--depth", "0", "--stats-json", str(stats_path)]
-            _run([*command, str(target)])
+            _run([*command, *map(str, targets)])
             stats = json.loads(stats_path.read_text(encoding="utf-8"))
             samples.append(stats["wall_ms"] / 1000 * MILLION / stats["nodes"])
-    return statistics.median(samples[1:])
+    return samples[1:]
+
+
+def _warm_targets(fixture: Path, platform: str = sys.platform) -> list[Path]:
+    """Return folders whose metadata stays in the operating system's cache between scans."""
+    if platform != "darwin":
+        return [fixture]
+    # A hosted Mac caches about 9,000 metadata blocks of 4 KiB. The whole fixture needs 36,000
+    # and is read from the disk each time. These folders need half of the cache.
+    return sorted((fixture / CACHED_SUBTREE).glob("d*"))[:CACHED_FOLDERS]
 
 
 def _command_line() -> dict[str, float]:
     version = [sys.executable, "-m", "dafree", "--version"]
     samples = [_elapsed(lambda: _run(version)) * 1000 for _ in range(11)]
     return {"cli_version": statistics.median(samples[1:]), **_worker("cli")}
+
+
+def _workers_and_scans(fixture: Path | None) -> dict[str, float]:
+    """Scan after each other measurement, so a short slowdown cannot decide the median."""
+    values: dict[str, float] = {}
+    scans: list[float] = []
+    for measure in (_command_line, lambda: _worker("gui"), lambda: _worker("hash")):
+        values |= measure()
+        if fixture is not None:
+            scans += _scan_samples(_warm_targets(fixture), 3)
+    if fixture is not None:
+        values["walk_scan_warm"] = statistics.median(scans)
+        print("Walk scans:", " ".join(f"{seconds:.2f}" for seconds in scans), "s", flush=True)
+        if sys.platform == "darwin":
+            values["walk_scan_uncached"] = statistics.median(_scan_samples([fixture], 5))
+    return values
 
 
 def _packaged(bundle: Path) -> dict[str, float]:
@@ -316,9 +343,7 @@ def main() -> int:
     if args.out is None:
         parser.error("--out is required")
     factor = _calibrate()
-    values |= _command_line() | _worker("gui") | _worker("hash")
-    if args.fixture is not None:
-        values["walk_scan_warm"] = _scan_seconds(args.fixture, 5)
+    values |= _workers_and_scans(args.fixture)
     if args.mft is not None:
         values |= _worker("mft", "--mft", str(args.mft))
     if args.bundle is not None:

@@ -1,3 +1,4 @@
+#include "../src/model/unicode_fold_table.hpp"
 #include "../src/scan/glob.hpp"
 #include "dafree/scan.hpp"
 
@@ -145,6 +146,16 @@ TEST_CASE("glob_long_pattern_workspace_can_be_reused") {
     CHECK(glob.matches(literal + "xxb", false, workspace));
     CHECK_FALSE(glob.matches("b", false, workspace));
     CHECK(glob.matches(literal + "b", false, workspace));
+}
+
+TEST_CASE("case_folding_matches_the_unicode_table") {
+    char32_t next = 0;
+    for (const auto &[source, target] : dafree::detail::kSimpleFoldPairs) {
+        for (; next < source; ++next)
+            REQUIRE(dafree::detail::fold_codepoint(next) == next);
+        REQUIRE(dafree::detail::fold_codepoint(source) == target);
+        next = source + 1;
+    }
 }
 
 TEST_CASE("simple_globs_match_like_the_general_matcher") {
