@@ -10,6 +10,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -85,6 +86,25 @@ def _warm_targets(fixture: Path, platform: str = sys.platform) -> list[Path]:
     return sorted((fixture / CACHED_SUBTREE).glob("d*"))[:CACHED_FOLDERS]
 
 
+def _paired_samples(targets: list[Path], runs: int) -> tuple[list[float], list[float]]:
+    """Time macOS's `du` on the same folders directly before and after each scan."""
+    entries = len(targets) + sum(1 for target in targets for _ in target.rglob("*"))
+
+    def read(target: Path) -> None:
+        _run(["/usr/bin/du", "-sk", str(target)])
+
+    def system_reader() -> float:
+        with ThreadPoolExecutor(3) as pool:
+            return _elapsed(lambda: list(pool.map(read, targets))) * MILLION / entries
+
+    scans, readers = [], []
+    for _ in range(runs):
+        before = system_reader()
+        scans += _scan_samples(targets, 1)
+        readers.append((before + system_reader()) / 2)
+    return scans, readers
+
+
 def _command_line() -> dict[str, float]:
     version = [sys.executable, "-m", "dafree", "--version"]
     samples = [_elapsed(lambda: _run(version)) * 1000 for _ in range(11)]
@@ -95,14 +115,24 @@ def _workers_and_scans(fixture: Path | None) -> dict[str, float]:
     """Scan after each other measurement, so a short slowdown cannot decide the median."""
     values: dict[str, float] = {}
     scans: list[float] = []
+    readers: list[float] = []
     for measure in (_command_line, lambda: _worker("gui"), lambda: _worker("hash")):
         values |= measure()
-        if fixture is not None:
-            scans += _scan_samples(_warm_targets(fixture), 3)
+        if fixture is None:
+            continue
+        targets = _warm_targets(fixture)
+        if sys.platform == "darwin":
+            samples = _paired_samples(targets, 5)
+            scans += samples[0]
+            readers += samples[1]
+        else:
+            scans += _scan_samples(targets, 3)
     if fixture is not None:
         values["walk_scan_warm"] = statistics.median(scans)
         print("Walk scans:", " ".join(f"{seconds:.2f}" for seconds in scans), "s", flush=True)
-        if sys.platform == "darwin":
+        if readers:
+            values["system_reader"] = statistics.median(readers)
+            print("System reader:", " ".join(f"{seconds:.2f}" for seconds in readers), "s")
             values["walk_scan_uncached"] = statistics.median(_scan_samples([fixture], 5))
     return values
 
