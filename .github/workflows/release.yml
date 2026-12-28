@@ -54,7 +54,7 @@ jobs:
         os: [ubuntu-22.04, windows-2025, macos-26]
     runs-on: ${{ matrix.os }}
     concurrency:
-      group: ${{ matrix.os == 'macos-26' && 'macos-arm64-validation' || format('frozen-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
+      group: ${{ matrix.os == 'macos-26' && 'macos-lane-5' || format('frozen-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
       queue: max
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -144,14 +144,14 @@ jobs:
         include:
           - { os: ubuntu-24.04, arch: x86_64, target: linux-x86_64 }
           - { os: ubuntu-24.04-arm, arch: aarch64, target: linux-aarch64 }
-          - { os: macos-26, arch: arm64, target: macos-arm64 }
-          - { os: macos-15-intel, arch: x86_64, target: macos-x86_64 }
+          - { os: macos-26, arch: arm64, target: macos-arm64, lane: macos-lane-1 }
+          - { os: macos-15-intel, arch: x86_64, target: macos-x86_64, lane: macos-lane-2 }
           - { os: windows-2025, arch: AMD64, target: windows-amd64 }
           - { os: windows-11-arm, arch: ARM64, target: windows-arm64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     concurrency:
-      group: ${{ startsWith(matrix.os, 'macos-') && 'macos-arm64-validation' || format('release-wheel-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.target) }}
+      group: ${{ matrix.lane || format('release-wheel-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.target) }}
       queue: max
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -246,14 +246,14 @@ jobs:
         include:
           - { os: ubuntu-22.04, label: linux-x86_64, python: "3.14" }
           - { os: ubuntu-24.04-arm, label: linux-aarch64, python: "3.14" }
-          - { os: macos-26, label: macos-arm64, python: "3.14" }
-          - { os: macos-15-intel, label: macos-x86_64, python: "3.14" }
+          - { os: macos-26, label: macos-arm64, python: "3.14", lane: macos-lane-3 }
+          - { os: macos-15-intel, label: macos-x86_64, python: "3.14", lane: macos-lane-4 }
           - { os: windows-2025, label: windows-x64, python: "3.14" }
           - { os: windows-11-arm, label: windows-arm64, python: "3.14" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 55
     concurrency:
-      group: ${{ startsWith(matrix.os, 'macos-') && 'macos-arm64-validation' || format('installers-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.label) }}
+      group: ${{ matrix.lane || format('installers-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.label) }}
       queue: max
     env:
       RELEASE_VERSION: ${{ needs.prepare.outputs.version }}

@@ -96,7 +96,7 @@ jobs:
       matrix:
         os: [ubuntu-24.04, windows-2025, macos-26]
     concurrency:
-      group: ${{ matrix.os == 'macos-26' && 'macos-arm64-validation' || format('nightly-property-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
+      group: ${{ matrix.os == 'macos-26' && 'macos-lane-5' || format('nightly-property-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
       queue: max
     env:
       HYPOTHESIS_PROFILE: nightly
@@ -205,7 +205,7 @@ jobs:
       matrix:
         os: [ubuntu-24.04, windows-2025, macos-26]
     concurrency:
-      group: ${{ matrix.os == 'macos-26' && 'macos-arm64-validation' || format('nightly-perf-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
+      group: ${{ matrix.os == 'macos-26' && 'macos-lane-4' || format('nightly-perf-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
       queue: max
     env:
       PYTHONUTF8: "1"

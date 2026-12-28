@@ -2,6 +2,37 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0131 — 2026-12-28 — Run hosted macOS jobs side by side
+
+**Question**
+
+How should macOS jobs queue while GitHub has few Macs?
+
+**Choice**
+
+Replace the single queue from D-0099 with five, `macos-lane-1` to `macos-lane-5`. Each job
+always uses the same one, and jobs of one workflow that start together use different ones.
+Every macOS job needs a lane, including the Intel ones. Keep the runners, steps, limits,
+required checks and the retry from D-0103.
+
+**Reasoning**
+
+A job that gets no Mac fails after about 15 minutes, and until then it held the only queue.
+On December 28, 14 such jobs blocked it for three and a half of four hours. The three jobs
+that did get a Mac needed three to five minutes each. The single queue did not prevent these
+failures either, which was its purpose.
+
+GitHub runs at most five macOS jobs at the same time for a personal account, so a sixth queue
+would not help. Separate queues do not add Macs: about half of the jobs in an earlier
+side-by-side test got none.
+
+**Alternatives**
+
+- Remove the queues. Several pull requests could then ask for more Macs than the account may use.
+- Require fewer macOS checks. They find failures that other systems do not.
+- Larger hosted Macs, which need an organization with a paid plan.
+- A self-hosted Mac. Code from a pull request to this public repository could run on it.
+
 ## D-0130 — 2026-12-27 — Prepare the 1.0.0 release
 
 **Question**

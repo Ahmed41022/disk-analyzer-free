@@ -80,7 +80,7 @@ jobs:
         os: [ubuntu-24.04, windows-2025, macos-26]
     runs-on: ${{ matrix.os }}
     concurrency:
-      group: ${{ matrix.os == 'macos-26' && 'macos-arm64-validation' || format('cpp-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
+      group: ${{ matrix.os == 'macos-26' && 'macos-lane-1' || format('cpp-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
       queue: max
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -151,7 +151,7 @@ jobs:
           - { os: macos-26, python: "3.14" }
     runs-on: ${{ matrix.os }}
     concurrency:
-      group: ${{ matrix.os == 'macos-26' && 'macos-arm64-validation' || format('python-{0}-{1}-{2}-{3}', github.run_id, github.run_attempt, matrix.os, matrix.python) }}
+      group: ${{ matrix.os == 'macos-26' && 'macos-lane-2' || format('python-{0}-{1}-{2}-{3}', github.run_id, github.run_attempt, matrix.os, matrix.python) }}
       queue: max
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -264,7 +264,7 @@ jobs:
         os: [ubuntu-24.04, windows-2025, macos-26]
     runs-on: ${{ matrix.os }}
     concurrency:
-      group: ${{ matrix.os == 'macos-26' && 'macos-arm64-validation' || format('coverage-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
+      group: ${{ matrix.os == 'macos-26' && 'macos-lane-3' || format('coverage-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
       queue: max
     env:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
@@ -426,7 +426,7 @@ jobs:
         os: [ubuntu-24.04, windows-2025, macos-26]
     runs-on: ${{ matrix.os }}
     concurrency:
-      group: ${{ matrix.os == 'macos-26' && 'macos-arm64-validation' || format('wheels-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
+      group: ${{ matrix.os == 'macos-26' && 'macos-lane-1' || format('wheels-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
       queue: max
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
