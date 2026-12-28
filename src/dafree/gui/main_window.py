@@ -38,6 +38,7 @@ from dafree.api.types import ScanIssue
 from dafree.gui import _display_text, _format_size
 from dafree.gui.controllers.scan_controller import ScanController
 from dafree.gui.controllers.task_runner import TaskRunner
+from dafree.gui.dialogs.about import AboutDialog
 from dafree.gui.dialogs.action_preview import blocked_reason_label
 from dafree.gui.dialogs.delete_dialog import DeleteDialog
 from dafree.gui.dialogs.export_dialog import ExportDialog
@@ -71,6 +72,7 @@ from dafree.paths import AppPaths
 from dafree.settings import Settings, WindowState, save_settings
 
 _WINDOWS = sys.platform == "win32"
+_GUIDE_URL = "https://github.com/Ahmed41022/disk-analyzer-free/blob/main/docs/"
 _MAX_ISSUES = 1000
 _MAX_RECENT = 10
 
@@ -221,6 +223,14 @@ class MainWindow(QMainWindow):
             file_menu.addSeparator()
             install_cli = file_menu.addAction(_("Install command-line tool"))
             install_cli.triggered.connect(lambda: install_command_line_tool(self))
+        help_menu = self.menuBar().addMenu(_("Help"))
+        self.guide_action = help_menu.addAction(_("User guide"))
+        self.guide_action.triggered.connect(
+            lambda: QDesktopServices.openUrl(QUrl(_GUIDE_URL + "index.md"))
+        )
+        self.about_action = help_menu.addAction(_("About Disk Analyzer Free"))
+        self.about_action.setMenuRole(QAction.MenuRole.AboutRole)
+        self.about_action.triggered.connect(self.open_about)
 
     def _build_toolbar(self) -> None:
         toolbar = QToolBar(_("Scan controls"), self)
@@ -301,11 +311,7 @@ class MainWindow(QMainWindow):
         self.shortcuts.register(
             "help",
             self,
-            lambda: QDesktopServices.openUrl(
-                QUrl(
-                    "https://github.com/Ahmed41022/disk-analyzer-free/blob/main/docs/guide/shortcuts.md"
-                )
-            ),
+            lambda: QDesktopServices.openUrl(QUrl(_GUIDE_URL + "guide/shortcuts.md")),
         )
         for index in range(9):
             action = self.shortcuts.register(
@@ -378,6 +384,12 @@ class MainWindow(QMainWindow):
             dialog.deleteLater()
 
         dialog.finished.connect(finished)
+        dialog.open()
+
+    def open_about(self) -> None:
+        """Show the version and licenses."""
+        dialog = AboutDialog(self)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.open()
 
     def open_schedules(self) -> None:

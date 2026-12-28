@@ -1,0 +1,214 @@
+# Performance limits for the nightly "perf" job, from section 10 of docs/PLAN.md.
+#
+# id         Result name written by tools/perf_measure.py.
+# benchmark  Google Benchmark case prefix that supplies the value instead.
+# limit      One number, or one number for each platform that has the target.
+# better     "lower" (default) or "higher".
+# scaled     Multiply the limit by the measured runner factor. Limits that the plan
+#            already states for CI runners, sizes and memory are never scaled.
+# read       Result with the seconds that only reading the same data took. The limit
+#            rises by the part of this time that exceeds read_included.
+# reference  Result with the seconds that another program took for the same work. When the
+#            report has it, the limit is reference_ratio times this result instead.
+
+[[target]]
+id = "walk_scan_warm"
+area = "Walk scan"
+metric = "1M entries, warm"
+unit = "s"
+limit = { linux = 2.5, win32 = 5.0, darwin = 5.0 }
+scaled = true
+# Only macOS reports this. Hosted Macs can read folders several times slower than usual while
+# their processors, which set the runner factor, keep their normal speed.
+reference = "system_reader"
+reference_ratio = 1.3
+
+[[target]]
+id = "mft_scan"
+area = "MFT scan"
+metric = "1M records, SSD"
+unit = "s"
+limit = { win32 = 3.0 }
+scaled = true
+# Hosted disks can need far longer than an SSD, which reads the 1.024 GB in 0.34 s at 3 GB/s.
+read = "mft_read"
+read_included = 0.34
+
+[[target]]
+id = "mft_parse"
+benchmark = "BM_MftParse1M"
+area = "MFT scan"
+metric = "Parse 1M synthetic records"
+unit = "ms"
+limit = 1000
+scaled = true
+
+[[target]]
+id = "gui_rss"
+area = "Process baseline"
+metric = "Desktop memory before scanning"
+unit = "MB"
+limit = 150
+
+[[target]]
+id = "cli_rss"
+area = "Process baseline"
+metric = "Command-line memory before scanning"
+unit = "MB"
+limit = 40
+
+[[target]]
+id = "aggregate"
+benchmark = "BM_Aggregate"
+area = "Aggregation"
+metric = "10M nodes"
+unit = "ms"
+limit = 120
+
+[[target]]
+id = "snapshot_save"
+benchmark = "BM_SaveLoad1M/load:0"
+area = "Snapshot"
+metric = "Save 1M nodes"
+unit = "ms"
+limit = 1500
+
+[[target]]
+id = "snapshot_load"
+benchmark = "BM_SaveLoad1M/load:1"
+area = "Snapshot"
+metric = "Load 1M nodes"
+unit = "ms"
+limit = 1500
+
+[[target]]
+id = "gui_start"
+area = "Desktop"
+metric = "Packaged app start, window and small scan"
+unit = "s"
+limit = 2.5
+scaled = true
+
+[[target]]
+id = "progress_update"
+area = "Desktop"
+metric = "Progress update"
+unit = "ms"
+limit = 5
+scaled = true
+
+[[target]]
+id = "expand"
+benchmark = "BM_Expand100kChildren"
+area = "Desktop"
+metric = "Expand 100k children"
+unit = "ms"
+limit = 150
+
+[[target]]
+id = "rows_window"
+benchmark = "BM_RowsWindow10M"
+area = "Desktop"
+metric = "Read 100 rows of 10M"
+unit = "ms"
+limit = 2
+
+[[target]]
+id = "sort_name"
+benchmark = "BM_Sort1M/0"
+area = "Desktop"
+metric = "Sort 1M rows by name"
+unit = "ms"
+limit = 300
+scaled = true
+
+[[target]]
+id = "sort_size"
+benchmark = "BM_Sort1M/1"
+area = "Desktop"
+metric = "Sort 1M rows by size"
+unit = "ms"
+limit = 300
+scaled = true
+
+[[target]]
+id = "sort_extension"
+benchmark = "BM_Sort1M/8"
+area = "Desktop"
+metric = "Sort 1M rows by extension"
+unit = "ms"
+limit = 300
+scaled = true
+
+[[target]]
+id = "filter"
+benchmark = "BM_Filter1M"
+area = "Desktop"
+metric = "Filter 1M rows"
+unit = "ms"
+limit = 200
+scaled = true
+
+[[target]]
+id = "treemap_layout"
+benchmark = "BM_Layout50k"
+area = "Desktop"
+metric = "Treemap layout"
+unit = "ms"
+limit = 100
+
+[[target]]
+id = "treemap_render"
+benchmark = "BM_Render1920x1080Cushion"
+area = "Desktop"
+metric = "Treemap rendering, 1920 by 1080"
+unit = "ms"
+limit = 60
+
+[[target]]
+id = "idle_cpu"
+area = "Desktop"
+metric = "Idle CPU after a scan"
+unit = "% of one core"
+limit = 1
+
+[[target]]
+id = "full_hash"
+area = "Duplicates"
+metric = "BLAKE3 throughput"
+unit = "GB/s"
+limit = 1.5
+better = "higher"
+scaled = true
+
+[[target]]
+id = "partial_hash"
+area = "Duplicates"
+metric = "Partial hashes"
+unit = "files/s"
+limit = 20000
+better = "higher"
+scaled = true
+
+[[target]]
+id = "cli_version"
+area = "Command line"
+metric = "dafree --version"
+unit = "ms"
+limit = 300
+scaled = true
+
+[[target]]
+id = "gui_size"
+area = "Size"
+metric = "Installed desktop app"
+unit = "MB"
+# The release job checks Linux after it rebuilds the ICU locale data.
+limit = { win32 = 90, darwin = 90 }
+
+[[target]]
+id = "wheel_size"
+area = "Size"
+metric = "Python wheel"
+unit = "MB"
+limit = 5

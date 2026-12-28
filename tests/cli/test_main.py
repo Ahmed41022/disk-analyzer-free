@@ -1,5 +1,9 @@
 """Exercise the CLI framework through Click's command entry point."""
 
+import pkgutil
+import subprocess
+import sys
+from importlib.util import find_spec
 from pathlib import Path
 
 import click
@@ -9,6 +13,7 @@ from syrupy.assertion import SnapshotAssertion
 from syrupy.extensions.single_file import SingleFileSnapshotExtension
 
 from dafree import __version__, api
+from dafree.cli import commands
 from dafree.cli.exit_codes import Exit
 from dafree.cli.main import CliState, cli
 from dafree.cli.progress import set_active_scan
@@ -30,6 +35,38 @@ def test_bad_flag_exit_2() -> None:
     result = CliRunner().invoke(cli, ["--bad-option"])
     assert result.exit_code == Exit.USAGE
     assert "No such option" in result.stderr and "--bad-option" in result.stderr
+
+
+def test_every_listed_command_loads() -> None:
+    """The lazy command list matches the modules and their declared names."""
+    context = click.Context(cli)
+    names = cli.list_commands(context)
+    modules = {
+        module.name
+        for module in pkgutil.iter_modules(commands.__path__)
+        if module.name != "action_common"
+    }
+    assert set(names) == modules | {"gui"}
+    for name in names:
+        command = cli.get_command(context, name)
+        assert command is not None and command.name == name
+    assert cli.get_command(context, "missing") is None
+
+
+@pytest.mark.skipif(
+    find_spec("dafree._version") is None, reason="the build writes the version file"
+)
+def test_version_does_not_load_the_native_module() -> None:
+    """Shell integrations call --version often, so it must stay quick."""
+    code = (
+        "import sys; from dafree.cli.main import main; main(['--version']); "
+        "sys.exit(any(name in sys.modules for name in ('dafree._core', 'rich', 'numpy')))"
+    )
+    result = subprocess.run(  # noqa: S603 -- fixed code in the current interpreter.
+        [sys.executable, "-c", code], capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout == f"dafree, version {__version__}\n"
 
 
 def test_version_matches_package() -> None:

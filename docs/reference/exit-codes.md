@@ -11,5 +11,4 @@
 | `10` | Safety checks blocked an action. |
 | `130` | The user interrupted the command. |
 
-Commands write diagnostics to stderr. Codes for scan, report and action features
-are reserved here for their planned commands.
+Commands write diagnostics to stderr.

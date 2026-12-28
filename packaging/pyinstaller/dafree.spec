@@ -9,7 +9,7 @@ from pathlib import Path, PurePosixPath
 
 from packaging.version import Version
 from PyInstaller.config import CONF
-from PyInstaller.utils.hooks import collect_data_files
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
 repo = Path(SPECPATH).resolve().parents[1]
 with (repo / "pyproject.toml").open("rb") as pyproject:
@@ -88,7 +88,12 @@ if sys.platform != "linux":
     excludes.append("PySide6.QtDBus")
 if sys.platform == "darwin":
     licenses = Path(os.environ["DAFREE_FROZEN_LICENSES"])
-    datas.extend((str(path), "licenses") for path in sorted(licenses.iterdir()))
+    # A directory entry would lose its own name, so list each file with its folder.
+    datas.extend(
+        (str(path), str(Path("licenses", path.relative_to(licenses)).parent))
+        for path in sorted(licenses.rglob("*"))
+        if path.is_file()
+    )
 
 is_linux = sys.platform == "linux"
 scripts = ["linux_entry.py"] if is_linux else ["gui_entry.py", "cli_entry.py"]
@@ -96,6 +101,8 @@ a = Analysis(
     [str(entries / script) for script in scripts],
     pathex=[str(repo)],
     datas=datas,
+    # The command line imports these by name when they are first used.
+    hiddenimports=[*collect_submodules("dafree.cli.commands"), "dafree._version"],
     excludes=excludes,
 )
 if is_linux:

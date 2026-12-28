@@ -2,6 +2,118 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0130 — 2026-12-27 — Prepare the 1.0.0 release
+
+**Question**
+
+Which parts of the release procedure should tools decide, and which should a person?
+
+**Choice**
+
+`tools/bump.py` sets the version and dates the entries that pull requests already added to
+the changelog. This replaces the planned git-cliff generation: the written entries explain
+changes to users, while commit titles do not. `cliff.toml` stays available for drafts. The tool refuses older versions, malformed
+versions and an empty changelog.
+
+Publishing the documentation needs the variable `PUBLISH_DOCS`, like PyPI, so `main` does
+not fail while Pages is off. Pin every GitHub Action to a commit. Dependabot keeps updating
+them.
+
+Copy the license files of Python and every bundled package into the app, and fail the build
+if one is missing. The previous bundles contained only those of Qt, pypdf and the native
+libraries. An About window shows the version and opens the licenses.
+
+Enforce the planned coverage of file actions (95%) and of queries, schedules, reports (85%)
+in CI. File actions were at 93 to 94% on each system because refusals such as paths behind
+links and changed mounts had no tests.
+
+Native coverage counts the native and the Python tests together, as planned, and CI enforces
+it: 85% for the engine, 75% for POSIX file access and 90% for permanent removal. Removal was
+at 74% because nothing tested an action that is interrupted. The new tests change files in
+the middle of an action and check that no file is lost. They also showed that trashing an
+entry which is already in the trash freed nothing and replaced the record of its original
+place. All three systems now refuse it, and permanent removal remains available.
+
+Task: T10.7
+
+## D-0129 — 2026-12-27 — Separate the user guide from contributor documentation
+
+**Question**
+
+How should the documentation serve people who use the app and people who work on it?
+
+**Choice**
+
+Write task-based guide pages with one screenshot for each tab, and move internal behavior
+to a contributor section. Generate every screenshot offscreen from made-up files, in both
+themes, so no page shows a real computer. Generate the Python API reference from
+docstrings with mkdocstrings, without importing the native module.
+
+Take screenshots on Linux only, because fonts differ between systems. The tool does not run
+in CI: small rendering differences would replace every picture without a real change.
+
+Task: T10.6
+
+## D-0128 — 2026-12-27 — Measure every performance target each night
+
+**Question**
+
+How should hosted runners check limits that the plan sets for a reference computer?
+
+**Choice**
+
+Keep the limits in `tests/perf/targets.toml` and fail on a missed or missing value. Scale
+only the limits that the plan sets for the reference computer, by a factor from 1 to 4 from
+a fixed task that fits in the CPU cache. Larger tasks measured Python's allocator: the same
+computer scored twice as slow on Windows as on Linux. Use the 500,000-entry fixture and
+report the time for one million entries, because creating a million files takes longer than
+the measurements.
+
+Sort siblings by a precomputed 16-byte key whose byte order matches the natural name
+comparison, and compare names only when keys are equal. A randomized native test checks the
+key against the comparison. Import commands on first use. The build writes
+`dafree/_version.py`, because `importlib.metadata` took half of the remaining start time.
+
+Divide the MFT time by the volume's record count, because the scanner reads the whole file
+table. The hosted job scans the system drive, which is always NTFS. The same code took
+between 2.7 and 8.9 seconds there, although repeated scans on one machine differ by less
+than 2%. Read the same file table without parsing it, and add only the time beyond that of
+the reference disk to the limit. Reading another part of the disk was tried first and did
+not represent the scan. The plan's 3 seconds must still be confirmed on the reference
+computer. Keep parsed records in
+fixed 64-byte form with their text in shared blocks. Look records up by number in an array,
+or in a hash map when a crafted volume has very sparse numbers. A new native test enforces
+the plan's limit of 200 bytes for each record, which nothing had measured before.
+
+On macOS, check the walk scan on folders with 55,555 of the fixture's entries. Three hosted
+runs over all entries took 5.9 to 6.1 seconds, and others 3.2 to 7.5. Repeated scans of all
+entries always read the same 140 MB from the disk, because these Macs cache about 9,000
+metadata blocks (`kern.maxnbuf`). That is not the warm scan of the plan. The smaller folders
+need half of that cache. Raising `kern.maxvnodes` did not reduce the reads. Report the time
+for all entries without a limit, so a slowdown that only affects uncached scans on macOS
+does not fail the job. Spread the scans and the benchmark repetitions
+over the job, because hosted computers slow down for seconds at a time.
+
+Nine hosted Macs then took 1.8 to 3.8 seconds, but three later jobs needed 5.3 to 6.1 and
+missed the limit of 5 seconds. Their processors had the usual speed. On the one that also ran
+the system's `du` on the same folders, `du` was more than twice as slow as usual. On hosted
+Macs, replace the 5 seconds with 1.3 times the time of `du`, measured around each scan. In
+380 comparisons on nine Macs, idle and under load, each group's scans took 0.60 to 0.98 times
+as long as `du`. Scans with one thread took 1.5 to 6.2 times as long. The fixed limit missed
+some of those on fast Macs. The usual limit is now about 4 seconds, and a slow Mac gets more.
+A change in macOS that slows `du` would hide the same slowdown of the scan. The plan's
+5 seconds must still be confirmed on a reference Mac.
+
+Fold ASCII letters without the Unicode table. The name filter came within 1% of its limit on
+one Mac and now takes less than half of the time there.
+
+**Alternatives**
+
+Sorting in parallel alone would have helped less on small runners and kept the repeated name
+comparisons. Fixed limits for each runner type would hide slower runners as regressions.
+
+Task: T10.5
+
 ## D-0127 — 2026-12-27 — Make the desktop usable without a pointer
 
 **Question**
@@ -1645,6 +1757,7 @@ The selected stack and licenses are:
 | coverage.py / gcovr | Apache-2.0 / BSD-3-Clause | Development and coverage checks. |
 | pip-licenses / pip-audit | MIT / Apache-2.0 | Development policy and vulnerability checks. |
 | MkDocs Material / mkdocs-click | MIT / MIT | Documentation tooling. |
+| mkdocstrings / mkdocstrings-python / griffelib / mkdocs-autorefs | ISC | Documentation tooling. |
 | PyInstaller | GPL-2.0 with bootloader exception | Build-only; onedir distributions keep Qt libraries separate. |
 | robin-map / doctest | MIT / MIT | C++ dependency and test framework. |
 | zstd / xxHash / BLAKE3 / PCRE2 / Google Benchmark | BSD-3-Clause / BSD-2-Clause / Apache-2.0 or CC0 / BSD-3-Clause / Apache-2.0 | Pinned C++ compression, hashing, regex, and benchmark dependencies. |

@@ -10,9 +10,32 @@ strict: true
 
 theme:
   name: material
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Use the dark theme
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Use the light theme
 
 plugins:
   - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [../src]
+          options:
+            allow_inspection: false
+            docstring_section_style: list
+            heading_level: 3
+            members_order: source
+            separate_signature: true
+            show_root_heading: true
+            show_source: false
 
 markdown_extensions:
   - admonition
@@ -23,26 +46,43 @@ markdown_extensions:
 
 nav:
   - Overview: index.md
-  - Command line: cli.md
-  - Exit codes: reference/exit-codes.md
-  - JSON export: reference/json-export.md
-  - CSV export: reference/csv-export.md
-  - HTML report: reference/html-report.md
-  - PDF report: reference/pdf-report.md
-  - Schedule configuration: reference/schedules.md
-  - Network shares: reference/network-shares.md
-  - Python distributions: reference/python-distributions.md
-  - Treemap API: reference/treemap.md
-  - Chart data: reference/charts.md
-  - Largest files and folders: reference/top-view.md
-  - Extension breakdown: reference/types-view.md
-  - Age analysis: reference/age-view.md
-  - Query language: reference/query-language.md
-  - Duplicate finder API: reference/duplicate-engine.md
-  - Snapshot format: reference/snapshot-format.md
-  - Desktop bootstrap: gui.md
-  - Desktop installers: guide/installers.md
-  - Portable mode: guide/portable.md
-  - Keyboard shortcuts: guide/shortcuts.md
-  - Performance and fixtures: performance.md
-  - Implementation plan: PLAN.md
+  - User guide:
+      - Install the app: guide/installers.md
+      - Your first scan: guide/first-scan.md
+      - Explore a scan: guide/views.md
+      - Remove duplicate files: guide/duplicates.md
+      - See what changed: guide/snapshots.md
+      - Delete and move files: guide/deleting.md
+      - Reports and schedules: guide/reports.md
+      - Fast scans on Windows: guide/fast-mode.md
+      - Portable mode: guide/portable.md
+      - Keyboard shortcuts: guide/shortcuts.md
+      - Settings: guide/settings.md
+      - Questions and problems: guide/faq.md
+  - Command line:
+      - Commands: cli.md
+      - Exit codes: reference/exit-codes.md
+  - Reference:
+      - Query language: reference/query-language.md
+      - Schedule configuration: reference/schedules.md
+      - Network shares: reference/network-shares.md
+      - JSON export: reference/json-export.md
+      - CSV export: reference/csv-export.md
+      - HTML report: reference/html-report.md
+      - PDF report: reference/pdf-report.md
+      - Snapshot format: reference/snapshot-format.md
+      - Python API: reference/python-api.md
+      - Python distributions: reference/python-distributions.md
+  - Contributors:
+      - Architecture: architecture/index.md
+      - Desktop design: gui.md
+      - Treemap API: reference/treemap.md
+      - Chart data: reference/charts.md
+      - Largest files and folders: reference/top-view.md
+      - Extension breakdown: reference/types-view.md
+      - Age analysis: reference/age-view.md
+      - Duplicate finder API: reference/duplicate-engine.md
+      - Performance targets: architecture/performance.md
+      - Performance and fixtures: performance.md
+      - Release procedure: architecture/release.md
+      - Implementation plan: PLAN.md

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <limits>
 
 namespace dafree::detail {
 
@@ -52,6 +53,10 @@ auto next_codepoint(std::string_view input, std::size_t &offset) noexcept -> cha
 // NOLINTEND(cppcoreguidelines-avoid-magic-numbers)
 
 auto fold_codepoint(char32_t value) noexcept -> char32_t {
+    // Most names are ASCII, where only the capital letters fold.
+    constexpr char32_t ascii_end = 0x80;
+    if (value < ascii_end)
+        return value >= U'A' && value <= U'Z' ? value + (U'a' - U'A') : value;
     constexpr char32_t last_bmp_codepoint = 0xFFFF;
     if (value > last_bmp_codepoint)
         return value;
@@ -124,7 +129,46 @@ auto CompiledGlob::compile(std::string_view pattern, bool ignore_case) -> Compil
             result.tokens_.push_back({Kind::Literal, literal(offset), false, {}});
         }
     }
+    result.simple_ =
+        std::all_of(result.tokens_.begin(), result.tokens_.end(), [](const Token &token) {
+            return token.kind == Kind::Literal || token.kind == Kind::Any ||
+                   token.kind == Kind::Star;
+        });
     return result;
+}
+
+// Without separators each wildcard may cover any text, so remembering the last one is enough.
+auto CompiledGlob::matches_simple(std::string_view input) const -> bool {
+    constexpr auto none = std::numeric_limits<std::size_t>::max();
+    std::size_t token = 0, offset = 0, after_star = none, retry = 0;
+    while (offset < input.size()) {
+        if (token < tokens_.size() && tokens_[token].kind == Kind::Star) {
+            after_star = ++token;
+            retry = offset;
+            continue;
+        }
+        if (token == tokens_.size() && after_star == token && token != 0)
+            return true;
+        auto end = offset;
+        auto value = next_codepoint(input, end);
+        if (ignore_case_)
+            value = fold_codepoint(value);
+        if (token < tokens_.size() &&
+            (tokens_[token].kind == Kind::Any || tokens_[token].value == value)) {
+            ++token;
+            offset = end;
+            continue;
+        }
+        if (after_star == none)
+            return false;
+        // Let the last wildcard cover one more character.
+        token = after_star;
+        static_cast<void>(next_codepoint(input, retry));
+        offset = retry;
+    }
+    while (token < tokens_.size() && tokens_[token].kind == Kind::Star)
+        ++token;
+    return token == tokens_.size();
 }
 
 auto CompiledGlob::matches(std::string_view input, bool windows_path) const -> bool {
@@ -136,6 +180,9 @@ auto CompiledGlob::matches(std::string_view input, bool windows_path) const -> b
 // NOLINTBEGIN(cppcoreguidelines-pro-bounds-pointer-arithmetic)
 auto CompiledGlob::matches(std::string_view input, bool windows_path, Workspace &workspace) const
     -> bool {
+    if (simple_ && input.find('/') == std::string_view::npos &&
+        (!windows_path || input.find('\\') == std::string_view::npos))
+        return matches_simple(input);
     constexpr std::size_t stack_capacity = 257;
     std::array<std::uint8_t, stack_capacity> stack_current{}, stack_next{};
     const std::size_t states = tokens_.size() + 1;

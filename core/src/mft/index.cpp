@@ -3,6 +3,8 @@
 #include "byte_reader.hpp"
 #include "index.hpp"
 
+#include <algorithm>
+#include <limits>
 #include <utility>
 
 namespace dafree::mft_detail {
@@ -31,20 +33,15 @@ void append_utf8(std::string &output, char32_t value) {
 namespace dafree {
 namespace {
 
-void insert_record(mft_detail::IndexData &data, std::uint64_t number,
-                   mft_detail::IndexedRecord &&record) {
-    const auto [found, inserted] = data.records.try_emplace(number, std::move(record));
-    if (!inserted) {
-        found->second = {};
-        found->second.duplicate = true;
-    }
+/// Convert to the tree's time: zero means unknown, so earlier known times become one.
+auto node_time(std::int64_t seconds) -> std::uint32_t {
+    if (seconds <= 0)
+        return 1;
+    return static_cast<std::uint32_t>(std::min<std::uint64_t>(
+        static_cast<std::uint64_t>(seconds), std::numeric_limits<std::uint32_t>::max()));
 }
 
-} // namespace
-
-auto utf16_to_wtf8(std::u16string_view input) -> std::string {
-    std::string output;
-    output.reserve(input.size());
+void append_wtf8(std::string &output, std::u16string_view input) {
     for (std::size_t index = 0; index < input.size(); ++index) {
         char32_t value = input[index];
         if (value >= 0xd800 && value <= 0xdbff && index + 1 < input.size()) {
@@ -56,6 +53,14 @@ auto utf16_to_wtf8(std::u16string_view input) -> std::string {
         }
         mft_detail::append_utf8(output, value);
     }
+}
+
+} // namespace
+
+auto utf16_to_wtf8(std::u16string_view input) -> std::string {
+    std::string output;
+    output.reserve(input.size());
+    append_wtf8(output, input);
     return output;
 }
 // NOLINTEND(cppcoreguidelines-avoid-magic-numbers)
@@ -78,66 +83,106 @@ void MftIndex::ingest(std::uint64_t record_no, std::span<std::byte> rec, std::si
         return;
     if (!data_)
         data_ = std::make_unique<mft_detail::IndexData>();
+    auto &batch = data_->batches.front();
     mft_detail::IndexedRecord record;
-    if (bad) {
-        record.error = MftError::BadSignature;
-        insert_record(*data_, record_no, std::move(record));
-        return;
-    }
-    const auto fixed = apply_fixups(rec, sector);
-    if (!fixed.has_value()) {
-        record.error = fixed.error();
-        insert_record(*data_, record_no, std::move(record));
+    record.number = record_no;
+    if (bad || !apply_fixups(rec, sector).has_value()) {
+        record.malformed = true;
+        batch.records.push_back(record);
         return;
     }
     const auto header = parse_header(rec);
     if (!header.has_value()) {
-        record.error = header.error();
-        insert_record(*data_, record_no, std::move(record));
+        record.malformed = true;
+        batch.records.push_back(record);
         return;
     }
-    record.header = header.value();
-    if ((record.header.flags & 1) == 0)
+    if ((header.value().flags & 1) == 0)
         return;
-    {
-        AttrIterator iterator(rec);
-        for (;;) {
-            const auto attribute = iterator.next();
-            if (!attribute.has_value()) {
-                record.error = attribute.error();
-                record.names.clear();
-                record.streams.clear();
-                record.standard.reset();
-                break;
-            }
-            if (!attribute.value())
-                break;
-            const auto &value = attribute.value().value();
-            if (const auto *standard = std::get_if<StdInfo>(&value))
-                record.standard = *standard;
-            else if (const auto *name = std::get_if<FileNameAttr>(&value))
-                record.names.push_back(
-                    {name->parent_ref, name->name_space, utf16_to_wtf8(name->name)});
-            else if (const auto *data = std::get_if<DataAttr>(&value)) {
-                if (data->lowest_vcn == 0)
-                    record.streams.push_back({utf16_to_wtf8(data->name), data->size, data->alloc});
-            } else if (std::holds_alternative<ReparseMarker>(value))
-                record.reparse = true;
+    record.sequence = header.value().sequence;
+    record.directory = (header.value().flags & 2) != 0;
+    record.extension = header.value().base_record != 0;
+    auto &names = data_->scratch_names;
+    auto &streams = data_->scratch_streams;
+    names.clear();
+    streams.clear();
+    const auto retain = [&](std::u16string_view text) -> std::string_view {
+        auto &scratch = data_->scratch_text;
+        scratch.clear();
+        append_wtf8(scratch, text);
+        return {batch.text.store(scratch), scratch.size()};
+    };
+    AttrIterator iterator(rec);
+    for (;;) {
+        const auto attribute = iterator.next();
+        if (!attribute.has_value()) {
+            record = {};
+            record.number = record_no;
+            record.malformed = true;
+            batch.records.push_back(record);
+            return;
         }
+        if (!attribute.value())
+            break;
+        const auto &value = attribute.value().value();
+        if (const auto *standard = std::get_if<StdInfo>(&value)) {
+            record.has_standard = true;
+            record.modified = node_time(standard->modified);
+            record.created = node_time(standard->created);
+            record.accessed = node_time(standard->accessed);
+            record.attributes = standard->file_attributes;
+        } else if (const auto *name = std::get_if<FileNameAttr>(&value)) {
+            const auto text = retain(name->name);
+            names.push_back({name->parent_ref, text.data(), static_cast<std::uint16_t>(text.size()),
+                             name->name_space});
+        } else if (const auto *data = std::get_if<DataAttr>(&value)) {
+            if (data->lowest_vcn != 0)
+                continue;
+            if (!data->name.empty())
+                streams.push_back({retain(data->name), data->size, data->alloc});
+            else if (!record.has_contents) {
+                record.has_contents = true;
+                record.size = data->size;
+                record.alloc = data->alloc;
+            }
+        } else if (std::holds_alternative<ReparseMarker>(value))
+            record.reparse = true;
     }
-    insert_record(*data_, record_no, std::move(record));
+    // Volumes with short names have an alias for most files, so drop it before storage.
+    std::erase_if(names, [&](const auto &name) {
+        return name.name_space == 2 && std::ranges::any_of(names, [&](const auto &other) {
+                   return mft_detail::long_name(other) && other.parent == name.parent;
+               });
+    });
+    if (!names.empty()) {
+        const auto &first = names.front();
+        record.has_name = true;
+        record.name_parent = first.parent;
+        record.name_text = first.text;
+        record.name_length = first.length;
+        record.name_space = first.name_space;
+    }
+    if (names.size() > 1 || !streams.empty() || record.extension) {
+        record.has_extra = true;
+        const auto more = std::span(names).subspan(std::min<std::size_t>(names.size(), 1));
+        batch.extras.push_back({record_no,
+                                header.value().base_record,
+                                {batch.names.store(more), more.size()},
+                                {batch.streams.store(streams), streams.size()}});
+    }
+    batch.records.push_back(record);
 }
 
-// Records are moved individually, preserving a usable empty source index.
+// Batches are moved individually, preserving a usable empty source index.
 // NOLINTNEXTLINE(cppcoreguidelines-rvalue-reference-param-not-moved)
 void MftIndex::merge(MftIndex &&other) {
     if (this == &other || !other.data_)
         return;
     if (!data_)
         data_ = std::make_unique<mft_detail::IndexData>();
-    for (auto &[number, record] : other.data_->records)
-        insert_record(*data_, number, std::move(record));
-    other.data_->records.clear();
+    for (auto &batch : other.data_->batches)
+        data_->batches.push_back(std::move(batch));
+    other.data_ = std::make_unique<mft_detail::IndexData>();
 }
 
 } // namespace dafree

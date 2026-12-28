@@ -35,15 +35,15 @@ jobs:
     name: Lint, types, stubs
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
           cache: pip
           cache-dependency-path: |
             requirements/*.txt
             pyproject.toml
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .deps
           key: deps-${{ runner.os }}-${{ hashFiles('cmake/Dependencies.cmake') }}
@@ -57,7 +57,7 @@ jobs:
         run: |
           python -m pip install clang-format==19.1.7
           git ls-files -z '*.cpp' '*.hpp' | xargs -0 clang-format --dry-run -Werror
-      - uses: crate-ci/typos@v1
+      - uses: crate-ci/typos@530a344fe896d73d3051f14d9985d10463c95fba # v1.53.0
       - run: mypy
       - name: Native stubs are current
         run: |
@@ -83,19 +83,19 @@ jobs:
       group: ${{ matrix.os == 'macos-26' && 'macos-arm64-validation' || format('cpp-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
       queue: max
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .deps
           key: deps-${{ runner.os }}-${{ hashFiles('cmake/Dependencies.cmake') }}
-      - uses: hendrikmuhs/ccache-action@v1.2
+      - uses: hendrikmuhs/ccache-action@d13549f86cd58e3d99fb3f66158fef93990948af # v1.2.28
         with:
           key: cpp-${{ matrix.os }}
           variant: ${{ runner.os == 'Windows' && 'sccache' || 'ccache' }}
-      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         if: runner.os == 'Windows'
       - name: Install CMake and Ninja
         run: python -m pip install cmake ninja Babel
@@ -121,7 +121,7 @@ jobs:
         run: |
           capture=$(python -m tests.native.capture_mft ./build/dev/core/dafree_capture_mft.exe)
           echo "DAFREE_MFT_CAPTURE=$capture" >> "$GITHUB_ENV"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: runner.os == 'Windows'
         with:
           name: mft-captured-fixture
@@ -154,8 +154,8 @@ jobs:
       group: ${{ matrix.os == 'macos-26' && 'macos-arm64-validation' || format('python-{0}-{1}-{2}-{3}', github.run_id, github.run_attempt, matrix.os, matrix.python) }}
       queue: max
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
           allow-prereleases: true
@@ -199,7 +199,7 @@ jobs:
           python -m pip install --no-deps --force-reinstall ".[gui]" -Cbuild-dir=build/gui-scroll-release
           python -m pytest tests/perf/test_tree_scroll.py -m slow -s -o junit_family=xunit1 --junitxml=scroll-junit.xml
       - name: Retain every GUI repaint sample
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && env.DAFREE_FULL_CI == 'true' && ((runner.os == 'Linux' && matrix.python == '3.12') || (github.event_name == 'schedule' && runner.os != 'Linux'))
         with:
           name: gui-scroll-${{ matrix.os }}-${{ matrix.python }}
@@ -208,7 +208,7 @@ jobs:
       - name: Summary
         if: always()
         run: python tools/junit_summary.py py-junit.xml >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: python-reports-${{ matrix.os }}-${{ matrix.python }}
@@ -221,8 +221,8 @@ jobs:
     needs: lint
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Install build tools
@@ -269,8 +269,8 @@ jobs:
     env:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
           cache: pip
@@ -285,6 +285,12 @@ jobs:
         run: |
           python -m pip install --require-hashes -r requirements/dev.txt
           python -m pip install ".[gui]" cmake ninja gcovr==8.8
+      - name: Instrument the extension so that Python tests count for native coverage
+        if: runner.os == 'Linux'
+        run: |
+          python -m pip install --no-deps --force-reinstall . -Cbuild-dir=build/coverage-extension \
+            -Cinstall.strip=false -Ccmake.build-type=Debug \
+            -Ccmake.define.DAFREE_COVERAGE=ON -Ccmake.define.DAFREE_BUILD_TESTS=OFF
       - name: Python correctness suites with coverage
         run: |
           python -m coverage run --parallel-mode -m pytest -m "not slow" \
@@ -295,11 +301,13 @@ jobs:
           python -m coverage xml -o coverage-py.xml
           python -m coverage report --skip-covered --fail-under=85
           python -m coverage report --include="src/dafree/api/*,src/dafree/settings.py,src/dafree/paths.py" --fail-under=85
+          python -m coverage report --include="src/dafree/actions/*" --fail-under=95
+          python -m coverage report --include="src/dafree/query/*,src/dafree/schedule/*,src/dafree/report/*" --fail-under=85
           python -m coverage report --include="src/dafree/cli/*" --fail-under=80
           python -m coverage report --include="src/dafree/gui/*" --fail-under=70
           python -m coverage report --skip-covered >> "$GITHUB_STEP_SUMMARY"
       - name: Retain Python coverage reports
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: python-coverage-${{ matrix.os }}
@@ -329,7 +337,16 @@ jobs:
           gcovr --root . --add-tracefile build/coverage-data.json \
             --filter 'core/(src/scan/|include/dafree/(scan|scan_types|backend)\.hpp$)' \
             --print-summary --fail-under-line 85
-      - uses: actions/upload-artifact@v7
+      - name: Enforce native line coverage from native and Python tests
+        if: runner.os == 'Linux'
+        run: |
+          gcovr --root . --filter 'core/src/' --json build/coverage-all.json \
+            build/coverage build/coverage-extension
+          check() { gcovr --root . --add-tracefile build/coverage-all.json --filter "$1" --print-summary --fail-under-line "$2"; }
+          check 'core/src/(model|scan|view|analysis|io|viz|mft)/' 85
+          check 'core/src/platform/(posix|linux)/' 75
+          check 'core/src/platform/posix/remove_tree\.cpp$' 90
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && runner.os == 'Linux'
         with:
           name: native-coverage
@@ -353,8 +370,8 @@ jobs:
     needs: lint
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Install build tools
@@ -376,8 +393,8 @@ jobs:
     needs: lint
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Install build tools
@@ -412,10 +429,10 @@ jobs:
       group: ${{ matrix.os == 'macos-26' && 'macos-arm64-validation' || format('wheels-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
       queue: max
     steps:
-      - uses: actions/checkout@v7
-      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         if: runner.os == 'Windows'
-      - uses: pypa/cibuildwheel@v4.3.5
+      - uses: pypa/cibuildwheel@f9b966cfadf4109556cadc5bb39ddb72d0ce664e # v4.3.5
         env:
           # The Windows MFT tests launch the installed CLI with a restricted token.
           CIBW_TEST_COMMAND_WINDOWS: 'python "{project}/tools/wheel_smoke.py"'
@@ -428,7 +445,7 @@ jobs:
       - name: Run installed-wheel tests on Windows
         if: runner.os == 'Windows'
         run: python tools/test_windows_wheel.py wheelhouse
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wheel-${{ matrix.os }}
           path: wheelhouse/*.whl
@@ -439,8 +456,8 @@ jobs:
     name: Security and dependency licenses
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
           cache: pip
@@ -463,8 +480,8 @@ jobs:
     name: Documentation
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
           cache: pip
@@ -497,7 +514,7 @@ jobs:
           if missing:
               raise SystemExit(f"Missing CLI reference headings: {', '.join(missing)}")
           PY
-      - uses: lycheeverse/lychee-action@v2
+      - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           args: --offline --no-progress 'docs/**/*.md' README.md CONTRIBUTING.md
           fail: true
@@ -507,8 +524,8 @@ jobs:
     needs: lint
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Install build tools
@@ -528,7 +545,7 @@ jobs:
             --benchmark_min_time=0.2s --benchmark_repetitions=5 \
             --benchmark_out=build/snapshot-bench.json --benchmark_out_format=json
           python -m tools.snapshot_bench_check build/snapshot-bench.json
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: view-benchmarks
@@ -545,10 +562,10 @@ jobs:
     env:
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
       - name: Install build tools
@@ -603,7 +620,7 @@ jobs:
             --summary "$summary" || status=$?
           if [ -f "$summary" ]; then cat "$summary" >> "$GITHUB_STEP_SUMMARY"; fi
           exit "$status"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: scanner-benchmarks
@@ -618,8 +635,8 @@ jobs:
     needs: python
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
           cache: pip
@@ -642,7 +659,7 @@ jobs:
         env:
           DAFREE_FROZEN_EXECUTABLE: ${{ github.workspace }}/dist/frozen-smoke/DiskAnalyzerFree/DiskAnalyzerFree
         run: python -m pytest tests/e2e/test_frozen_selftest.py --junitxml=frozen-junit.xml
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: frozen-smoke-linux-results
@@ -657,7 +674,7 @@ jobs:
     permissions:
       pull-requests: read
     steps:
-      - uses: amannn/action-semantic-pull-request@v6
+      - uses: amannn/action-semantic-pull-request@b0fd9c20aede61f407aa35cbbc880859a51ceac5 # v6.1.5
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

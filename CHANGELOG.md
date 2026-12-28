@@ -6,6 +6,12 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Changed
 
+- Added an About window with the version and licenses, and a link to the user guide in the new Help menu.
+
+- Added a user guide with screenshots, an architecture overview and a Python API reference, and brought the README up to date.
+
+- Sorting a million rows by name or extension is more than 20 times faster, folder totals take about half the time, name patterns filter faster, fast NTFS scans process records about three times faster with less memory, and commands start faster because each one loads only what it needs.
+
 - Improved keyboard and screen-reader access: Tab reaches every control, focus is always visible, the Treemap has keyboard navigation, and dialogs fit a 1080p screen at 200% scale.
 
 - Updated the optional PDF dependency to pypdf 7.2.0 for the security audit finding.
@@ -53,6 +59,10 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 - Refreshed CI actions and the locked development/documentation dependencies after reviewing the pending automated update PRs.
 
 ### Fixed
+
+- Items that are already in the Trash or Recycle Bin can no longer be moved there again. This reported success, freed no space and lost the original location.
+
+- The packaged app contains the license texts of Python and every bundled package.
 
 - Changing the theme updates windows that are already open. Labels, lists and buttons used to keep the old colours until a restart.
 

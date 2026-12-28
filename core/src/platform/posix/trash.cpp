@@ -115,12 +115,20 @@ auto is_within(std::string_view path, std::string_view directory) -> bool {
             path[directory.size()] == '/');
 }
 
+// Trashing an entry again would free nothing and replace the record of its original place.
+void refuse_trashed(const PathCapture &source, std::string_view trash) {
+    if (is_within(source.path, trash))
+        throw IoError(source.path, IssueKind::InvalidName, "the entry is already in the trash");
+}
+
 #ifdef __APPLE__
 auto find_trash(const PathCapture &source, const TrashLocations &locations, bool dry_run)
     -> TrashDestination {
     auto home = detail::open_action_path({.root = locations.home, .relative = {}});
     if (home.capture.root.dev == source.entry.dev) {
-        if (is_within(child_path(locations.home, ".Trash"), source.path))
+        const auto trash = child_path(locations.home, ".Trash");
+        refuse_trashed(source, trash);
+        if (is_within(trash, source.path))
             fail(source.path, EINVAL);
         return {open_trash_directory(home.parent.get(), ".Trash", locations.home, dry_run, true)};
     }
@@ -130,7 +138,9 @@ auto find_trash(const PathCapture &source, const TrashLocations &locations, bool
     auto top = detail::open_action_path({.root = mount, .relative = {}});
     if (top.capture.root.dev != source.entry.dev)
         fail(source.path, EXDEV);
-    if (is_within(child_path(mount, ".Trashes"), source.path))
+    const auto trash = child_path(mount, ".Trashes");
+    refuse_trashed(source, trash);
+    if (is_within(trash, source.path))
         fail(source.path, EINVAL);
     auto shared = detail::open_action_directory(top.parent.get(), ".Trashes", mount);
     return {open_trash_directory(shared.get(), std::to_string(::geteuid()), mount, dry_run, true)};
@@ -152,7 +162,9 @@ auto find_trash(const PathCapture &source, const TrashLocations &locations, bool
                                                   : std::string(locations.data_home);
     auto probe = open_data_directory(data, true);
     if (same_device(probe, source.entry.dev, data)) {
-        if (is_within(child_path(data, "Trash"), source.path))
+        const auto trash = child_path(data, "Trash");
+        refuse_trashed(source, trash);
+        if (is_within(trash, source.path))
             fail(source.path, EINVAL);
         auto user_data =
             dry_run || probe.exists ? std::move(probe) : open_data_directory(data, false);
@@ -173,6 +185,9 @@ auto find_trash(const PathCapture &source, const TrashLocations &locations, bool
     if (relative.starts_with('/'))
         relative.erase(0, 1);
     const auto shared_path = child_path(mount, ".Trash");
+    const auto private_path = child_path(mount, ".Trash-" + uid);
+    refuse_trashed(source, shared_path);
+    refuse_trashed(source, private_path);
     if (!is_within(shared_path, source.path)) {
         try {
             auto shared = detail::open_action_directory(top.parent.get(), ".Trash", shared_path);
@@ -185,7 +200,7 @@ auto find_trash(const PathCapture &source, const TrashLocations &locations, bool
             // A shared trash that is missing or unusable does not preclude the private form.
         }
     }
-    if (is_within(child_path(mount, ".Trash-" + uid), source.path))
+    if (is_within(private_path, source.path))
         fail(source.path, EINVAL);
     auto root = open_trash_directory(top.parent.get(), ".Trash-" + uid, mount, dry_run, true);
     return trash_subdirectories(std::move(root), std::move(relative), dry_run);

@@ -2,12 +2,18 @@
 
 import hashlib
 import importlib.util
+import io
 import json
+import struct
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
+
+from tools import gen_fixtures, perf_measure
+from tools.perf_measure import file_table_extents
 
 ROOT = Path(__file__).parents[2]
 SMALL_NODES = 1000
@@ -382,3 +388,178 @@ def test_executable_comparison_enforces_relative_limits(
         rss_threshold_pct=10,
     )
     assert result.regression is regression
+
+
+_TARGETS = """
+[[target]]
+id = "start"
+area = "Command line"
+metric = "Start"
+unit = "ms"
+limit = 300
+scaled = true
+
+[[target]]
+id = "rate"
+area = "Duplicates"
+metric = "Rate"
+unit = "files/s"
+limit = 1000
+better = "higher"
+scaled = true
+
+[[target]]
+id = "sort"
+benchmark = "BM_Sort1M/1"
+area = "Desktop"
+metric = "Sort"
+unit = "ms"
+limit = { linux = 100 }
+
+[[target]]
+id = "scan"
+area = "MFT scan"
+metric = "Records"
+unit = "s"
+limit = 3
+read = "only_read"
+read_included = 0.5
+reference = "other_reader"
+reference_ratio = 1.5
+"""
+
+
+def _perf_check(
+    tmp_path: Path, *, platform: str = "linux", factor: float = 2.0, **changes: object
+) -> subprocess.CompletedProcess[str]:
+    values = {"start": 600.0, "rate": 500.0, "scan": 3.0} | changes
+    report = {
+        "platform": platform,
+        "runner_factor": factor,
+        "values": {name: value for name, value in values.items() if value is not None},
+        "benchmarks": {"BM_Sort1M/1/real_time": 100.0, "BM_Sort1M/10/real_time": 9999.0},
+    }
+    path, targets = tmp_path / "report.json", tmp_path / "targets.toml"
+    path.write_text(json.dumps(report), encoding="utf-8")
+    targets.write_text(_TARGETS, encoding="utf-8")
+    return _run("perf_check.py", str(path), "--targets", str(targets))
+
+
+def test_perf_check_scales_limits_in_both_directions(tmp_path: Path) -> None:
+    """A runner twice as slow gets twice the time and half the rate, but no more."""
+    result = _perf_check(tmp_path)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert _perf_check(tmp_path, start=600.1).returncode == 1
+    assert _perf_check(tmp_path, rate=499.9).returncode == 1
+    assert _perf_check(tmp_path, factor=1.0).returncode == 1
+
+
+def test_perf_check_allows_for_the_time_that_only_reading_took(tmp_path: Path) -> None:
+    assert _perf_check(tmp_path, scan=3.1).returncode == 1
+    assert _perf_check(tmp_path, scan=3.1, only_read=0.4).returncode == 1
+    assert _perf_check(tmp_path, scan=10.9, only_read=8.5).returncode == 0
+    assert _perf_check(tmp_path, scan=11.1, only_read=8.5).returncode == 1
+
+
+def test_perf_check_compares_with_another_reader(tmp_path: Path) -> None:
+    """A slow computer gets more time and a fast one gets less than the fixed limit."""
+    assert _perf_check(tmp_path, scan=12.0, other_reader=8.0).returncode == 0
+    assert _perf_check(tmp_path, scan=12.1, other_reader=8.0).returncode == 1
+    assert _perf_check(tmp_path, scan=1.6, other_reader=1.0).returncode == 1
+    assert _perf_check(tmp_path, scan=1.0, other_reader=float("nan")).returncode == 1
+
+
+def test_paired_samples_time_the_reader_around_each_scan(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Every scan has a reader time for the same folders from the same moment."""
+    targets = [tmp_path / name for name in ("a", "b")]
+    for target in targets:
+        target.mkdir()
+        (target / "file").touch()
+    calls: list[str] = []
+    monkeypatch.setattr(perf_measure, "_run", lambda command: calls.append(command[-1]))
+
+    def scan(paths: list[Path], runs: int) -> list[float]:
+        calls.append("scan")
+        return [1.0] * runs if paths == targets else []
+
+    monkeypatch.setattr(perf_measure, "_scan_samples", scan)
+    scans, readers = perf_measure._paired_samples(targets, 2)
+    assert scans == [1.0, 1.0]
+    assert len(readers) == len(scans) and min(readers) > 0
+    both = {str(target) for target in targets}
+    assert [set(calls[index : index + 2]) for index in (0, 3, 5, 8)] == [both] * 4
+    assert (calls[2], calls[7]) == ("scan", "scan")
+
+
+def test_macos_scans_folders_that_fit_in_the_metadata_cache(tmp_path: Path) -> None:
+    fixture = tmp_path / "fixture"
+    gen_fixtures.generate_fixtures("small", fixture)
+    assert perf_measure._warm_targets(fixture, "linux") == [fixture]
+    folders = perf_measure._warm_targets(fixture, "darwin")
+    assert len(folders) == perf_measure.CACHED_FOLDERS
+    assert all(path.is_dir() and path.parent.name == "d00000001" for path in folders)
+
+
+def test_perf_check_shows_the_uncached_scan_without_checking_it(tmp_path: Path) -> None:
+    result = _perf_check(tmp_path, walk_scan_uncached=99.0)
+    assert result.returncode == 0
+    assert "Not checked: 1M entries that exceed the metadata cache, 99 s" in result.stdout
+
+
+def test_file_table_extents_follow_fragments_and_fixups() -> None:
+    """A small volume with 4 KB clusters and a table in three parts, one of them earlier."""
+    boot = bytearray(4096)
+    boot[3:11] = b"NTFS    "
+    struct.pack_into("<HB", boot, 11, 512, 8)
+    struct.pack_into("<Q", boot, 48, 5)
+    record = bytearray(4096)
+    record[:4] = b"FILE"
+    struct.pack_into("<HH", record, 4, 48, 3)
+    struct.pack_into("<H", record, 20, 56)
+    struct.pack_into("<II", record, 56, 0x10, 400)
+    struct.pack_into("<II", record, 456, 0x80, 120)
+    struct.pack_into("<H", record, 456 + 32, 46)
+    # Runs of 16, 300 and 2 clusters at 5, 1005 and 905. The first run crosses a block end.
+    record[502:514] = bytes([0x11, 16, 5, 0x22, 0x2C, 0x01, 0xE8, 0x03, 0x11, 2, 0x9C, 0])
+    struct.pack_into("<HHH", record, 48, 7, *struct.unpack_from("<H", record, 510), 0)
+    record[510:512] = record[1022:1024] = struct.pack("<H", 7)
+    volume = io.BytesIO(bytes(boot) + bytes(4 * 4096) + bytes(record))
+    assert file_table_extents(volume) == [
+        (5 * 4096, 16 * 4096),
+        (1005 * 4096, 300 * 4096),
+        (905 * 4096, 2 * 4096),
+    ]
+
+
+def test_perf_check_requires_every_measurement(tmp_path: Path) -> None:
+    """A measurement that silently disappears must not look like a pass."""
+    result = _perf_check(tmp_path, start=None)
+    assert result.returncode == 1
+    assert "missing" in result.stdout
+    assert _perf_check(tmp_path, start=float("nan")).returncode == 1
+    invalid = 2
+    assert _perf_check(tmp_path, factor=0.5).returncode == invalid
+
+
+def test_perf_check_skips_targets_of_other_platforms(tmp_path: Path) -> None:
+    result = _perf_check(tmp_path, platform="darwin")
+    assert result.returncode == 0
+    assert "Sort" not in result.stdout
+
+
+def test_perf_targets_name_existing_measurements() -> None:
+    """Each target reads a value that the tools or the native benchmarks produce."""
+    targets = tomllib.loads((ROOT / "tests" / "perf" / "targets.toml").read_text(encoding="utf-8"))
+    measure = (ROOT / "tools" / "perf_measure.py").read_text(encoding="utf-8")
+    native = "".join(
+        path.read_text(encoding="utf-8") for path in (ROOT / "core" / "bench").glob("*.cpp")
+    )
+    names = [target["id"] for target in targets["target"]]
+    assert len(names) == len(set(names))
+    for target in targets["target"]:
+        if "benchmark" in target:
+            assert f"BENCHMARK({target['benchmark'].split('/')[0]})" in native
+        else:
+            assert f'"{target["id"]}"' in measure

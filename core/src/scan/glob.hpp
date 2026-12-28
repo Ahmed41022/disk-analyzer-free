@@ -29,7 +29,11 @@ class CompiledGlob {
         bool negated = false;
         std::vector<std::pair<char32_t, char32_t>> ranges;
     };
+    [[nodiscard]] bool matches_simple(std::string_view input) const;
+
     std::vector<Token> tokens_;
+    /// Only literals, `?` and single `*`, whose names need no general matcher.
+    bool simple_ = false;
     bool ignore_case_ = false;
 };
 

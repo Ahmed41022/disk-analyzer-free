@@ -1922,3 +1922,20 @@ msgstr "Network volume: {path}"
 #, python-brace-format
 msgid "Hard disk: {path}"
 msgstr "Hard disk: {path}"
+
+msgid "User guide"
+msgstr "User guide"
+
+msgid "About Disk Analyzer Free"
+msgstr "About Disk Analyzer Free"
+
+#, python-brace-format
+msgid "Disk Analyzer Free {version}"
+msgstr "Disk Analyzer Free {version}"
+
+msgid "Licenses"
+msgstr "Licenses"
+
+#, python-brace-format
+msgid "Free and open source software under the MIT License.\n\nThe app uses Qt {version} under the LGPL-3.0 and other open source software."
+msgstr "Free and open source software under the MIT License.\n\nThe app uses Qt {version} under the LGPL-3.0 and other open source software."

@@ -1,33 +1,41 @@
 """Command line entry point for Disk Analyzer Free."""
 
+from __future__ import annotations
+
 import tomllib
 from dataclasses import dataclass
+from importlib import import_module
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal, cast
 
 import click
 from click.core import ParameterSource
 
-from dafree import __version__, api, i18n
-from dafree.cli.commands.age import age_command
-from dafree.cli.commands.completion import completion_command
-from dafree.cli.commands.config import config_command
-from dafree.cli.commands.delete import delete_command
-from dafree.cli.commands.diff import diff_command
-from dafree.cli.commands.dupes import dupes_command
-from dafree.cli.commands.empty import empty_command
-from dafree.cli.commands.export import export_command
-from dafree.cli.commands.find import find_command
-from dafree.cli.commands.mv import mv_command
-from dafree.cli.commands.scan import scan_command
-from dafree.cli.commands.schedule import schedule_command
-from dafree.cli.commands.snapshot import snapshot_command
-from dafree.cli.commands.top import top_command
-from dafree.cli.commands.types import types_command
 from dafree.cli.exit_codes import Exit
-from dafree.cli.output import OutputFormat, output_format, use_color
 from dafree.cli.progress import interrupt
-from dafree.paths import detect, using_paths
+
+if TYPE_CHECKING:
+    from dafree import api
+    from dafree.cli.output import OutputFormat
+
+# Commands load on first use; importing all of them made every start several times slower.
+_COMMANDS = (
+    "age",
+    "completion",
+    "config",
+    "delete",
+    "diff",
+    "dupes",
+    "empty",
+    "export",
+    "find",
+    "mv",
+    "scan",
+    "schedule",
+    "snapshot",
+    "top",
+    "types",
+)
 
 
 @dataclass(frozen=True)
@@ -46,14 +54,14 @@ class CliState:
     portable: bool
 
 
-_UNITS = dict(
-    auto=api.UnitMode.AUTO,
-    b=api.UnitMode.BYTES,
-    kb=api.UnitMode.KILO,
-    mb=api.UnitMode.MEGA,
-    gb=api.UnitMode.GIGA,
-    tb=api.UnitMode.TERA,
-)
+_UNITS = {
+    "auto": "AUTO",
+    "b": "BYTES",
+    "kb": "KILO",
+    "mb": "MEGA",
+    "gb": "GIGA",
+    "tb": "TERA",
+}
 
 
 def _config_defaults(ctx: click.Context, param: click.Parameter, path: Path | None) -> Path | None:
@@ -80,11 +88,39 @@ def _config_defaults(ctx: click.Context, param: click.Parameter, path: Path | No
     return path
 
 
+def _print_version(ctx: click.Context, param: click.Parameter, value: bool) -> None:
+    """Read the version that the build recorded, without loading the native module."""
+    if not value or ctx.resilient_parsing:
+        return
+    try:
+        version = import_module("dafree._version").VERSION
+    except ModuleNotFoundError:
+        # A source tree that was not installed has only the native module's version.
+        version = import_module("dafree.api").__version__
+    click.echo(f"dafree, version {version}")
+    ctx.exit()
+
+
 class _CliGroup(click.Group):
+    def list_commands(self, ctx: click.Context) -> list[str]:
+        """List every command without importing its module."""
+        return sorted({*super().list_commands(ctx), *_COMMANDS})
+
+    def get_command(self, ctx: click.Context, cmd_name: str) -> click.Command | None:
+        """Import a command's module when it is first requested."""
+        command = super().get_command(ctx, cmd_name)
+        if command is None and cmd_name in _COMMANDS:
+            module = import_module(f"dafree.cli.commands.{cmd_name}")
+            command = cast(click.Command, getattr(module, f"{cmd_name}_command"))
+            self.add_command(command)
+        return command
+
     def invoke(self, ctx: click.Context) -> object:
+        from dafree.api import DafreeError  # noqa: PLC0415 -- --version needs no native module.
+
         try:
             return super().invoke(ctx)
-        except api.DafreeError as error:
+        except DafreeError as error:
             raise click.ClickException(str(error)) from error
         except KeyboardInterrupt:
             interrupt(ctx)
@@ -92,7 +128,14 @@ class _CliGroup(click.Group):
 
 
 @click.group(cls=_CliGroup)
-@click.version_option(version=__version__, prog_name="dafree")
+@click.option(
+    "--version",
+    is_flag=True,
+    is_eager=True,
+    expose_value=False,
+    callback=_print_version,
+    help="Show the version and exit.",
+)
 @click.option("--format", "format_", type=click.Choice(["table", "json", "ndjson", "csv"]))
 @click.option("--units", type=click.Choice(list(_UNITS)), default="auto", show_default=True)
 @click.option("--si", is_flag=True, help="Use decimal SI units.")
@@ -131,6 +174,11 @@ def cli(  # noqa: PLR0913 -- Click supplies each declared global option by name.
     portable: bool,
 ) -> None:
     """Inspect disk usage from the command line or desktop interface."""
+    # --help and --version finish before this function, so they skip these imports.
+    from dafree import api, i18n  # noqa: PLC0415
+    from dafree.cli.output import output_format, use_color  # noqa: PLC0415
+    from dafree.paths import detect, using_paths  # noqa: PLC0415
+
     if si and iec_labels:
         explicit_si = ctx.get_parameter_source("si") == ParameterSource.COMMANDLINE
         explicit_iec = ctx.get_parameter_source("iec_labels") == ParameterSource.COMMANDLINE
@@ -155,7 +203,7 @@ def cli(  # noqa: PLR0913 -- Click supplies each declared global option by name.
     ctx.color = color
     ctx.obj = CliState(
         resolved_format,
-        _UNITS[units],
+        api.UnitMode[_UNITS[units]],
         api.UnitStyle(system),
         color,
         selected_locale,
@@ -183,23 +231,6 @@ def gui_command(ctx: click.Context) -> None:
         ) from error
 
     ctx.exit(exit_code)
-
-
-cli.add_command(completion_command)
-cli.add_command(config_command)
-cli.add_command(scan_command)
-cli.add_command(snapshot_command)
-cli.add_command(schedule_command)
-cli.add_command(top_command)
-cli.add_command(types_command)
-cli.add_command(age_command)
-cli.add_command(find_command)
-cli.add_command(diff_command)
-cli.add_command(dupes_command)
-cli.add_command(empty_command)
-cli.add_command(export_command)
-cli.add_command(delete_command)
-cli.add_command(mv_command)
 
 
 def main(argv: list[str] | None = None) -> int:

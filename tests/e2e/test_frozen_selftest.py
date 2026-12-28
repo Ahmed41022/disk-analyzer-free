@@ -106,7 +106,12 @@ def test_frozen_selftest(unicode_scan_target: tuple[Path, int]) -> None:
         resources = launchers.parent / "Resources" if sys.platform == "darwin" else launchers
         licenses = resources / "licenses"
         assert "Copyright" in (licenses / "pypdf-LICENSE.txt").read_text(encoding="utf-8")
-        assert "BSD-3-Clause" in (licenses / "THIRD_PARTY_NOTICES.txt").read_text(encoding="utf-8")
+        notices = (licenses / "THIRD_PARTY_NOTICES.txt").read_text(encoding="utf-8")
+        assert "BSD-3-Clause" in notices
+        for package in ("click", "rich", "platformdirs", "send2trash", "tomli-w", "pygments"):
+            assert f"\n{package} " in notices
+            assert list((licenses / "python").glob(f"{package}-LICENSE*")), package
+        assert (licenses / "python" / "Python-LICENSE.txt").is_file()
     target, size = unicode_scan_target
     completed, payload = _run_self_test(target, size)
     _assert_result(

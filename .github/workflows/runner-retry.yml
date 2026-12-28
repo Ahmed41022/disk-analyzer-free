@@ -7,7 +7,7 @@ name: Retry unassigned runners
 # aggregate gate is one of those provisioning failures. See D-0103.
 on:
   workflow_run:
-    workflows: [CI, Release bundle verification]
+    workflows: [CI, Nightly, Release bundle verification]
     types: [completed]
 
 permissions:

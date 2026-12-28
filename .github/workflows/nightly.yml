@@ -7,6 +7,8 @@ on:
     paths:
       - '.github/workflows/nightly.yml'
       - 'core/fuzz/**'
+      - 'tests/perf/**'
+      - 'tools/perf_*.py'
   workflow_dispatch:
 
 permissions:
@@ -34,8 +36,8 @@ jobs:
       FUZZ_MAX_LEN: ${{ matrix.max_len }}
       UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - name: Install build tools
@@ -44,7 +46,7 @@ jobs:
         run: |
           cmake --preset fuzz -DCMAKE_CXX_COMPILER=clang++
           cmake --build build/fuzz --target "fuzz_${FUZZ_TARGET}" --parallel 3
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/fuzz-corpus/${{ matrix.target }}
           key: fuzz-${{ runner.os }}-${{ matrix.target }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -77,7 +79,7 @@ jobs:
               printf '```\n'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: fuzz-crash-${{ matrix.target }}-${{ github.run_attempt }}
@@ -105,8 +107,8 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
           cache: pip
@@ -137,7 +139,7 @@ jobs:
       - name: Summarize property failures
         if: failure()
         run: python tools/junit_summary.py property-junit-*.xml >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: property-reports-${{ matrix.os }}-${{ github.run_attempt }}
@@ -194,19 +196,121 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  perf:
+    name: Performance targets (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-26]
+    concurrency:
+      group: ${{ matrix.os == 'macos-26' && 'macos-arm64-validation' || format('nightly-perf-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
+      queue: max
+    env:
+      PYTHONUTF8: "1"
+      QT_QPA_PLATFORM: offscreen
+      CMAKE_BUILD_PARALLEL_LEVEL: "3"
+      SKBUILD_CMAKE_BUILD_TYPE: Release
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements/freeze.txt
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+        if: runner.os == 'Windows'
+      - name: Install Qt system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libdbus-1-3 libegl1 libfontconfig1 libxkbcommon0 fonts-dejavu-core
+      - name: Install locked freezing tools
+        run: python -m pip install --require-hashes -r requirements/freeze.txt
+      - name: Select the MSVC compiler
+        if: runner.os == 'Windows'
+        run: |
+          {
+            echo "CMAKE_GENERATOR=Ninja"
+            echo "CC=cl"
+            echo "CXX=cl"
+          } >> "$GITHUB_ENV"
+      - name: Build and install the release wheel
+        run: |
+          python -m pip wheel . --no-deps --wheel-dir dist/perf-wheel
+          python -m pip install "$(ls dist/perf-wheel/*.whl)[gui]" pytest pytest-qt pytest-timeout
+      - name: Freeze the desktop application
+        run: python tools/dist/build_frozen.py --out dist/perf-frozen
+      # Spotlight otherwise indexes the new files with up to two of the three cores for minutes.
+      - name: Stop indexing on the Mac
+        if: runner.os == 'macOS'
+        run: sudo mdutil -a -i off
+      - name: Build the native benchmarks and the test files
+        run: |
+          cmake --preset bench -DDAFREE_BUILD_TESTS=OFF
+          cmake --build build/bench --target dafree_bench
+          python tools/gen_fixtures.py --preset ci_500k --out "$RUNNER_TEMP/fx" > /dev/null
+      # Hosted Macs can be busy with other processes for minutes. One measured a load of 32 on
+      # 3 cores and scrolled four times slower than an idle one. Measure anyway after 10 minutes.
+      - name: Wait until the Mac is idle
+        if: runner.os == 'macOS'
+        run: |
+          for _ in $(seq 40); do
+            load=$(sysctl -n vm.loadavg)
+            echo "$(date +%T) load $load"
+            if awk -v cores="$(sysctl -n hw.ncpu)" '{ exit !($2 < cores) }' <<< "$load"; then break; fi
+            sleep 15
+          done
+      - name: Run the native benchmarks
+        run: |
+          suffix=${{ runner.os == 'Windows' && '.exe' || '' }}
+          ./build/bench/core/bench/dafree_bench$suffix \
+            --benchmark_filter='BM_(Aggregate|SaveLoad1M|Expand100kChildren|RowsWindow10M|Sort1M|Filter1M|MftParse1M|Layout50k|Render1920x1080Cushion)' \
+            --benchmark_min_time=0.2s --benchmark_repetitions=5 \
+            --benchmark_enable_random_interleaving=true \
+            --benchmark_out=build/perf-bench.json --benchmark_out_format=json
+      - name: Measure scans, the desktop, hashing and startup
+        run: |
+          extra=()
+          # The system drive is always NTFS; other runner drives can use ReFS.
+          if [ "$RUNNER_OS" = Windows ]; then extra=(--mft "$SYSTEMDRIVE\\"); fi
+          python -m tools.perf_measure --fixture "$RUNNER_TEMP/fx" "${extra[@]}" \
+            --bundle dist/perf-frozen/DiskAnalyzerFree --wheel dist/perf-wheel/*.whl \
+            --benchmarks build/perf-bench.json --out build/perf-report.json
+      - name: Check every target
+        run: python -m tools.perf_check build/perf-report.json --summary "$GITHUB_STEP_SUMMARY"
+      - name: Check scrolling through 10 million rows
+        if: success() || failure()
+        run: python -m pytest tests/perf/test_tree_scroll.py -m slow -s
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: performance-${{ matrix.os }}-${{ github.run_attempt }}
+          path: |
+            build/perf-bench.json
+            build/perf-report.json
+          if-no-files-found: warn
+          retention-days: 30
+
   report-failure:
     if: >-
       always() && github.ref == 'refs/heads/main' &&
       (contains(needs.*.result, 'failure') ||
        (needs.fuzz.result == 'success' && needs.property-long.result == 'success' &&
-        needs.portable-e2e.result == 'success'))
-    needs: [fuzz, property-long, portable-e2e]
+        needs.portable-e2e.result == 'success' && needs.perf.result == 'success'))
+    needs: [fuzz, property-long, portable-e2e, perf]
     runs-on: ubuntu-24.04
     permissions:
       actions: read
       issues: write
     steps:
-      - uses: actions/github-script@v9
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           NIGHTLY_RESULT: ${{ contains(needs.*.result, 'failure') && 'failure' || 'success' }}
         with:

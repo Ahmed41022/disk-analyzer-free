@@ -259,7 +259,7 @@ known fields, receive v1 defaults, and are upgraded on the next explicit save.
 Preferences include theme (`system`, `light`, `dark`), locale, unit mode/style,
 column visibility/width/order, scan defaults, duplicate defaults, window geometry,
 shortcuts, and treemap defaults. Recent targets retain at most ten entries, most
-recent first. These preferences do not enable features from deferred tasks.
+recent first.
 Portable mode stores settings beside the executable in `data/settings.json`.
 If portable storage cannot be used, a warning is displayed and normal
 application folders are used for the session. See [portable mode](guide/portable.md).

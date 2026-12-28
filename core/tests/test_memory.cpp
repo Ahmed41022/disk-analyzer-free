@@ -1,12 +1,15 @@
 #include "../src/testing/counting_alloc.hpp"
+#include "../src/testing/mft_records.hpp"
 #include "../src/testing/mock_tree.hpp"
 #include "dafree/scan.hpp"
 
 #include <doctest/doctest.h>
 
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <new>
+#include <thread>
 
 namespace {
 
@@ -74,6 +77,30 @@ TEST_CASE("builder_small_batches_reuse_allocations") {
     CHECK(tree.counts(1).dirs == batches);
 }
 
+TEST_CASE("allocation_calls_ignore_other_threads") {
+    std::size_t other_calls = 0;
+    std::atomic<bool> start{false}, done{false};
+    std::thread other([&] {
+        while (!start.load())
+            std::this_thread::yield();
+        const auto before = dafree::testing::allocations().calls;
+        ::operator delete(::operator new(64));
+        other_calls = dafree::testing::allocations().calls - before;
+        done.store(true);
+    });
+    const auto before = dafree::testing::allocations().calls;
+    start.store(true);
+    while (!done.load())
+        std::this_thread::yield();
+    const auto after_other = dafree::testing::allocations().calls;
+    ::operator delete(::operator new(64));
+    const auto after_own = dafree::testing::allocations().calls;
+    other.join();
+    CHECK(other_calls == 1);
+    CHECK(after_other == before);
+    CHECK(after_own == before + 1);
+}
+
 TEST_CASE("memory_per_node_steady_le_100") {
     const auto result = measure();
     const auto bytes = static_cast<double>(result.steady) / static_cast<double>(result.nodes);
@@ -86,4 +113,16 @@ TEST_CASE("memory_per_node_peak_le_140") {
     const auto bytes = static_cast<double>(result.peak) / static_cast<double>(result.nodes);
     MESSAGE("peak bytes/node: ", bytes);
     CHECK(bytes <= 140.0);
+}
+
+TEST_CASE("mft_memory_per_record_peak_le_200") {
+    constexpr std::uint64_t records = 1'000'000;
+    const auto baseline = dafree::testing::allocations().live;
+    dafree::testing::reset_allocation_peak();
+    const auto tree = dafree::testing::mft::scan_volume(records, 1);
+    const auto snapshot = dafree::testing::allocations();
+    REQUIRE(tree.size() == dafree::testing::mft::expected_nodes(records));
+    const auto bytes = static_cast<double>(snapshot.peak - baseline) / static_cast<double>(records);
+    MESSAGE("MFT peak bytes/record: ", bytes);
+    CHECK(bytes <= 200.0);
 }

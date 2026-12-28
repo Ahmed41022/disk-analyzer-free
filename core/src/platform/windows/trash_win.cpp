@@ -3,6 +3,7 @@
 
 #include <winternl.h>
 
+#include <algorithm>
 #include <bit>
 #include <cstddef>
 #include <cstring>
@@ -28,6 +29,10 @@ auto open_recycle_directory(const detail::ActionPath &source, std::wstring_view 
     auto root = detail::open_action_component(volume, L"$Recycle.Bin", true);
     if (detail::action_metadata(root.get()).kind != EntryKind::Dir)
         detail::fail(source.capture.path, ERROR_CANT_ACCESS_FILE);
+    // Recycling an entry again would free nothing and replace the record of its original place.
+    if (detail::is_within_directory(source, root.get()))
+        throw IoError(source.capture.path, IssueKind::InvalidName,
+                      "the entry is already in the recycle bin");
     auto bucket = detail::open_action_component(root.get(), detail::action_user_sid(), true,
                                                 FILE_ADD_FILE | FILE_ADD_SUBDIRECTORY);
     const auto identity = detail::action_metadata(bucket.get());
@@ -114,6 +119,15 @@ auto detail::rename_action_entry(HANDLE source, HANDLE directory, std::wstring_v
     const auto result = rename(source, &status, buffer.data(), static_cast<ULONG>(buffer.size()),
                                rename_information);
     return result < 0 ? error(result) : ERROR_SUCCESS;
+}
+
+auto detail::is_within_directory(const ActionPath &path, HANDLE directory) -> bool {
+    const auto expected = remove_identity(action_metadata(directory));
+    const auto matches = [&](const UniqueHandle &handle) {
+        return handle.get() != nullptr && handle.get() != INVALID_HANDLE_VALUE &&
+               same_remove_identity(action_metadata(handle.get()), expected, false);
+    };
+    return matches(path.leaf) || std::ranges::any_of(path.ancestors, matches);
 }
 
 void detail::recycle_in_directory(HANDLE source, HANDLE destination, std::wstring_view original,
