@@ -4,7 +4,8 @@
 
 namespace dafree::testing {
 
-/// Requested C++ heap bytes and successful allocation calls, excluding harness bookkeeping.
+/// Requested C++ heap bytes of the process and successful allocation calls of this thread,
+/// excluding harness bookkeeping. Other threads can allocate at any time.
 struct AllocationSnapshot {
     std::size_t live, peak, calls;
 };
