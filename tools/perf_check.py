@@ -57,6 +57,9 @@ def evaluate(targets: dict[str, object], report: dict[str, object]) -> list[Resu
         higher = better == "higher"
         if target.get("scaled", False):
             limit = limit / factor if higher else limit * factor
+        if "read" in target:
+            # Without this measurement, the original limit applies.
+            limit += max(0.0, values.get(target["read"], 0.0) - target["read_included"])
         value = (
             _benchmark(benchmarks, target["benchmark"])
             if "benchmark" in target
@@ -86,6 +89,10 @@ def render(results: list[Result], report: dict[str, object]) -> str:
             f"| {item.area} | {item.metric} | {value} | {sign} {item.limit:,.4g} {item.unit} "
             f"| {status} |"
         )
+    values = report["values"]
+    if isinstance(values, dict) and "walk_scan_uncached" in values:
+        seconds = values["walk_scan_uncached"]
+        lines += ["", f"Not checked: 1M entries that exceed the metadata cache, {seconds:,.4g} s"]
     return "\n".join(lines) + "\n"
 
 

@@ -15,19 +15,38 @@ measurement cannot affect another.
 
 | Measurement | Method |
 | --- | --- |
-| Walk scan | `dafree scan` over 500,000 generated files and folders, scaled to one million. The first run fills the system's cache and is not counted. |
+| Walk scan | `dafree scan` over 500,000 generated files and folders, scaled to one million. Three groups of three runs, between the other measurements. The first run of each group fills the system's cache and is not counted. macOS uses a part of the same files, as described below. |
 | MFT scan | A scan of the whole system drive on Windows, divided by the number of records in its file table. A separate benchmark parses one million synthetic records without a disk. |
 | Packaged app start | From launching the packaged app with `--self-test` until it exits. This includes showing the window, scanning one file and drawing a treemap. |
 | Progress update | Time on the interface thread for one progress report, including repainting. |
 | Idle CPU | Process CPU time over ten seconds with a finished scan open. |
 | Full hash | Best of four runs over six 128 MiB files that are already cached. |
 | Partial hash | Best of four runs over 4,000 files of 64 KiB. Only the partial stage counts. |
-| Sorting, filtering, treemap, snapshots | Google Benchmark, median of five repetitions. Each sort starts without a cached order. |
+| Sorting, filtering, treemap, snapshots | Google Benchmark, median of five repetitions in random order. Each sort starts without a cached order. |
 
 Hosted runners differ in speed. Before measuring, the tool times a fixed sorting task and
 compares it with the reference computer. The result is a runner factor between 1 and 4.
 Limits marked `scaled` allow that much more time, or that much less throughput. Memory,
 sizes and the limits that the plan already sets for hosted runners are never scaled.
+
+Hosted disks can be many times slower than an SSD, and an MFT scan cannot be faster than
+reading the file table. After the scans, the tool therefore reads the same table without
+parsing it. The limit rises by the time that this took beyond the 0.34 seconds of a disk with
+3 GB/s. The scanner's own share keeps the plan's limit on every machine.
+
+The walk scan target is for a warm scan, which finds all metadata in memory. A hosted Mac
+caches about 9,000 metadata blocks of 4 KiB. The 500,000 entries need about 36,000, so each
+repeated scan read 140 MB from the disk and measured that disk. On macOS, the check therefore
+scans folders with 55,555 of the entries, which need half of the cache. The report also contains the time for
+all entries, without a limit.
+
+Spotlight would index the generated files during the measurements, so the job turns it off.
+Hosted Macs can also be busy with other processes when a job starts. The job waits up to ten
+minutes until the load is below the number of cores. The limits stay the same.
+
+A hosted computer can also slow down for a few seconds. One run needed 453, 332, 413, 143 and
+170 ms for the same filter. Scans and benchmark repetitions are therefore spread over the
+job, so a short slowdown affects few samples of each median.
 
 ## Results
 

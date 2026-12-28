@@ -41,10 +41,29 @@ key against the comparison. Import commands on first use. The build writes
 `dafree/_version.py`, because `importlib.metadata` took half of the remaining start time.
 
 Divide the MFT time by the volume's record count, because the scanner reads the whole file
-table. The hosted job scans the system drive, which is always NTFS. Keep parsed records in
+table. The hosted job scans the system drive, which is always NTFS. The same code took
+between 2.7 and 8.9 seconds there, although repeated scans on one machine differ by less
+than 2%. Read the same file table without parsing it, and add only the time beyond that of
+the reference disk to the limit. Reading another part of the disk was tried first and did
+not represent the scan. The plan's 3 seconds must still be confirmed on the reference
+computer. Keep parsed records in
 fixed 64-byte form with their text in shared blocks. Look records up by number in an array,
 or in a hash map when a crafted volume has very sparse numbers. A new native test enforces
 the plan's limit of 200 bytes for each record, which nothing had measured before.
+
+On macOS, check the walk scan on folders with 55,555 of the fixture's entries. Three hosted
+runs over all entries took 5.9 to 6.1 seconds, and others 3.2 to 7.5. Repeated scans of all
+entries always read the same 140 MB from the disk, because these Macs cache about 9,000
+metadata blocks (`kern.maxnbuf`). That is not the warm scan of the plan. The smaller folders
+need half of that cache. Raising `kern.maxvnodes` did not reduce the reads. Keep the limit of
+5 seconds. Report the time for all entries without a limit, so a slowdown that only affects
+uncached scans on macOS does not fail the job. Spread the scans and the benchmark repetitions
+over the job, because hosted computers slow down for seconds at a time. Nine hosted Macs then
+took 1.8 to 3.8 seconds. A scan with one thread took 3.7 to 6.6, so on a fast Mac this limit
+only catches a scan that is more than twice as slow.
+
+Fold ASCII letters without the Unicode table. The name filter came within 1% of its limit on
+one Mac and now takes less than half of the time there.
 
 **Alternatives**
 
