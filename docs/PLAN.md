@@ -1115,7 +1115,7 @@ Conventions for every task:
 - **Interface** refers to §2 where the signature is already given; only new signatures are spelled out.
 - **Acceptance** items are automated checks; a task is done only when they pass locally _and_ in CI. Named tests are the exact test names to create (C++ doctest `TEST_CASE("name")`, Python `def test_name`).
 - "3 OSes" = `ubuntu-24.04`, `windows-2025`, `macos-26` ARM64 runners for CI (D-0069).
-- Hosted macOS ARM64 jobs in CI and release bundle verification use one shared provisioning queue. All checks remain required (D-0099).
+- Hosted macOS jobs share five queues, so at most five run at the same time. All checks remain required (D-0131).
 - Python tests run against the _installed_ package (`pip install .[dev,gui]`), never against an in-tree build.
 
 ### M0 — Skeleton and CI

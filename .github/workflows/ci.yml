@@ -80,7 +80,7 @@ jobs:
         os: [ubuntu-24.04, windows-2025, macos-26]
     runs-on: ${{ matrix.os }}
     concurrency:
-      group: ${{ matrix.os == 'macos-26' && 'macos-arm64-validation' || format('cpp-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
+      group: ${{ matrix.os == 'macos-26' && 'macos-lane-1' || format('cpp-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
       queue: max
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -151,7 +151,7 @@ jobs:
           - { os: macos-26, python: "3.14" }
     runs-on: ${{ matrix.os }}
     concurrency:
-      group: ${{ matrix.os == 'macos-26' && 'macos-arm64-validation' || format('python-{0}-{1}-{2}-{3}', github.run_id, github.run_attempt, matrix.os, matrix.python) }}
+      group: ${{ matrix.os == 'macos-26' && 'macos-lane-2' || format('python-{0}-{1}-{2}-{3}', github.run_id, github.run_attempt, matrix.os, matrix.python) }}
       queue: max
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -264,7 +264,7 @@ jobs:
         os: [ubuntu-24.04, windows-2025, macos-26]
     runs-on: ${{ matrix.os }}
     concurrency:
-      group: ${{ matrix.os == 'macos-26' && 'macos-arm64-validation' || format('coverage-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
+      group: ${{ matrix.os == 'macos-26' && 'macos-lane-3' || format('coverage-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
       queue: max
     env:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
@@ -426,7 +426,7 @@ jobs:
         os: [ubuntu-24.04, windows-2025, macos-26]
     runs-on: ${{ matrix.os }}
     concurrency:
-      group: ${{ matrix.os == 'macos-26' && 'macos-arm64-validation' || format('wheels-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
+      group: ${{ matrix.os == 'macos-26' && 'macos-lane-1' || format('wheels-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.os) }}
       queue: max
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -471,7 +471,7 @@ jobs:
           python -m venv "$RUNNER_TEMP/runtime"
           "$RUNNER_TEMP/runtime/bin/python" -m pip install ".[gui]" pip-licenses
           "$RUNNER_TEMP/runtime/bin/pip-licenses" \
-            --allow-only="MIT;MIT License;BSD License;BSD-2-Clause;BSD-3-Clause;Apache-2.0;Apache Software License;ISC;Python Software Foundation License;PSF-2.0;Mozilla Public License 2.0 (MPL 2.0);MPL-2.0;BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0" \
+            --allow-only="MIT;MIT License;BSD License;BSD-2-Clause;BSD-3-Clause;Apache-2.0;Apache Software License;ISC;Python Software Foundation License;PSF-2.0;Mozilla Public License 2.0 (MPL 2.0);MPL-2.0;BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0;BSD-3-Clause AND 0BSD AND MIT AND CC0-1.0" \
             --ignore-packages PySide6-Essentials shiboken6
       - name: C++ dependency licenses
         run: python tools/cpp_licenses.py cmake/Dependencies.cmake
