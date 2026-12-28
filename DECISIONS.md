@@ -55,12 +55,20 @@ On macOS, check the walk scan on folders with 55,555 of the fixture's entries. T
 runs over all entries took 5.9 to 6.1 seconds, and others 3.2 to 7.5. Repeated scans of all
 entries always read the same 140 MB from the disk, because these Macs cache about 9,000
 metadata blocks (`kern.maxnbuf`). That is not the warm scan of the plan. The smaller folders
-need half of that cache. Raising `kern.maxvnodes` did not reduce the reads. Keep the limit of
-5 seconds. Report the time for all entries without a limit, so a slowdown that only affects
-uncached scans on macOS does not fail the job. Spread the scans and the benchmark repetitions
-over the job, because hosted computers slow down for seconds at a time. Nine hosted Macs then
-took 1.8 to 3.8 seconds. A scan with one thread took 3.7 to 6.6, so on a fast Mac this limit
-only catches a scan that is more than twice as slow.
+need half of that cache. Raising `kern.maxvnodes` did not reduce the reads. Report the time
+for all entries without a limit, so a slowdown that only affects uncached scans on macOS
+does not fail the job. Spread the scans and the benchmark repetitions
+over the job, because hosted computers slow down for seconds at a time.
+
+Nine hosted Macs then took 1.8 to 3.8 seconds, but three later jobs needed 5.3 to 6.1 and
+missed the limit of 5 seconds. Their processors had the usual speed. On the one that also ran
+the system's `du` on the same folders, `du` was more than twice as slow as usual. On hosted
+Macs, replace the 5 seconds with 1.3 times the time of `du`, measured around each scan. In
+380 comparisons on nine Macs, idle and under load, each group's scans took 0.60 to 0.98 times
+as long as `du`. Scans with one thread took 1.5 to 6.2 times as long. The fixed limit missed
+some of those on fast Macs. The usual limit is now about 4 seconds, and a slow Mac gets more.
+A change in macOS that slows `du` would hide the same slowdown of the scan. The plan's
+5 seconds must still be confirmed on a reference Mac.
 
 Fold ASCII letters without the Unicode table. The name filter came within 1% of its limit on
 one Mac and now takes less than half of the time there.

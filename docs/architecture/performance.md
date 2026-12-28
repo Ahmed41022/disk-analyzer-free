@@ -15,7 +15,7 @@ measurement cannot affect another.
 
 | Measurement | Method |
 | --- | --- |
-| Walk scan | `dafree scan` over 500,000 generated files and folders, scaled to one million. Three groups of three runs, between the other measurements. The first run of each group fills the system's cache and is not counted. macOS uses a part of the same files, as described below. |
+| Walk scan | `dafree scan` over 500,000 generated files and folders, scaled to one million. Three groups of three runs, between the other measurements. The first run of each group fills the system's cache and is not counted. macOS uses a part of the same files, 15 runs and a different limit, as described below. |
 | MFT scan | A scan of the whole system drive on Windows, divided by the number of records in its file table. A separate benchmark parses one million synthetic records without a disk. |
 | Packaged app start | From launching the packaged app with `--self-test` until it exits. This includes showing the window, scanning one file and drawing a treemap. |
 | Progress update | Time on the interface thread for one progress report, including repainting. |
@@ -42,7 +42,15 @@ all entries, without a limit.
 
 Spotlight would index the generated files during the measurements, so the job turns it off.
 Hosted Macs can also be busy with other processes when a job starts. The job waits up to ten
-minutes until the load is below the number of cores. The limits stay the same.
+minutes until the load is below the number of cores.
+
+Some hosted Macs read folders about half as fast as others for a whole job, while
+sorting and hashing run at the usual speed. The runner factor does not show this. On macOS,
+the tool therefore runs the system's own `du` on the same folders before and after each
+scan. The scan must not take more than 1.3 times as long as `du`. `du` usually needs about
+3 seconds for one million entries, so the usual limit is about 4 seconds, which is stricter
+than the plan's 5 seconds. A slow Mac gets more time. The plan's limit must still be confirmed
+on a reference Mac.
 
 A hosted computer can also slow down for a few seconds. One run needed 453, 332, 413, 143 and
 170 ms for the same filter. Scans and benchmark repetitions are therefore spread over the
