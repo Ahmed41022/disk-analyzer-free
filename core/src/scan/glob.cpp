@@ -53,6 +53,10 @@ auto next_codepoint(std::string_view input, std::size_t &offset) noexcept -> cha
 // NOLINTEND(cppcoreguidelines-avoid-magic-numbers)
 
 auto fold_codepoint(char32_t value) noexcept -> char32_t {
+    // Most names are ASCII, where only the capital letters fold.
+    constexpr char32_t ascii_end = 0x80;
+    if (value < ascii_end)
+        return value >= U'A' && value <= U'Z' ? value + (U'a' - U'A') : value;
     constexpr char32_t last_bmp_codepoint = 0xFFFF;
     if (value > last_bmp_codepoint)
         return value;

@@ -89,6 +89,10 @@ def render(results: list[Result], report: dict[str, object]) -> str:
             f"| {item.area} | {item.metric} | {value} | {sign} {item.limit:,.4g} {item.unit} "
             f"| {status} |"
         )
+    values = report["values"]
+    if isinstance(values, dict) and "walk_scan_uncached" in values:
+        seconds = values["walk_scan_uncached"]
+        lines += ["", f"Not checked: 1M entries that exceed the metadata cache, {seconds:,.4g} s"]
     return "\n".join(lines) + "\n"
 
 

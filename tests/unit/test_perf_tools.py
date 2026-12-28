@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+from tools import gen_fixtures, perf_measure
 from tools.perf_measure import file_table_extents
 
 ROOT = Path(__file__).parents[2]
@@ -456,6 +457,21 @@ def test_perf_check_allows_for_the_time_that_only_reading_took(tmp_path: Path) -
     assert _perf_check(tmp_path, scan=3.1, only_read=0.4).returncode == 1
     assert _perf_check(tmp_path, scan=10.9, only_read=8.5).returncode == 0
     assert _perf_check(tmp_path, scan=11.1, only_read=8.5).returncode == 1
+
+
+def test_macos_scans_folders_that_fit_in_the_metadata_cache(tmp_path: Path) -> None:
+    fixture = tmp_path / "fixture"
+    gen_fixtures.generate_fixtures("small", fixture)
+    assert perf_measure._warm_targets(fixture, "linux") == [fixture]
+    folders = perf_measure._warm_targets(fixture, "darwin")
+    assert len(folders) == perf_measure.CACHED_FOLDERS
+    assert all(path.is_dir() and path.parent.name == "d00000001" for path in folders)
+
+
+def test_perf_check_shows_the_uncached_scan_without_checking_it(tmp_path: Path) -> None:
+    result = _perf_check(tmp_path, walk_scan_uncached=99.0)
+    assert result.returncode == 0
+    assert "Not checked: 1M entries that exceed the metadata cache, 99 s" in result.stdout
 
 
 def test_file_table_extents_follow_fragments_and_fixups() -> None:
