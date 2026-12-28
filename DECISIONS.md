@@ -2,6 +2,28 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0132 — 2026-12-29 — Accept the license expression of NumPy 2.6
+
+**Question**
+
+How should the license check treat NumPy 2.6.0, whose license expression no longer names Zlib?
+
+**Choice**
+
+Add its exact expression, `BSD-3-Clause AND 0BSD AND MIT AND CC0-1.0`, to the list. Keep the
+expression from D-0004, because the pinned NumPy 2.5.4 still uses it.
+
+**Reasoning**
+
+The new expression only leaves out one license and adds none. The check installs the newest
+NumPy that the package allows, so it failed on every branch once 2.6.0 was published. Exact
+matching still stops any other change for a review.
+
+**Alternatives**
+
+- Limit NumPy to versions before 2.6. Users could then not update it, for a change of wording.
+- Match parts of an expression, which D-0004 rejected.
+
 ## D-0131 — 2026-12-28 — Run hosted macOS jobs side by side
 
 **Question**

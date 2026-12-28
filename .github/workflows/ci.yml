@@ -471,7 +471,7 @@ jobs:
           python -m venv "$RUNNER_TEMP/runtime"
           "$RUNNER_TEMP/runtime/bin/python" -m pip install ".[gui]" pip-licenses
           "$RUNNER_TEMP/runtime/bin/pip-licenses" \
-            --allow-only="MIT;MIT License;BSD License;BSD-2-Clause;BSD-3-Clause;Apache-2.0;Apache Software License;ISC;Python Software Foundation License;PSF-2.0;Mozilla Public License 2.0 (MPL 2.0);MPL-2.0;BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0" \
+            --allow-only="MIT;MIT License;BSD License;BSD-2-Clause;BSD-3-Clause;Apache-2.0;Apache Software License;ISC;Python Software Foundation License;PSF-2.0;Mozilla Public License 2.0 (MPL 2.0);MPL-2.0;BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0;BSD-3-Clause AND 0BSD AND MIT AND CC0-1.0" \
             --ignore-packages PySide6-Essentials shiboken6
       - name: C++ dependency licenses
         run: python tools/cpp_licenses.py cmake/Dependencies.cmake
