@@ -424,6 +424,8 @@ unit = "s"
 limit = 3
 read = "only_read"
 read_included = 0.5
+reference = "other_reader"
+reference_ratio = 1.5
 """
 
 
@@ -457,6 +459,38 @@ def test_perf_check_allows_for_the_time_that_only_reading_took(tmp_path: Path) -
     assert _perf_check(tmp_path, scan=3.1, only_read=0.4).returncode == 1
     assert _perf_check(tmp_path, scan=10.9, only_read=8.5).returncode == 0
     assert _perf_check(tmp_path, scan=11.1, only_read=8.5).returncode == 1
+
+
+def test_perf_check_compares_with_another_reader(tmp_path: Path) -> None:
+    """A slow computer gets more time and a fast one gets less than the fixed limit."""
+    assert _perf_check(tmp_path, scan=12.0, other_reader=8.0).returncode == 0
+    assert _perf_check(tmp_path, scan=12.1, other_reader=8.0).returncode == 1
+    assert _perf_check(tmp_path, scan=1.6, other_reader=1.0).returncode == 1
+    assert _perf_check(tmp_path, scan=1.0, other_reader=float("nan")).returncode == 1
+
+
+def test_paired_samples_time_the_reader_around_each_scan(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Every scan has a reader time for the same folders from the same moment."""
+    targets = [tmp_path / name for name in ("a", "b")]
+    for target in targets:
+        target.mkdir()
+        (target / "file").touch()
+    calls: list[str] = []
+    monkeypatch.setattr(perf_measure, "_run", lambda command: calls.append(command[-1]))
+
+    def scan(paths: list[Path], runs: int) -> list[float]:
+        calls.append("scan")
+        return [1.0] * runs if paths == targets else []
+
+    monkeypatch.setattr(perf_measure, "_scan_samples", scan)
+    scans, readers = perf_measure._paired_samples(targets, 2)
+    assert scans == [1.0, 1.0]
+    assert len(readers) == len(scans) and min(readers) > 0
+    both = {str(target) for target in targets}
+    assert [set(calls[index : index + 2]) for index in (0, 3, 5, 8)] == [both] * 4
+    assert (calls[2], calls[7]) == ("scan", "scan")
 
 
 def test_macos_scans_folders_that_fit_in_the_metadata_cache(tmp_path: Path) -> None:
