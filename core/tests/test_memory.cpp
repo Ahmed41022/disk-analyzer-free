@@ -6,8 +6,10 @@
 #include <doctest/doctest.h>
 
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <new>
+#include <thread>
 
 namespace {
 
@@ -73,6 +75,30 @@ TEST_CASE("builder_small_batches_reuse_allocations") {
     auto tree = std::move(builder).finish({});
     CHECK(tree.size() == batches + 2);
     CHECK(tree.counts(1).dirs == batches);
+}
+
+TEST_CASE("allocation_calls_ignore_other_threads") {
+    std::size_t other_calls = 0;
+    std::atomic<bool> start{false}, done{false};
+    std::thread other([&] {
+        while (!start.load())
+            std::this_thread::yield();
+        const auto before = dafree::testing::allocations().calls;
+        ::operator delete(::operator new(64));
+        other_calls = dafree::testing::allocations().calls - before;
+        done.store(true);
+    });
+    const auto before = dafree::testing::allocations().calls;
+    start.store(true);
+    while (!done.load())
+        std::this_thread::yield();
+    const auto after_other = dafree::testing::allocations().calls;
+    ::operator delete(::operator new(64));
+    const auto after_own = dafree::testing::allocations().calls;
+    other.join();
+    CHECK(other_calls == 1);
+    CHECK(after_other == before);
+    CHECK(after_own == before + 1);
 }
 
 TEST_CASE("memory_per_node_steady_le_100") {
