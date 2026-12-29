@@ -134,10 +134,8 @@ class DuplicatesTab(QWidget):
         ):
             self.rule.addItem(label, keep_value)
         self.folder = QPushButton(_("Choose folder…"), self)
-        self.folder.setEnabled(False)
         self.apply_rule = QPushButton(_("Apply keep rule"), self)
         self.delete_button = QPushButton(_("Delete selected to Trash…"), self)
-        self.delete_button.setEnabled(False)
 
         self.results = QTreeWidget(self)
         self.results.setColumnCount(2)
@@ -193,7 +191,7 @@ class DuplicatesTab(QWidget):
         self.verify.toggled.connect(self._options_changed)
         self._runner.finished.connect(self._finished)
         self._runner.failed.connect(self._failed)
-        self._rule_changed()
+        self._sync_selection_controls()
 
     @property
     def tree(self) -> api.Tree | None:
@@ -235,7 +233,7 @@ class DuplicatesTab(QWidget):
         self.results.clear()
         self._group_items.clear()
         self.run_button.setEnabled(False)
-        self.delete_button.setEnabled(False)
+        self._sync_selection_controls()
         self.message.setText(_("Choose a completed live scan."))
 
     def select_node(self, node: int) -> None:
@@ -270,7 +268,7 @@ class DuplicatesTab(QWidget):
         self._pending_plan = None
         self.results.clear()
         self._group_items.clear()
-        self.delete_button.setEnabled(False)
+        self._sync_selection_controls()
 
     def _options_changed(self, *_args: object) -> None:
         if self._report is not None or self._busy:
@@ -420,7 +418,7 @@ class DuplicatesTab(QWidget):
                         wasted=QLocale().toString(result.wasted_bytes),
                     )
                 )
-                self.delete_button.setEnabled(bool(self._selected_ids()))
+                self._sync_selection_controls()
         elif task.kind == "delete_preflight" and isinstance(result, _DeletePreflight):
             if self._verified_selections(result.report, result.candidates, result.selected):
                 self._pending_plan = result
@@ -475,10 +473,17 @@ class DuplicatesTab(QWidget):
         self.algorithm.setEnabled(True)
         self.verify.setEnabled(True)
         self.query.setEnabled(True)
-        self.rule.setEnabled(bool(self._groups))
+        self._sync_selection_controls()
+
+    def _sync_selection_controls(self) -> None:
+        """Offer keep rules and deletion only for the groups that are displayed now."""
+        available = bool(self._groups) and not self._busy
+        self.rule.setEnabled(available)
+        self.apply_rule.setEnabled(available)
         self._rule_changed()
-        self.apply_rule.setEnabled(bool(self._groups))
-        self.delete_button.setEnabled(bool(self._selected_ids()) and self._report is not None)
+        self.delete_button.setEnabled(
+            available and self._report is not None and bool(self._selected_ids())
+        )
 
     def cancel(self) -> None:
         """Cancel native duplicate work without blocking the UI thread."""
@@ -582,7 +587,7 @@ class DuplicatesTab(QWidget):
             api.KeepRule.IN_FOLDER,
             api.KeepRule.NOT_IN_FOLDER,
         )
-        self.folder.setEnabled(folder_rule)
+        self.folder.setEnabled(folder_rule and self.rule.isEnabled())
 
     def _choose_folder(self) -> None:
         selected = QFileDialog.getExistingDirectory(self, _("Choose folder to keep files from"))

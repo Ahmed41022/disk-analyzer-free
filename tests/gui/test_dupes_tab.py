@@ -252,3 +252,31 @@ def test_confirmed_trash_uses_original_plan_after_verifying_keeper(
         assert plan.mode is actions.DeleteMode.TRASH
         assert tab.results.topLevelItemCount() == 0
     assert selected_path.read_bytes() == payload
+
+
+def test_keep_rules_are_available_after_a_search(qtbot: QtBot, tmp_path: Path) -> None:
+    """The first search that finds groups enables the rules, and a new scope disables them."""
+    for name in ("first", "second"):
+        (tmp_path / name).write_bytes(b"identical content")
+    tree = api.scan(api.ScanRequest([tmp_path])).tree
+    runner = TaskRunner()
+    tab = DuplicatesTab(Settings(), runner)
+    qtbot.addWidget(tab)
+    controls = (tab.rule, tab.apply_rule)
+    assert not any(control.isEnabled() for control in controls)
+    tab.set_tree(tree)
+    tab.min_size.setText("1B")
+
+    tab.run_button.click()
+    qtbot.waitUntil(lambda: tab.results.topLevelItemCount() == 1, timeout=5000)
+    assert all(control.isEnabled() for control in controls)
+    assert not tab.folder.isEnabled()
+    tab.rule.setCurrentIndex(tab.rule.findData(api.KeepRule.IN_FOLDER))
+    assert tab.folder.isEnabled()
+    tab.rule.setCurrentIndex(tab.rule.findData(api.KeepRule.OLDEST))
+    tab.apply_rule.click()
+    assert len(tab._selected_ids()) == 1
+    assert tab.delete_button.isEnabled()
+
+    tab._set_scope(0)
+    assert not any(control.isEnabled() for control in (*controls, tab.folder, tab.delete_button))

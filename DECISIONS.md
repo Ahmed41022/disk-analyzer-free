@@ -2,6 +2,30 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0133 — 2026-12-29 — Search a scan target for duplicates even when it is hidden
+
+**Question**
+
+Should the duplicate search skip a scan target that has the hidden attribute?
+
+**Choice**
+
+No. The hidden attribute of the target itself is ignored. Hidden files and folders inside it
+are still skipped unless `dupes.include_hidden` is on, and all other barriers still apply to
+the target.
+
+**Reasoning**
+
+Windows marks the root folder of every drive as hidden. With the default settings, the search
+therefore skipped everything on a whole-drive scan and reported no duplicates. The user chose
+the target explicitly, so its attribute says nothing about what to leave out.
+
+**Alternatives**
+
+- Ignore the attribute only for drive roots. A hidden folder chosen as a target would still
+  give an empty result without an explanation.
+- Include hidden files by default. That adds application data that users rarely want to clean.
+
 ## D-0132 — 2026-12-29 — Accept the license expression of NumPy 2.6
 
 **Question**
