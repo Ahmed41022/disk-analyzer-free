@@ -137,7 +137,10 @@ class ProgressPanel(QWidget):
     def _progress(self, progress: api.ScanProgress) -> None:
         self._set_totals(progress.files, progress.dirs, progress.bytes, progress.elapsed_ms)
         self.current_path.set_path(progress.current)
-        if progress.elapsed_ms < self._last_ms or progress.files < self._last_files:
+        if progress.mode == api.ScanModeUsed.MFT:
+            # The fast mode reports the files of a whole volume at once, which is not a speed.
+            self._rate = None
+        elif progress.elapsed_ms < self._last_ms or progress.files < self._last_files:
             self._rate = None
             self._last_files, self._last_ms = progress.files, progress.elapsed_ms
         elif progress.elapsed_ms > self._last_ms:
@@ -150,11 +153,7 @@ class ProgressPanel(QWidget):
                 else _ALPHA * instantaneous + (1 - _ALPHA) * self._rate
             )
             self._last_files, self._last_ms = progress.files, progress.elapsed_ms
-        self.rate_label.setText(
-            _("Rate: —")
-            if self._rate is None
-            else _("{rate} files/s").format(rate=QLocale().toString(self._rate, "f", 1))
-        )
+        self._show_rate()
         if progress.est_total is None:
             self.bar.setRange(0, 0)
         else:
@@ -175,6 +174,13 @@ class ProgressPanel(QWidget):
             self.pause_action.setEnabled(False)
             self.cancel_action.setEnabled(False)
             self._set_status(_("Finishing scan…"))
+
+    def _show_rate(self) -> None:
+        self.rate_label.setText(
+            _("Rate: —")
+            if self._rate is None
+            else _("{rate} files/s").format(rate=QLocale().toString(self._rate, "f", 1))
+        )
 
     def _pause_text(self) -> None:
         caption = _("Resume") if self.pause_action.isChecked() else _("Pause")
@@ -203,6 +209,9 @@ class ProgressPanel(QWidget):
     def _finished(self, result: api.ScanResult) -> None:
         summary = result.summary
         self._set_totals(summary.files, summary.dirs, summary.bytes, summary.elapsed_ms)
+        # Leave the average of the whole scan instead of the speed of its last moment.
+        self._rate = summary.files * 1000 / summary.elapsed_ms if summary.elapsed_ms else None
+        self._show_rate()
         self._cancelled = summary.cancelled
         self.partial_badge.setVisible(summary.cancelled)
         self._stop_actions()

@@ -65,7 +65,7 @@ def sample(files: int, milliseconds: int, **kwargs) -> api.ScanProgress:
         milliseconds,
         kwargs.pop("state", api.ScanState.RUNNING),
         kwargs.pop("estimate", None),
-        api.ScanModeUsed.WALK,
+        kwargs.pop("mode", api.ScanModeUsed.WALK),
     )
 
 
@@ -228,3 +228,17 @@ def test_toolbar_and_panel_share_native_controls(qtbot: QtBot, tmp_path: Path) -
     qtbot.waitUntil(lambda: not window.runner.busy)
     window.close()
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+def test_fast_mode_shows_the_average_rate_only_at_the_end(
+    panel: ProgressPanel, tmp_path: Path
+) -> None:
+    """The fast mode delivers all files in one moment, which is no measure of its speed."""
+    fast = api.ScanModeUsed.MFT
+    panel._progress(sample(0, 250, mode=fast))
+    panel._progress(sample(3_000_000, 500, mode=fast))
+    assert panel.rate is None and panel.rate_label.text() == "Rate: —"
+    tree = TreeBuilder.flat(tmp_path, 1)
+    summary = api.ScanSummary(3_000_000, 1, 0, 0, 8000, tree.meta().issues, False)
+    panel._finished(api.ScanResult(tree, summary))
+    assert panel.rate_label.text() == "375,000.0 files/s"
