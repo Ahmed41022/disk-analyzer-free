@@ -60,6 +60,10 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Fixed
 
+- Scanning several drives as administrator now uses the fast mode for each NTFS drive. Before, choosing more than one drive silently used the normal scan for all of them.
+
+- The fast mode counts symbolic links to folders like the normal scan, and the progress panel shows the average speed of a finished scan.
+
 - On Windows, the window no longer freezes while a scan runs or when the tree scrolls, sorts or changes its selection.
 
 - Closing the app no longer crashes after the Treemap was opened while a screen reader was running.

@@ -1,3 +1,4 @@
+#include "../src/scan/fast_plan.hpp"
 #include "../src/scan/work_queue.hpp"
 #include "dafree/scan.hpp"
 
@@ -63,7 +64,251 @@ template <class Predicate> bool until(Predicate predicate, std::chrono::millisec
     return true;
 }
 
+std::string volume_path(char letter) {
+    return dafree::platform::windows_paths() ? std::string(1, letter) + ":/mock"
+                                             : std::string("/") + letter;
+}
+
+/// Two or more synthetic volumes, of which the engine can read some with the fast mode.
+class FastBackend final : public dafree::FsBackend {
+  public:
+    explicit FastBackend(std::string letters) : letters_(std::move(letters)), mock_(spec()) {}
+
+    std::string slow, broken; // Volumes without the fast mode, and volumes where it fails.
+    std::string reason = "could not read or map the MFT";
+    std::function<void(char)> on_fast;
+    std::vector<std::size_t> fast_reads; // Targets per fast read.
+    std::atomic<unsigned> folders_read{0};
+
+    [[nodiscard]] auto kind() const -> dafree::BackendKind override { return mock_.kind(); }
+    [[nodiscard]] auto supports_local_mft() const noexcept -> bool override { return true; }
+    auto stat_root(std::string_view path) -> dafree::RawEntry override {
+        return mock_.stat_root(path);
+    }
+    auto read_dir(std::string_view path, const dafree::DirHint &hint)
+        -> dafree::DirListing override {
+        ++folders_read;
+        return mock_.read_dir(path, hint);
+    }
+    auto volume_info(std::string_view path) -> std::optional<dafree::VolumeInfo> override {
+        dafree::VolumeInfo volume;
+        volume.mount = volume_path(letter(path));
+        volume.supports_mft = slow.find(letter(path)) == std::string::npos;
+        return volume;
+    }
+    auto resolve_owner(std::string_view, const dafree::OwnerKey *)
+        -> std::optional<std::pair<dafree::OwnerKey, std::string>> override {
+        return std::nullopt;
+    }
+    auto fast_scan(std::string_view volume, std::span<const dafree::MftTarget> targets,
+                   const dafree::ScanOptions &, const std::function<bool()> &checkpoint,
+                   const std::function<void(std::uint64_t)> &estimate, dafree::TreeBuilder &builder)
+        -> std::optional<dafree::MftAppended> override {
+        if (on_fast)
+            on_fast(letter(volume));
+        if (!checkpoint())
+            return std::nullopt;
+        if (broken.find(letter(volume)) != std::string::npos)
+            throw dafree::ScanError(dafree::ScanError::Code::UnsupportedMode, reason);
+        fast_reads.push_back(targets.size());
+        estimate(4);
+        dafree::MftAppended added;
+        for (const auto &target : targets)
+            add(target.path, target.root, builder, added);
+        added.issues.total = added.issues.counts[0] = 1;
+        added.issues.first.push_back({std::string(volume), dafree::IssueKind::AccessDenied, "x"});
+        return added;
+    }
+
+  private:
+    static auto letter(std::string_view path) -> char { return path[path.find_first_not_of('/')]; }
+    auto spec() const -> dafree::MockSpec {
+        dafree::MockSpec result;
+        std::uint64_t device = 0;
+        for (const auto name : letters_) {
+            ++device;
+            const auto root = volume_path(name);
+            const auto put = [&](const std::string &path, dafree::EntryKind kind,
+                                 std::uint64_t size) {
+                auto value = entry(kind, size);
+                value.dev = device;
+                value.ino_lo = result.entries.size() + 1;
+                result.entries.push_back({path, value});
+            };
+            put(root, dafree::EntryKind::Dir, 0);
+            put(root + "/file", dafree::EntryKind::File, 10);
+            for (const std::string folder : {"/one", "/two"}) {
+                put(root + folder, dafree::EntryKind::Dir, 0);
+                put(root + folder + "/deep", dafree::EntryKind::Dir, 0);
+                put(root + folder + "/deep/file", dafree::EntryKind::File, 100);
+            }
+        }
+        return result;
+    }
+    void add(std::string_view path, dafree::NodeId id, dafree::TreeBuilder &builder,
+             dafree::MftAppended &added) {
+        const auto listing = mock_.read_dir(path, {});
+        std::vector<dafree::TreeBuilder::NewNode> nodes;
+        for (const auto &item : listing.entries) {
+            const bool folder = item.kind == dafree::EntryKind::Dir;
+            nodes.push_back({item.name, folder ? std::uint16_t{dafree::kDir} : std::uint16_t{0},
+                             item.size, item.alloc, 123, 0, 0, std::nullopt});
+            added.size += item.size;
+            ++(folder ? added.dirs : added.files);
+        }
+        auto child = builder.add_children(id, nodes).first;
+        for (const auto &item : listing.entries) {
+            if (item.kind == dafree::EntryKind::Dir)
+                add(std::string(path) + "/" + item.name, child, builder, added);
+            ++child;
+        }
+    }
+
+    std::string letters_;
+    dafree::MockBackend mock_;
+};
+
+struct FastResult {
+    dafree::ScanResult result;
+    std::vector<std::string> notices;
+};
+
+auto run_fast(const std::shared_ptr<FastBackend> &backend, std::vector<std::string> targets,
+              dafree::ScanMode mode = dafree::ScanMode::Auto) -> FastResult {
+    dafree::ScanOptions opts;
+    opts.targets = std::move(targets);
+    opts.threads = 2;
+    opts.mode = mode;
+    auto handle = dafree::start_scan(opts, backend);
+    REQUIRE(handle.wait(5s));
+    FastResult value{handle.take_result(), {}};
+    for (auto &notice : handle.drain_notices())
+        value.notices.push_back(std::move(notice.detail));
+    return value;
+}
+
 } // namespace
+
+TEST_CASE("fast_mode_reads_several_volumes") {
+    const auto backend = std::make_shared<FastBackend>("CD");
+    const auto [result, notices] = run_fast(backend, {volume_path('C'), volume_path('D')});
+    CHECK(backend->fast_reads == std::vector<std::size_t>{1, 1});
+    CHECK(backend->folders_read == 0);
+    CHECK(notices.empty());
+    CHECK(result.tree->meta().mode == dafree::ScanModeUsed::Mft);
+    CHECK(result.summary.files == 6);
+    CHECK(result.summary.dirs == 10);
+    CHECK(result.summary.bytes == 420);
+    CHECK(result.summary.issues.total == 2);
+    CHECK(result.summary.issues.first.size() == 2);
+    CHECK(result.tree->find_path(volume_path('D') + "/two/deep/file"));
+}
+
+TEST_CASE("fast_mode_and_normal_scan_share_one_result") {
+    const auto backend = std::make_shared<FastBackend>("CDE");
+    backend->slow = "D";
+    backend->broken = "E";
+    const auto [result, notices] =
+        run_fast(backend, {volume_path('D'), volume_path('E'), volume_path('C')});
+    CHECK(backend->fast_reads.size() == 1);
+    CHECK(backend->folders_read == 10);
+    CHECK(result.tree->meta().mode == dafree::ScanModeUsed::Walk);
+    CHECK(result.summary.files == 9);
+    CHECK(result.summary.dirs == 15);
+    CHECK(result.summary.bytes == 630);
+    for (const auto root : result.tree->roots())
+        CHECK(result.tree->node(root).size == 210);
+    REQUIRE(notices.size() == 2);
+    CHECK(notices[0].find('E') != std::string::npos);
+    CHECK(notices[0].find(backend->reason) != std::string::npos);
+    CHECK(notices[1].find('D') != std::string::npos);
+    CHECK(notices[1].find("covers only local NTFS") != std::string::npos);
+}
+
+TEST_CASE("fast_mode_reads_a_volume_once_for_its_folders") {
+    const auto backend = std::make_shared<FastBackend>("C");
+    const auto root = volume_path('C');
+    const auto [result, notices] = run_fast(backend, {root + "/one", root + "/two"});
+    CHECK(backend->fast_reads == std::vector<std::size_t>{2});
+    CHECK(result.tree->meta().mode == dafree::ScanModeUsed::Mft);
+    CHECK(result.summary.bytes == 200);
+
+    // One deep folder makes the whole volume use the normal scan, so links stay consistent.
+    const auto mixed = std::make_shared<FastBackend>("C");
+    const auto normal = run_fast(mixed, {root + "/one", root + "/two/deep"});
+    CHECK(mixed->fast_reads.empty());
+    CHECK(normal.notices.empty());
+    CHECK(normal.result.tree->meta().mode == dafree::ScanModeUsed::Walk);
+    CHECK(normal.result.summary.bytes == 200);
+
+    const auto deep = std::make_shared<FastBackend>("C");
+    const auto forced = run_fast(deep, {root + "/one", root + "/two/deep"}, dafree::ScanMode::Mft);
+    CHECK(deep->fast_reads == std::vector<std::size_t>{2});
+    CHECK(forced.result.summary.bytes == 200);
+}
+
+TEST_CASE("fast_mode_failure_of_every_volume_is_reported_once") {
+    const auto backend = std::make_shared<FastBackend>("CD");
+    backend->broken = "CD";
+    backend->reason = "the process is not elevated";
+    const auto [result, notices] = run_fast(backend, {volume_path('C'), volume_path('D')});
+    CHECK(notices == std::vector<std::string>{"the process is not elevated"});
+    CHECK(result.tree->meta().mode == dafree::ScanModeUsed::Walk);
+    CHECK(result.summary.bytes == 420);
+}
+
+TEST_CASE("explicit_fast_mode_never_falls_back") {
+    const auto backend = std::make_shared<FastBackend>("CD");
+    backend->broken = "D";
+    CHECK_THROWS_AS(run_fast(backend, {volume_path('C'), volume_path('D')}, dafree::ScanMode::Mft),
+                    dafree::ScanError);
+    const auto slow = std::make_shared<FastBackend>("CD");
+    slow->slow = "D";
+    CHECK_THROWS_AS(run_fast(slow, {volume_path('C'), volume_path('D')}, dafree::ScanMode::Mft),
+                    dafree::ScanError);
+    CHECK(slow->fast_reads.empty());
+}
+
+TEST_CASE("cancelled_fast_mode_keeps_finished_volumes") {
+    const auto backend = std::make_shared<FastBackend>("CD");
+    dafree::ScanHandle *running = nullptr;
+    std::promise<void> ready;
+    auto started = ready.get_future().share();
+    backend->on_fast = [&](char letter) {
+        started.wait();
+        if (letter == 'D')
+            running->cancel();
+    };
+    dafree::ScanOptions opts;
+    opts.targets = {volume_path('C'), volume_path('D')};
+    opts.threads = 1;
+    auto handle = dafree::start_scan(opts, backend);
+    running = &handle;
+    ready.set_value();
+    REQUIRE(handle.wait(5s));
+    const auto result = handle.take_result();
+    CHECK(result.summary.cancelled);
+    CHECK(result.tree->node(1).size == 210);
+    CHECK((result.tree->node(1).flags & dafree::kPartial) == 0);
+    CHECK((result.tree->node(2).flags & dafree::kPartial) != 0);
+    CHECK(backend->folders_read == 0);
+}
+
+TEST_CASE("fast_plan_groups_targets_by_volume") {
+    using dafree::detail::FastCandidate;
+    const auto plan = [](const std::vector<FastCandidate> &candidates) {
+        std::vector<std::vector<std::size_t>> targets;
+        for (const auto &volume : dafree::detail::plan_fast_volumes(candidates))
+            targets.push_back(volume.targets);
+        return targets;
+    };
+    using Groups = std::vector<std::vector<std::size_t>>;
+    CHECK(plan({{"C", 1, true}, {"D", 2, true}, {"C", 1, true}}) == Groups{{0, 2}, {1}});
+    CHECK(plan({{"C", 1, true}, {"D", 2, true}, {"C", 1, false}}) == Groups{{1}});
+    CHECK(plan({{"", 1, false}, {"", 2, false}}).empty());
+    // The same volume at two mounts would be counted twice.
+    CHECK(plan({{"C", 1, true}, {"M", 1, true}, {"D", 2, true}}) == Groups{{2}});
+}
 
 TEST_CASE("owner_resolution_parallel_readers") {
     auto spec = sample();

@@ -191,6 +191,7 @@ auto ordered_slots(const mft_detail::IndexData &index) -> std::vector<Slot> {
     return slots;
 }
 
+using mft_detail::ReparseKind;
 using EntityId = std::uint32_t;
 constexpr EntityId no_entity = std::numeric_limits<EntityId>::max();
 
@@ -237,7 +238,10 @@ class Entities {
         return extras_.of(record);
     }
     [[nodiscard]] auto directory(EntityId id) const -> bool { return bases_[id]->directory; }
-    [[nodiscard]] auto reparse(EntityId id) const -> bool { return reparse_[id]; }
+    [[nodiscard]] auto reparse(EntityId id) const -> bool {
+        return reparse_[id] != ReparseKind::None;
+    }
+    [[nodiscard]] auto reparse_kind(EntityId id) const -> ReparseKind { return reparse_[id]; }
 
     /// Visit the base record first and then the extensions by record number.
     template <class Visit> void each_record(EntityId id, const Visit &visit) const {
@@ -262,17 +266,22 @@ class Entities {
         reparse_.resize(bases_.size());
         for (EntityId id = 0; id < bases_.size(); ++id) {
             const auto *const information = standard(id);
-            bool found = information != nullptr &&
-                         (information->attributes & kNtfsReparsePointAttribute) != 0;
-            each_record(id, [&](const auto &record) { found = found || record.reparse; });
-            reparse_[id] = found;
+            auto kind = information != nullptr &&
+                                (information->attributes & kNtfsReparsePointAttribute) != 0
+                            ? ReparseKind::Unknown
+                            : ReparseKind::None;
+            each_record(id, [&](const auto &record) {
+                if (kind == ReparseKind::None || kind == ReparseKind::Unknown)
+                    kind = std::max(kind, record.reparse);
+            });
+            reparse_[id] = kind;
         }
     }
 
   private:
     std::vector<const mft_detail::IndexedRecord *> bases_;
     std::unordered_map<EntityId, std::vector<const mft_detail::IndexedRecord *>> extensions_;
-    std::vector<bool> reparse_;
+    std::vector<ReparseKind> reparse_;
     ExtraLookup extras_;
 };
 
@@ -672,8 +681,24 @@ auto flags_of(const Entities &entities, EntityId id, bool metafile) -> std::uint
         flags |= kCompressed;
     if (attributes & (0x1000 | 0x40000 | 0x400000))
         flags |= kCloudPlaceholder;
-    if (entities.reparse(id))
+    // Match the directory enumeration, where only junctions remain folders.
+    switch (entities.reparse_kind(id)) {
+    case ReparseKind::None:
+        break;
+    case ReparseKind::Unknown:
+    case ReparseKind::MountPoint:
         flags |= kReparse;
+        break;
+    case ReparseKind::Symlink:
+        flags = (flags & ~unsigned{kDir}) | kSymlink;
+        break;
+    case ReparseKind::Cloud:
+        flags = (flags & ~unsigned{kDir}) | kCloudPlaceholder;
+        break;
+    case ReparseKind::Other:
+        flags = (flags & ~unsigned{kDir}) | kReparse;
+        break;
+    }
     if (metafile)
         flags |= kHidden | kSystem;
     return static_cast<std::uint16_t>(flags);
@@ -694,16 +719,145 @@ auto node_for(const Entities &entities, EntityId id, std::string_view name, std:
             std::nullopt};
 }
 
+/// Copy selected parts of one volume into a tree. Hard links are detected across all of them.
+class Population {
+  public:
+    Population(const Graph &graph, const ScanOptions &options, TreeBuilder &builder,
+               MftAppended &totals)
+        : graph_(graph), options_(options), builder_(builder), totals_(totals),
+          seen_files_(graph.entities.size()), seen_dirs_(graph.entities.size()) {}
+
+    [[nodiscard]] auto root(const Selection &selected) const -> TreeBuilder::NewNode {
+        const auto &entities = graph_.entities;
+        return node_for(entities, selected.entity, selected.path,
+                        flags_of(entities, selected.entity, selected.metafile),
+                        options_.include_ads);
+    }
+
+    void add(const Selection &selected, NodeId root) {
+        const auto &entities = graph_.entities;
+        const Exclusions exclusions(options_.exclude, selected.path);
+        std::vector<Pending> queue;
+        // Only path rules need each folder's path, so ordinary scans do not store them.
+        std::vector<std::string> paths;
+        if (entities.directory(selected.entity)) {
+            seen_dirs_[selected.entity] = true;
+            if (!entities.reparse(selected.entity)) {
+                queue.push_back({selected.entity, root, selected.metafile});
+                if (exclusions.needs_paths())
+                    paths.emplace_back();
+            }
+        } else
+            seen_files_[selected.entity] = true;
+        for (std::size_t position = 0; position < queue.size(); ++position) {
+            // Copy because appending child directories may reallocate the queue.
+            const auto parent = queue[position];
+            std::vector<TreeBuilder::NewNode> children;
+            struct Child {
+                std::size_t offset;
+                EntityId entity;
+                std::string relative;
+                bool metafile;
+            };
+            std::vector<Child> directories;
+            for (auto offset = graph_.offsets[parent.entity];
+                 offset < graph_.offsets[parent.entity + 1]; ++offset) {
+                const auto &edge = graph_.edges[offset];
+                const bool directory = entities.directory(edge.child);
+                if (edge.blocked)
+                    continue;
+                const bool metafile = parent.metafile || edge.metafile;
+                if (metafile && !options_.show_ntfs_metafiles)
+                    continue;
+                auto flags = flags_of(entities, edge.child, metafile);
+                std::string relative;
+                if (exclusions.needs_paths()) {
+                    relative = paths[position];
+                    if (!relative.empty())
+                        relative.push_back('/');
+                    relative.append(edge.name());
+                }
+                if (exclusions.excluded(relative, edge.name(), flags))
+                    continue;
+                if (directory) {
+                    if (seen_dirs_[edge.child])
+                        continue;
+                    seen_dirs_[edge.child] = true;
+                } else {
+                    if (seen_files_[edge.child] && options_.hardlinks == HardlinkMode::Dedup)
+                        flags = static_cast<std::uint16_t>(flags | kHardlinkDup);
+                    seen_files_[edge.child] = true;
+                }
+                if (directory && !entities.reparse(edge.child))
+                    directories.push_back(
+                        {children.size(), edge.child, std::move(relative), metafile});
+                children.push_back(
+                    node_for(entities, edge.child, edge.name(), flags, options_.include_ads));
+                count(children.back());
+            }
+            const auto [first, last] = builder_.add_children(parent.node, children);
+            (void)last;
+            for (auto &directory : directories) {
+                queue.push_back({directory.entity, first + static_cast<NodeId>(directory.offset),
+                                 directory.metafile});
+                if (exclusions.needs_paths())
+                    paths.push_back(std::move(directory.relative));
+            }
+        }
+    }
+
+  private:
+    struct Pending {
+        EntityId entity;
+        NodeId node;
+        bool metafile;
+    };
+
+    void count(const TreeBuilder::NewNode &node) {
+        if ((node.flags & kDir) != 0) {
+            ++totals_.dirs;
+            return;
+        }
+        ++totals_.files;
+        if ((node.flags & kHardlinkDup) == 0) {
+            totals_.size = saturated(totals_.size, node.size);
+            totals_.alloc = saturated(totals_.alloc, node.alloc);
+        }
+    }
+
+    // All of these outlive the synchronous call that uses this helper.
+    // NOLINTBEGIN(cppcoreguidelines-avoid-const-or-ref-data-members)
+    const Graph &graph_;
+    const ScanOptions &options_;
+    TreeBuilder &builder_;
+    MftAppended &totals_;
+    // NOLINTEND(cppcoreguidelines-avoid-const-or-ref-data-members)
+    std::vector<bool> seen_files_, seen_dirs_;
+};
+
+void check_request(bool has_index, const ScanOptions &options) {
+    if (options.follow_symlinks)
+        throw ScanError(ScanError::Code::UnsupportedMode,
+                        "MFT scanning cannot follow reparse points");
+    if (!has_index)
+        throw ScanError(ScanError::Code::InvalidTarget, "MFT index is empty");
+}
+
+void describe_root(Node &node, const TreeBuilder::NewNode &metadata) {
+    node.flags = metadata.flags;
+    node.size = metadata.size;
+    node.alloc = metadata.alloc;
+    node.mtime = metadata.mtime;
+    node.btime = metadata.btime;
+    node.atime = metadata.atime;
+}
+
 } // namespace
 
 auto build_tree_from_mft(const MftIndex &index, std::string_view root_path,
                          std::optional<std::string_view> subtree, const ScanOptions &options,
                          IssueSink &sink) -> Tree {
-    if (options.follow_symlinks)
-        throw ScanError(ScanError::Code::UnsupportedMode,
-                        "MFT scanning cannot follow reparse points");
-    if (!index.data_)
-        throw ScanError(ScanError::Code::InvalidTarget, "MFT index is empty");
+    check_request(index.data_ != nullptr, options);
     ScanMeta meta;
     meta.mode = ScanModeUsed::Mft;
     meta.options = options;
@@ -711,92 +865,38 @@ auto build_tree_from_mft(const MftIndex &index, std::string_view root_path,
     const auto graph = make_graph(*index.data_, reporter);
     const auto selected = select(graph, root_path, subtree);
     meta.options.targets = {selected.path};
-    const Exclusions exclusions(options.exclude, selected.path);
     TreeBuilder builder({selected.path});
-    const auto &entities = graph.entities;
-    const bool root_directory = entities.directory(selected.entity);
-    const auto root_metadata =
-        node_for(entities, selected.entity, selected.path,
-                 flags_of(entities, selected.entity, selected.metafile), options.include_ads);
-    auto &root_node = builder.tree_.nodes_[1];
-    root_node.flags = root_metadata.flags;
-    root_node.size = root_metadata.size;
-    root_node.alloc = root_metadata.alloc;
-    root_node.mtime = root_metadata.mtime;
-    root_node.btime = root_metadata.btime;
-    root_node.atime = root_metadata.atime;
-    root_node.ext_id = builder.tree_.exts_.intern(selected.path, root_directory);
-
-    struct Pending {
-        EntityId entity;
-        NodeId node;
-        bool metafile;
-    };
-    std::vector<Pending> queue;
-    // Only path rules need each folder's path, so ordinary scans do not store them.
-    std::vector<std::string> paths;
-    if (root_directory && !entities.reparse(selected.entity)) {
-        queue.push_back({selected.entity, 1, selected.metafile});
-        if (exclusions.needs_paths())
-            paths.emplace_back();
-    }
-    std::vector<bool> seen_files(graph.entities.size()), seen_dirs(graph.entities.size());
-    seen_dirs[selected.entity] = root_directory;
-    seen_files[selected.entity] = !root_directory;
-    for (std::size_t position = 0; position < queue.size(); ++position) {
-        // Copy because appending child directories may reallocate the queue.
-        const auto parent = queue[position];
-        std::vector<TreeBuilder::NewNode> children;
-        struct Child {
-            std::size_t offset;
-            EntityId entity;
-            std::string relative;
-            bool metafile;
-        };
-        std::vector<Child> directories;
-        for (auto offset = graph.offsets[parent.entity]; offset < graph.offsets[parent.entity + 1];
-             ++offset) {
-            const auto &edge = graph.edges[offset];
-            const bool directory = entities.directory(edge.child);
-            if (edge.blocked)
-                continue;
-            const bool metafile = parent.metafile || edge.metafile;
-            if (metafile && !options.show_ntfs_metafiles)
-                continue;
-            auto flags = flags_of(entities, edge.child, metafile);
-            std::string relative;
-            if (exclusions.needs_paths()) {
-                relative = paths[position];
-                if (!relative.empty())
-                    relative.push_back('/');
-                relative.append(edge.name());
-            }
-            if (exclusions.excluded(relative, edge.name(), flags))
-                continue;
-            if (directory) {
-                if (seen_dirs[edge.child])
-                    continue;
-                seen_dirs[edge.child] = true;
-            } else {
-                if (seen_files[edge.child] && options.hardlinks == HardlinkMode::Dedup)
-                    flags = static_cast<std::uint16_t>(flags | kHardlinkDup);
-                seen_files[edge.child] = true;
-            }
-            if (directory && !entities.reparse(edge.child))
-                directories.push_back({children.size(), edge.child, std::move(relative), metafile});
-            children.push_back(
-                node_for(entities, edge.child, edge.name(), flags, options.include_ads));
-        }
-        const auto [first, last] = builder.add_children(parent.node, children);
-        (void)last;
-        for (auto &directory : directories) {
-            queue.push_back({directory.entity, first + static_cast<NodeId>(directory.offset),
-                             directory.metafile});
-            if (exclusions.needs_paths())
-                paths.push_back(std::move(directory.relative));
-        }
-    }
+    MftAppended totals;
+    Population population(graph, options, builder, totals);
+    describe_root(builder.tree_.nodes_[1], population.root(selected));
+    builder.tree_.nodes_[1].ext_id =
+        builder.tree_.exts_.intern(selected.path, graph.entities.directory(selected.entity));
+    population.add(selected, 1);
     return std::move(builder).finish(std::move(meta));
+}
+
+auto append_mft(const MftIndex &index, std::string_view root_path,
+                std::span<const MftTarget> targets, const ScanOptions &options,
+                TreeBuilder &builder) -> MftAppended {
+    check_request(index.data_ != nullptr, options);
+    ScanMeta meta;
+    IssueSink sink;
+    Reporter reporter(meta, sink, root_path);
+    const auto graph = make_graph(*index.data_, reporter);
+    std::vector<Selection> selections;
+    selections.reserve(targets.size());
+    for (const auto &target : targets)
+        selections.push_back(select(graph, root_path, target.path));
+    MftAppended totals;
+    Population population(graph, options, builder, totals);
+    for (std::size_t position = 0; position < targets.size(); ++position) {
+        // The root keeps the name that the user asked for.
+        describe_root(builder.tree_.nodes_[targets[position].root],
+                      population.root(selections[position]));
+        population.add(selections[position], targets[position].root);
+    }
+    totals.issues = std::move(meta.issues);
+    return totals;
 }
 
 } // namespace dafree

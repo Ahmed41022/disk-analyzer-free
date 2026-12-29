@@ -1,5 +1,9 @@
 #include "dafree/backend.hpp"
 
+#ifdef _WIN32
+#include "mft_driver.hpp"
+#endif
+
 namespace dafree {
 
 namespace {
@@ -9,6 +13,12 @@ class LocalBackend final : public FsBackend {
     [[nodiscard]] auto kind() const -> BackendKind override { return BackendKind::Local; }
 #ifdef _WIN32
     bool supports_local_mft() const noexcept override { return true; }
+    auto fast_scan(std::string_view volume_root, std::span<const MftTarget> targets,
+                   const ScanOptions &options, const std::function<bool()> &checkpoint,
+                   const std::function<void(std::uint64_t)> &estimate, TreeBuilder &builder)
+        -> std::optional<MftAppended> override {
+        return detail::scan_mft(volume_root, targets, options, checkpoint, estimate, builder);
+    }
     bool can_resolve_owner_by_path() const noexcept override { return true; }
 #endif
     auto stat_root(std::string_view path) -> RawEntry override {

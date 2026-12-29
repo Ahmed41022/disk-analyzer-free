@@ -488,7 +488,7 @@ mft_scan(volume_root "C:\\", opts, sink):
         target is a subfolder ⇒ build volume tree, extract the subtree (re-index into a new Tree)
 ```
 
-**Auto-mode policy:** use MFT iff the target is a local NTFS volume root (or depth ≤ 1), the process is elevated, and `follow_symlinks == false`. Any failure before the first record ⇒ `Notice::FastModeUnavailable{reason}` and a transparent walk scan; failure mid-way ⇒ discard, notice, walk. `ScanMode::Mft` never falls back (raises `MftUnavailable`). Parser functions return `Expected<T, MftError>` and never throw on malformed input; fuzzed nightly.
+**Auto-mode policy:** for each volume (D-0134), use MFT iff every target on it is the local NTFS volume root (or depth ≤ 1), the process is elevated, and `follow_symlinks == false`. Any failure before the first record ⇒ `Notice::FastModeUnavailable{reason}` and a transparent walk scan; failure mid-way ⇒ discard, notice, walk. `ScanMode::Mft` never falls back (raises `MftUnavailable`). Parser functions return `Expected<T, MftError>` and never throw on malformed input; fuzzed nightly.
 
 #### 2.4.4 Platform enumeration (walk mode)
 

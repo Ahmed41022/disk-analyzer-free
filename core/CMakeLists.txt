@@ -4,7 +4,8 @@ add_library(dafree_core STATIC src/version.cpp src/units.cpp src/model/aggregate
 target_sources(dafree_core PRIVATE src/scan/local_backend.cpp src/scan/mock_backend.cpp)
 target_sources(dafree_core PRIVATE src/platform/common/volume.cpp)
 target_sources(dafree_core PRIVATE src/scan/exclude.cpp src/scan/glob.cpp)
-target_sources(dafree_core PRIVATE src/scan/engine.cpp src/scan/owner_resolve.cpp)
+target_sources(dafree_core PRIVATE src/scan/engine.cpp src/scan/fast_plan.cpp
+                                  src/scan/owner_resolve.cpp)
 target_sources(dafree_core PRIVATE src/view/tree_view.cpp src/view/sort.cpp
                                   src/view/filter.cpp src/view/natural_compare.cpp)
 target_sources(dafree_core PRIVATE src/viz/squarify.cpp src/viz/cushion.cpp src/viz/hit_test.cpp)

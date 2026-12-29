@@ -1,10 +1,7 @@
 #include "dafree/scan.hpp"
+#include "fast_plan.hpp"
 #include "glob.hpp"
 #include "work_queue.hpp"
-
-#ifdef _WIN32
-#include "mft_driver.hpp"
-#endif
 
 #include <algorithm>
 #include <atomic>
@@ -196,6 +193,8 @@ struct Prepared {
     std::vector<CompiledExcludes> excludes;
     std::vector<VolumeInfo> volumes;
     std::vector<VolumePolicy> policies;
+    // Position in volumes for each target whose volume is known.
+    std::vector<std::optional<std::size_t>> volume_of;
 };
 
 auto prepare(ScanOptions options, FsBackend &backend) -> Prepared {
@@ -226,10 +225,12 @@ auto prepare(ScanOptions options, FsBackend &backend) -> Prepared {
         prepared.roots.push_back(backend.stat_root(path));
         prepared.excludes.push_back(CompiledExcludes::compile(options.exclude, path));
         auto policy = VolumePolicy{};
+        prepared.volume_of.emplace_back();
         if (auto volume = backend.volume_info(path)) {
             network = network || volume->is_network;
             rotational = rotational || volume->is_rotational.value_or(false);
             policy = policy_for(*volume);
+            prepared.volume_of.back() = prepared.volumes.size();
             prepared.volumes.push_back(std::move(*volume));
         }
         prepared.policies.push_back(policy);
@@ -247,9 +248,6 @@ auto prepare(ScanOptions options, FsBackend &backend) -> Prepared {
 
 } // namespace
 
-// One engine owns worker threads and lock-ordered state; preserving that declaration
-// order is intentional. The bounded, per-scan padding is independent of tree size.
-// NOLINTNEXTLINE(clang-analyzer-optin.performance.Padding)
 // Partial trees whose last owner released them. Freeing millions of entries takes long enough
 // to freeze a window, so the coordinator thread does it instead of the caller.
 struct RetiredTrees {
@@ -257,6 +255,9 @@ struct RetiredTrees {
     std::vector<std::unique_ptr<const Tree>> trees;
 };
 
+// One engine owns worker threads and lock-ordered state; preserving that declaration
+// order is intentional. The bounded, per-scan padding is independent of tree size.
+// NOLINTNEXTLINE(clang-analyzer-optin.performance.Padding)
 class ScanEngine {
   public:
     // Active workers and locks require one stable, noncopyable engine address.
@@ -295,39 +296,12 @@ class ScanEngine {
             if (metadata.owner && input_.options.owner != OwnerMode::Off)
                 node.owner = builder_.tree_.owners_.intern(*metadata.owner, {});
             count(node.flags, node.size, node.alloc);
-            if (traversal.descend) {
-                jobs_.push({id, input_.options.targets[index], index, metadata.dev,
-                            traversal.follow, traversal.policy});
-                ++pending_;
-            }
+            if (traversal.descend)
+                root_jobs_.push_back({id, input_.options.targets[index], index, metadata.dev,
+                                      traversal.follow, traversal.policy});
         }
-#ifdef _WIN32
-        if (backend_->supports_local_mft() && input_.options.mode != ScanMode::Walk) {
-            const auto &target = input_.options.targets.front();
-            const bool explicit_mft = input_.options.mode == ScanMode::Mft;
-            const bool local_ntfs = input_.volumes.size() == 1 &&
-                                    input_.volumes.front().supports_mft &&
-                                    !input_.volumes.front().is_network;
-            bool shallow = false;
-            if (local_ntfs) {
-                const auto mount = normalize_target(input_.volumes.front().mount);
-                if (path_under(target, mount) && target.size() >= mount.size()) {
-                    auto relative = std::string_view(target).substr(mount.size());
-                    if (relative.starts_with('\\'))
-                        relative.remove_prefix(1);
-                    shallow = relative.find('\\') == std::string_view::npos;
-                }
-            }
-            if (input_.options.targets.size() == 1 && local_ntfs &&
-                !input_.options.follow_symlinks && !input_.options.cross_filesystems &&
-                !is_link(input_.roots.front()) && (explicit_mft || shallow))
-                mft_pending_ = true;
-            else if (explicit_mft)
-                throw ScanError(
-                    ScanError::Code::UnsupportedMode,
-                    "MFT requires one local NTFS target without link or filesystem traversal");
-        }
-#endif
+        if (backend_->supports_local_mft() && input_.options.mode != ScanMode::Walk)
+            plan_fast_scan();
         input_.roots.clear();
         input_.roots.shrink_to_fit();
         for (const auto &volume : input_.volumes) {
@@ -336,8 +310,8 @@ class ScanEngine {
             if (volume.is_rotational.value_or(false))
                 notices_.push_back({Notice::RotationalDisk, volume.mount});
         }
-        if (pending_ == 0)
-            jobs_.close();
+        if (fast_volumes_.empty())
+            queue_root_jobs();
     }
 
     ~ScanEngine() {
@@ -347,7 +321,7 @@ class ScanEngine {
 
     void start() {
         try {
-            if (!mft_pending_)
+            if (fast_volumes_.empty())
                 start_walk_workers();
             coordinator_ = std::thread([this] { run_builder(); });
         } catch (...) {
@@ -834,51 +808,153 @@ class ScanEngine {
                      std::memory_order_release);
     }
 
-#ifdef _WIN32
-    bool try_mft() {
+    // The fast mode reads whole volumes, so Auto uses it only for a volume or a folder directly
+    // below it. An explicit request accepts any folder, but never falls back.
+    void plan_fast_scan() {
+        const bool explicit_mft = input_.options.mode == ScanMode::Mft;
+        const bool allowed = !input_.options.follow_symlinks && !input_.options.cross_filesystems;
+        std::vector<detail::FastCandidate> candidates;
+        for (std::size_t index = 0; index < input_.options.targets.size(); ++index) {
+            const auto &target = input_.options.targets[index];
+            detail::FastCandidate candidate;
+            candidate.dev = input_.roots[index].dev;
+            if (const auto position = input_.volume_of[index]) {
+                const auto &volume = input_.volumes[*position];
+                candidate.mount = normalize_target(volume.mount);
+                // Use one spelling for a volume, which is how the targets are grouped.
+                for (const auto &other : candidates)
+                    if (!other.mount.empty() && path_under(other.mount, candidate.mount) &&
+                        path_under(candidate.mount, other.mount))
+                        candidate.mount = other.mount;
+                candidate.eligible = allowed && volume.supports_mft && !volume.is_network &&
+                                     !is_link(input_.roots[index]) &&
+                                     (explicit_mft || directly_below(target, candidate.mount));
+            }
+            candidates.push_back(std::move(candidate));
+        }
+        fast_volumes_ = detail::plan_fast_volumes(candidates);
+        if (explicit_mft && fast_targets() != candidates.size())
+            throw ScanError(ScanError::Code::UnsupportedMode,
+                            "MFT requires local NTFS targets without link or filesystem traversal");
+    }
+    static auto directly_below(std::string_view target, std::string_view mount) -> bool {
+        if (!path_under(target, mount) || target.size() < mount.size())
+            return false;
+        auto relative = target.substr(mount.size());
+        const char separator = platform::windows_paths() ? '\\' : '/';
+        if (relative.starts_with(separator))
+            relative.remove_prefix(1);
+        return relative.find(separator) == std::string_view::npos;
+    }
+    auto fast_targets() const -> std::size_t {
+        std::size_t count = 0;
+        for (const auto &volume : fast_volumes_)
+            count += volume.targets.size();
+        return count;
+    }
+    void queue_root_jobs() {
+        for (auto &job : root_jobs_) {
+            jobs_.push(std::move(job));
+            ++pending_;
+        }
+        root_jobs_.clear();
+        if (pending_ == 0)
+            jobs_.close();
+    }
+
+    // Read the planned volumes one after another, because one of them already keeps all
+    // processors busy. Targets that remain stay in root_jobs_ for the ordinary scan.
+    void scan_fast_volumes() {
         backend_mode_.store(ScanModeUsed::Mft);
+        std::vector<detail::FastFailure> failures;
+        std::vector<bool> scanned(input_.options.targets.size());
+        for (const auto &volume : fast_volumes_) {
+            {
+                std::lock_guard lock(progress_mutex_);
+                current_ = volume.mount;
+            }
+            const auto nodes = builder_.tree_.size();
+            try {
+                if (!scan_fast_volume(volume))
+                    break;
+                for (const auto index : volume.targets)
+                    scanned[index] = true;
+            } catch (const Error &error) {
+                if (input_.options.mode == ScanMode::Mft)
+                    throw ScanError(ScanError::Code::UnsupportedMode, error.what());
+                // Another scan would repeat entries that are already in the tree.
+                if (builder_.tree_.size() != nodes)
+                    throw;
+                failures.push_back({volume.mount, error.what()});
+            }
+        }
+        std::erase_if(root_jobs_, [&](const Job &job) { return scanned[job.root]; });
+        const bool any_fast = std::ranges::find(scanned, true) != scanned.end();
+        const bool all_fast = std::ranges::find(scanned, false) == scanned.end();
+        if (!all_fast) {
+            backend_mode_.store(ScanModeUsed::Walk);
+            estimated_records_.store(0);
+        }
+        if (cancelled_.load(std::memory_order_acquire))
+            return;
+        std::vector<bool> planned(scanned.size());
+        for (const auto &volume : fast_volumes_)
+            for (const auto index : volume.targets)
+                planned[index] = true;
+        std::vector<std::string> others;
+        for (std::size_t index = 0; index < planned.size(); ++index)
+            if (!planned[index])
+                others.push_back(input_.options.targets[index]);
+        std::lock_guard lock(notice_mutex_);
+        for (auto &text : detail::explain_normal_scan(failures, others, any_fast))
+            notices_.push_back({Notice::FastModeUnavailable, std::move(text)});
+    }
+    // Return false when the scan was cancelled.
+    auto scan_fast_volume(const detail::FastVolume &volume) -> bool {
         const auto checkpoint = [this] {
             std::unique_lock lock(gate_mutex_);
             gate_.wait(lock, [this] { return !paused_ || cancelled_.load(); });
             return !cancelled_.load();
         };
-        std::optional<Tree> scanned;
-        try {
-            scanned = detail::scan_mft(normalize_target(input_.volumes.front().mount),
-                                       input_.options.targets.front(), input_.options, checkpoint,
-                                       [this](auto count) { estimated_records_.store(count); });
-        } catch (const Error &error) {
-            if (input_.options.mode == ScanMode::Mft)
-                throw ScanError(ScanError::Code::UnsupportedMode, error.what());
-            std::lock_guard lock(notice_mutex_);
-            notices_.push_back({Notice::FastModeUnavailable, error.what()});
-        }
-        if (!scanned) {
-            backend_mode_.store(ScanModeUsed::Walk);
-            estimated_records_.store(0);
+        std::vector<MftTarget> targets;
+        targets.reserve(volume.targets.size());
+        for (const auto index : volume.targets)
+            targets.push_back({input_.options.targets[index], static_cast<NodeId>(index + 1)});
+        auto added = backend_->fast_scan(
+            volume.mount, targets, input_.options, checkpoint,
+            [this](auto records) { estimated_records_.fetch_add(records); }, builder_);
+        if (!added)
             return false;
-        }
-        issue_summary_ = std::move(scanned->meta_.issues);
-        issue_count_.store(issue_summary_.total);
-        {
-            std::lock_guard lock(issue_mutex_);
-            issues_.assign(issue_summary_.first.begin(), issue_summary_.first.end());
-        }
-        scanned->meta_ = metadata();
-        phase_.store(ScanState::Finalizing);
-        publish_tree(std::make_shared<Tree>(std::move(*scanned)));
+        merge_issues(std::move(added->issues));
+        add_saturated(files_, added->files);
+        add_saturated(dirs_, added->dirs);
+        add_saturated(bytes_, added->size);
+        add_saturated(alloc_, added->alloc);
         return true;
     }
-#endif
+    void merge_issues(IssueSummary added) {
+        for (std::size_t kind = 0; kind < added.counts.size(); ++kind)
+            issue_summary_.counts.at(kind) += added.counts.at(kind);
+        issue_summary_.total += added.total;
+        issue_summary_.overflow += added.overflow;
+        issue_count_.store(issue_summary_.total, std::memory_order_relaxed);
+        std::lock_guard lock(issue_mutex_);
+        for (auto &value : added.first) {
+            if (issue_summary_.first.size() < detail::kRetainedIssueLimit)
+                issue_summary_.first.push_back(value);
+            else
+                ++issue_summary_.overflow;
+            if (issues_.size() < kLiveIssueQueueLimit)
+                issues_.push_back(std::move(value));
+        }
+    }
 
     void complete_scan() {
-#ifdef _WIN32
-        if (mft_pending_) {
-            if (try_mft())
-                return;
+        if (!fast_volumes_.empty()) {
+            scan_fast_volumes();
+            queue_root_jobs();
             start_walk_workers();
         }
-#endif
         while (!results_.drained()) {
             if (auto result = results_.pop_for(kResultPollInterval))
                 consume(std::move(*result));
@@ -927,6 +1003,8 @@ class ScanEngine {
     Prepared input_;
     TreeBuilder builder_;
     detail::WorkQueue<Job> jobs_;
+    std::vector<Job> root_jobs_;
+    std::vector<detail::FastVolume> fast_volumes_;
     detail::WorkQueue<DirResult> results_;
     std::vector<std::thread> workers_;
     std::thread coordinator_;
@@ -949,7 +1027,6 @@ class ScanEngine {
         elapsed_{0};
     std::atomic<std::uint64_t> estimated_records_{0};
     std::atomic<ScanModeUsed> backend_mode_{ScanModeUsed::Walk};
-    bool mft_pending_ = false;
     mutable std::atomic<bool> snapshot_requested_{false};
     bool slow_aggregate_ = false;
     std::string current_;

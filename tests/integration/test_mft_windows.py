@@ -14,6 +14,9 @@ from dafree.cli.exit_codes import Exit
 from tests.native.windows_volume import temporary_ntfs_directory
 
 pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows NTFS volume access")
+if sys.platform == "win32":
+    import _winapi
+
 _RESTRICTED = Path(__file__).parents[2] / "tools" / "run_restricted.py"
 
 
@@ -24,7 +27,7 @@ def _require_elevated() -> None:
         pytest.skip("An elevated token is required for raw-volume acceptance")
 
 
-def _restricted_scan(path: Path, mode: str) -> subprocess.CompletedProcess[str]:
+def _restricted_scan(path: Path, mode: str, *more: Path) -> subprocess.CompletedProcess[str]:
     executable = shutil.which("dafree")
     assert executable is not None, "Install the dafree CLI before running Windows integration tests"
     return subprocess.run(  # noqa: S603 -- Installed CLI and test-owned target.
@@ -41,6 +44,7 @@ def _restricted_scan(path: Path, mode: str) -> subprocess.CompletedProcess[str]:
             "--mode",
             mode,
             str(path),
+            *map(str, more),
         ],
         capture_output=True,
         encoding="utf-8",
@@ -90,6 +94,64 @@ def test_mft_scan_matches_walk_on_fixture() -> None:
         assert walk_rows["resident.txt"].alloc <= walk.tree.meta().volumes[0].cluster_size
 
 
+def _kinds(node: api.NodeInfo) -> api.NodeFlags:
+    return node.flags & (
+        api.NodeFlags.DIR
+        | api.NodeFlags.SYMLINK
+        | api.NodeFlags.REPARSE
+        | api.NodeFlags.HARDLINK_DUP
+    )
+
+
+def test_auto_mode_reads_several_targets_like_the_normal_scan() -> None:
+    """Two folders of a volume, with links inside and between them, match an ordinary scan."""
+    _require_elevated()
+    with (
+        temporary_ntfs_directory("dafree-first-", shallow=True) as first,
+        temporary_ntfs_directory("dafree-second-", shallow=True) as second,
+    ):
+        roots = [Path(first), Path(second)]
+        (roots[0] / "folder").mkdir()
+        file = roots[0] / "folder" / "file.bin"
+        file.write_bytes(b"x" * 50_000)
+        os.link(file, roots[1] / "same-file.bin")
+        (roots[1] / "file-link").symlink_to(file)
+        (roots[1] / "folder-link").symlink_to(roots[0] / "folder", target_is_directory=True)
+        junction = roots[1] / "junction"
+        _winapi.CreateJunction(str(roots[0] / "folder"), str(junction))
+
+        walk = api.scan(api.ScanRequest(roots, mode=api.ScanMode.WALK))
+        handle = api.start_scan(api.ScanRequest(roots))
+        assert handle.wait(120_000)
+        fast = handle.take_result()
+        assert handle.drain_notices() == []
+        assert fast.tree.meta().mode is api.ScanModeUsed.MFT
+        rows = [
+            {
+                result.tree.path(node): (
+                    result.tree.node(node).size,
+                    result.tree.node(node).files,
+                    result.tree.node(node).dirs,
+                    _kinds(result.tree.node(node)),
+                )
+                for node in range(1, len(result.tree))
+            }
+            for result in (walk, fast)
+        ]
+        # Either name may be the counted one, because the modes visit them in another order.
+        duplicates = [
+            {path for path, row in side.items() if row[3] & api.NodeFlags.HARDLINK_DUP}
+            for side in rows
+        ]
+        assert [len(paths) for paths in duplicates] == [1, 1]
+        assert rows[0].keys() == rows[1].keys()
+        for name in ("file-link", "folder-link", "junction"):
+            assert rows[0][str(roots[1] / name)] == rows[1][str(roots[1] / name)]
+        summaries = [(r.summary.files, r.summary.dirs, r.summary.bytes) for r in (walk, fast)]
+        assert summaries[0] == summaries[1]
+        assert summaries[0][2] == 50_000  # noqa: PLR2004 -- the linked file counts once.
+
+
 def test_mft_unavailable_when_not_elevated() -> None:
     _require_elevated()
     # Auto attempts MFT only for volume roots and their immediate children.
@@ -98,6 +160,18 @@ def test_mft_unavailable_when_not_elevated() -> None:
     assert result.returncode == Exit.OK, result.stderr
     assert "FastModeUnavailable" in result.stderr and "not elevated" in result.stderr
     assert json.loads(result.stdout)["meta"]["mode"] == "walk"
+
+
+def test_several_targets_explain_the_fallback_once() -> None:
+    """Two folders on one volume fail for the same reason, which is reported a single time."""
+    with (
+        temporary_ntfs_directory("dafree-restricted-a-", shallow=True) as first,
+        temporary_ntfs_directory("dafree-restricted-b-", shallow=True) as second,
+    ):
+        result = _restricted_scan(Path(first), "auto", Path(second))
+    assert result.returncode == Exit.OK, result.stderr
+    assert result.stderr.count("FastModeUnavailable") == 1
+    assert "not elevated" in result.stderr
 
 
 def test_mft_mode_strict_errors_when_unavailable() -> None:

@@ -28,6 +28,9 @@ namespace dafree {
 class FsBackend;
 class TreeHandle;
 class MftIndex;
+struct MftAppended;
+struct MftTarget;
+class TreeBuilder;
 class SnapshotCodec;
 struct JsonOptions;
 struct CsvOptions;
@@ -464,6 +467,8 @@ class Tree {
     friend auto build_tree_from_mft(const MftIndex &, std::string_view,
                                     std::optional<std::string_view>, const ScanOptions &,
                                     IssueSink &) -> Tree;
+    friend auto append_mft(const MftIndex &, std::string_view, std::span<const MftTarget>,
+                           const ScanOptions &, TreeBuilder &) -> MftAppended;
     friend void resolve_owners(TreeHandle &, std::span<const NodeId>, FsBackend &);
     SegVector<Node> nodes_;
     SegVector<Counts> counts_;
@@ -511,6 +516,8 @@ class TreeBuilder {
     friend auto build_tree_from_mft(const MftIndex &, std::string_view,
                                     std::optional<std::string_view>, const ScanOptions &,
                                     IssueSink &) -> Tree;
+    friend auto append_mft(const MftIndex &, std::string_view, std::span<const MftTarget>,
+                           const ScanOptions &, TreeBuilder &) -> MftAppended;
     Tree tree_;
     std::vector<bool> populated_;
 };

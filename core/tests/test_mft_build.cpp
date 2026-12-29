@@ -830,3 +830,89 @@ TEST_CASE("mft_missing_root_invalid_subtree_and_following_are_explicit_errors") 
     scan_error_is([&] { return build(records, options); },
                   dafree::ScanError::Code::UnsupportedMode);
 }
+
+TEST_CASE("mft_links_look_like_the_directory_enumeration") {
+    const auto tag = [](std::uint64_t value) {
+        Bytes bytes(8);
+        put(bytes, 0, value, 4);
+        return resident(0xc0, bytes);
+    };
+    const auto link = [&](std::uint64_t number, std::u16string_view name, std::uint64_t value,
+                          bool folder) {
+        return RawRecord{number,
+                         raw_record({standard(0x400), file_name(5, name), tag(value)}, folder)};
+    };
+    constexpr std::uint64_t symlink = 0xa000000c, junction = 0xa0000003, cloud = 0x9000701a,
+                            wsl_link = 0xa000001d;
+    const auto tree =
+        build({root_record(), link(20, u"folder-link", symlink, true),
+               link(21, u"file-link", symlink, false), link(22, u"junction", junction, true),
+               link(23, u"cloud", cloud, true), link(24, u"wsl", wsl_link, true),
+               file(32, 20, u"below-link", 5), file(33, 23, u"below-cloud", 5)});
+    constexpr unsigned kinds = dafree::kDir | dafree::kSymlink | dafree::kReparse |
+                               dafree::kCloudPlaceholder | dafree::kMountPoint;
+    const auto kind = [&](std::string_view name) {
+        return tree.node(require_node(tree, name)).flags & kinds;
+    };
+    CHECK(kind("folder-link") == dafree::kSymlink);
+    CHECK(kind("file-link") == dafree::kSymlink);
+    CHECK(kind("junction") == (dafree::kDir | dafree::kReparse));
+    CHECK(kind("cloud") == dafree::kCloudPlaceholder);
+    CHECK(kind("wsl") == dafree::kReparse);
+    CHECK_FALSE(lookup(tree, "folder-link/below-link"));
+    CHECK_FALSE(lookup(tree, "cloud/below-cloud"));
+    CHECK(tree.counts(selected_root(tree)).files == 4);
+    CHECK(tree.counts(selected_root(tree)).dirs == 1);
+    CHECK(tree.meta().issues.total == 0);
+    check_invariants(tree);
+}
+
+TEST_CASE("mft_targets_of_one_volume_share_a_tree") {
+    dafree::MftIndex index;
+    for (const auto &record :
+         std::vector<RawRecord>{root_record(),
+                                directory(20, 5, u"first"),
+                                directory(21, 5, u"second"),
+                                directory(22, 21, u"nested"),
+                                file(32, 20, u"one", 10, 512),
+                                {33, raw_record({file_name(20, u"shared"), file_name(22, u"again"),
+                                                 nonresident(100, 4096)})},
+                                file(34, 5, u"outside", 1000)})
+        ingest(index, record);
+    const std::string volume = std::string(volume_root()) + "/";
+    const std::vector<std::string> paths{volume + "first", volume + "second"};
+    dafree::TreeBuilder builder(paths);
+    const std::vector<dafree::MftTarget> targets{{paths[0], 1}, {paths[1], 2}};
+    const auto added = dafree::append_mft(index, volume_root(), targets, {}, builder);
+    CHECK(added.files == 3);
+    CHECK(added.dirs == 1);
+    CHECK(added.size == 110);
+    CHECK(added.alloc == 4608);
+    CHECK(added.issues.total == 0);
+
+    const auto tree = std::move(builder).finish({});
+    CHECK(tree.name_bytes(1) == paths[0]);
+    CHECK(tree.node(1).size == 110);
+    CHECK(tree.node(2).size == 0);
+    CHECK(tree.counts(2).files == 1);
+    CHECK(tree.node(dafree::kRoot).size == 110);
+    CHECK(tree.counts(dafree::kRoot).files == 3);
+    CHECK(tree.counts(dafree::kRoot).dirs == 3);
+    const auto again = tree.find_path(paths[1] + "/nested/again");
+    REQUIRE(again);
+    CHECK((tree.node(*again).flags & dafree::kHardlinkDup) != 0);
+}
+
+TEST_CASE("mft_missing_target_leaves_the_tree_unchanged") {
+    dafree::MftIndex index;
+    ingest(index, root_record());
+    ingest(index, directory(20, 5, u"first"));
+    const std::string volume = std::string(volume_root()) + "/";
+    const std::vector<std::string> paths{volume + "first", volume + "absent"};
+    dafree::TreeBuilder builder(paths);
+    const std::vector<dafree::MftTarget> targets{{paths[0], 1}, {paths[1], 2}};
+    CHECK_THROWS_AS(dafree::append_mft(index, volume_root(), targets, {}, builder),
+                    dafree::ScanError);
+    CHECK_NOTHROW(builder.add_children(1, {})); // Its folder was not filled yet.
+    CHECK(std::move(builder).finish({}).size() == 3);
+}

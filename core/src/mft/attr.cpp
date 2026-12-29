@@ -211,8 +211,10 @@ auto AttrIterator::next() -> Expected<std::optional<Attr>, MftError> {
         }
         if (attribute.type == 0x20)
             return Attr{AttrListMarker{}};
-        if (attribute.type == 0xc0)
-            return Attr{ReparseMarker{}};
+        if (attribute.type == 0xc0) {
+            const auto tag = mft_detail::ByteReader(attribute.value).read_u32(0);
+            return Attr{ReparseMarker{tag.has_value() ? std::optional(tag.value()) : std::nullopt}};
+        }
         return Attr{OtherAttr{attribute.type}};
     };
     auto result = decode();

@@ -1,9 +1,12 @@
 #pragma once
 
+#include "dafree/mft.hpp"
 #include "dafree/platform.hpp"
 
 #include <chrono>
+#include <functional>
 #include <memory>
+#include <span>
 #include <unordered_map>
 #include <vector>
 
@@ -17,8 +20,7 @@ struct DirHint {
     bool follow_symlinks = false;
 };
 
-struct ScanOptions;
-class FastScanSink;
+class TreeBuilder;
 
 /// Non-recursive filesystem operations consumed by the scan engine.
 // Stateless abstract interface: virtual destruction does not change copy semantics.
@@ -38,9 +40,17 @@ class FsBackend {
     virtual auto volume_info(std::string_view path) -> std::optional<VolumeInfo> = 0;
     /// Return whether this backend can use the host Windows NTFS reader.
     [[nodiscard]] virtual auto supports_local_mft() const noexcept -> bool { return false; }
-    /// Attempt the optional fast scan protocol; false means unsupported.
-    virtual auto fast_scan(std::string_view, const ScanOptions &, FastScanSink &) -> bool {
-        return false;
+    /// Read the file table of a volume and add its targets below their root nodes.
+    ///
+    /// Return no value after a false checkpoint, and throw an Error if the volume cannot be
+    /// read. Neither may leave entries in the tree. The estimate receives the record count.
+    virtual auto fast_scan(std::string_view volume_root, std::span<const MftTarget> targets,
+                           const ScanOptions &options, const std::function<bool()> &checkpoint,
+                           const std::function<void(std::uint64_t)> &estimate, TreeBuilder &builder)
+        -> std::optional<MftAppended> {
+        (void)volume_root, (void)targets, (void)options, (void)checkpoint, (void)estimate;
+        (void)builder;
+        throw Unsupported("this backend has no fast mode");
     }
     /// Return whether owner metadata can be read lazily by path without an identity hint.
     [[nodiscard]] virtual auto can_resolve_owner_by_path() const noexcept -> bool { return false; }
