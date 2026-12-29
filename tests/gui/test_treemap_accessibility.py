@@ -3,6 +3,8 @@
 # ruff: noqa: PLR2004 -- accessibility limits and pixel geometry are contract assertions.
 
 import os
+import subprocess
+import sys
 from collections.abc import Iterator
 from importlib.util import find_spec
 from pathlib import Path
@@ -163,3 +165,60 @@ def test_multi_root_breadcrumb_returns_to_synthetic_root(qtbot: QtBot, tmp_path:
 
     qtbot.waitUntil(lambda: not runner.busy, timeout=5000)
     runner.deleteLater()
+
+
+def test_each_request_gets_its_own_interface(qtbot: QtBot) -> None:
+    """Qt deletes what the factory returns every time, so one object must not be reused."""
+    entries = (AccessibleRect(1, "File, 1 B", QRectF(0, 0, 10, 10)),)
+    _widget, controller, _interface = make_accessible_widget(qtbot, entries)
+    first, second = controller._create_interface(), controller._create_interface()
+    assert first is not None and second is not None
+    assert first is not second
+
+
+def test_window_closes_cleanly_while_accessibility_is_active(tmp_path: Path) -> None:
+    """A screen reader makes Qt cache the treemap's interface, which must be freed only once."""
+    for name in ("one.bin", "two.bin"):
+        (tmp_path / name).write_bytes(b"x" * 1000)
+    script = """
+import os, sys
+from pathlib import Path
+from PySide6.QtCore import QCoreApplication, QEvent
+from PySide6.QtGui import QAccessible
+from PySide6.QtWidgets import QApplication
+from dafree import api
+from dafree.gui.main_window import MainWindow
+app = QApplication([])
+QAccessible.setActive(True)
+window = MainWindow(volume_provider=lambda: [])
+window.show()
+window._finished(api.scan(api.ScanRequest([Path(sys.argv[1])])))
+def settle():
+    app.processEvents()
+    while window.runner.busy:
+        app.processEvents()
+settle()
+for tab in ("treemap", "charts", "tree"):
+    window.show_tab(tab)
+    settle()
+canvas = window._pages["treemap"].widget
+interface = QAccessible.queryAccessibleInterface(canvas)
+assert interface.childCount() > 1
+assert interface.child(0).parent().object() is canvas
+del interface, canvas
+window.close()
+window.deleteLater()
+del window
+QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+print("closed")
+"""
+    result = subprocess.run(  # noqa: S603 -- fixed script over a test-owned folder.
+        [sys.executable, "-c", script, str(tmp_path)],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env=os.environ | {"QT_QPA_PLATFORM": "offscreen"},
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "closed"

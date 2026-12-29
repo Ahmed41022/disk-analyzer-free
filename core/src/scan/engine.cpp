@@ -250,6 +250,13 @@ auto prepare(ScanOptions options, FsBackend &backend) -> Prepared {
 // One engine owns worker threads and lock-ordered state; preserving that declaration
 // order is intentional. The bounded, per-scan padding is independent of tree size.
 // NOLINTNEXTLINE(clang-analyzer-optin.performance.Padding)
+// Partial trees whose last owner released them. Freeing millions of entries takes long enough
+// to freeze a window, so the coordinator thread does it instead of the caller.
+struct RetiredTrees {
+    std::mutex mutex;
+    std::vector<std::unique_ptr<const Tree>> trees;
+};
+
 class ScanEngine {
   public:
     // Active workers and locks require one stable, noncopyable engine address.
@@ -746,7 +753,7 @@ class ScanEngine {
         return meta;
     }
     auto clone_tree() -> std::shared_ptr<const Tree> {
-        auto copy = std::make_shared<Tree>();
+        auto copy = std::make_unique<Tree>();
         const auto &source = builder_.tree_;
         copy->roots_ = source.roots_;
         copy->root_paths_ = source.root_paths_;
@@ -762,7 +769,20 @@ class ScanEngine {
             copy->nodes_.push_back(node);
             copy->counts_.push_back(source.counts_[id]);
         }
-        return copy;
+        return {copy.release(), [retired = std::weak_ptr(retired_)](const Tree *tree) {
+                    std::unique_ptr<const Tree> owned(tree);
+                    if (const auto queue = retired.lock()) {
+                        std::lock_guard lock(queue->mutex);
+                        queue->trees.push_back(std::move(owned));
+                    }
+                }};
+    }
+    void free_retired_trees() {
+        std::vector<std::unique_ptr<const Tree>> trees;
+        {
+            std::lock_guard lock(retired_->mutex);
+            trees.swap(retired_->trees);
+        }
     }
     void maybe_snapshot() {
         if (!snapshot_requested_.load(std::memory_order_acquire) ||
@@ -775,7 +795,7 @@ class ScanEngine {
         auto copy = clone_tree();
         {
             std::lock_guard lock(snapshot_mutex_);
-            snapshot_ = std::move(copy);
+            snapshot_.swap(copy);
         }
         last_snapshot_ = Clock::now();
     }
@@ -863,6 +883,7 @@ class ScanEngine {
             if (auto result = results_.pop_for(kResultPollInterval))
                 consume(std::move(*result));
             maybe_snapshot();
+            free_retired_trees();
         }
         for (auto &worker : workers_)
             if (worker.joinable())
@@ -926,16 +947,17 @@ class ScanEngine {
     std::atomic<ScanState> phase_{ScanState::Running};
     std::atomic<std::uint64_t> files_{0}, dirs_{0}, bytes_{0}, alloc_{0}, issue_count_{0},
         elapsed_{0};
-    std::atomic<ScanModeUsed> backend_mode_{ScanModeUsed::Walk};
     std::atomic<std::uint64_t> estimated_records_{0};
+    std::atomic<ScanModeUsed> backend_mode_{ScanModeUsed::Walk};
     bool mft_pending_ = false;
-    std::string current_;
     mutable std::atomic<bool> snapshot_requested_{false};
+    bool slow_aggregate_ = false;
+    std::string current_;
     std::shared_ptr<const Tree> snapshot_;
+    std::shared_ptr<RetiredTrees> retired_ = std::make_shared<RetiredTrees>();
     Clock::time_point started_, last_snapshot_, last_progress_;
     std::int64_t started_at_;
     std::pair<std::string, std::string> identity_;
-    bool slow_aggregate_ = false;
     IdentitySet seen_files_, seen_directories_;
     bool track_directories_ = false, unknown_identity_notice_ = false,
          unstable_identity_notice_ = false;

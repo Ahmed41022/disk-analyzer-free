@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from weakref import ReferenceType, ref
 
 from dafree import _core
 from dafree.api.tree import Tree
@@ -38,6 +39,7 @@ class ScanHandle:
 
     def __init__(self, native: _core.ScanHandle) -> None:
         self._native = native
+        self._partial: ReferenceType[Tree] | None = None
 
     def progress(self) -> ScanProgress:
         """Return a non-blocking progress snapshot."""
@@ -70,9 +72,19 @@ class ScanHandle:
         return self._native.wait(timeout_ms)
 
     def partial_tree(self) -> Tree | None:
-        """Request a throttled immutable snapshot when available."""
+        """Request a throttled immutable snapshot when available.
+
+        Repeated calls return the same object until a newer snapshot exists, so callers can
+        skip work by identity while a scan is paused or slow.
+        """
         value = self._native.partial_tree()
-        return None if value is None else Tree(value)
+        if value is None:
+            return None
+        tree = self._partial() if self._partial is not None else None
+        if tree is None or tree._native is not value:
+            tree = Tree(value)
+            self._partial = ref(tree)
+        return tree
 
     def take_result(self) -> ScanResult:
         """Consume a completed result once; its tree outlives this handle."""

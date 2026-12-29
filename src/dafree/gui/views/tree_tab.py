@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QLabel, QSplitter, QVBoxLayout, QWidget
 from dafree import api
 from dafree.gui import _display_text, _format_size
 from dafree.gui.controllers.task_runner import TaskRunner
+from dafree.gui.delegates.name_delegate import NameIcons
 from dafree.gui.models.tree_model import TreeTableModel
 from dafree.gui.widgets.breadcrumb import Breadcrumb
 from dafree.gui.widgets.context_menu import focused_nodes
@@ -78,10 +79,15 @@ class TreeTab(QWidget):
         self._settings, self._runner, self._paths = settings, runner, paths
         self._owner, self._generation = object(), 0
         self._building = False
+        # Load the folder icon now: a running scan replaces the table every second.
+        self._icons = NameIcons()
+        self._icons.folder(self.style())
         self._filter: api.FilterSpec | None = None
         self._pending: (
             tuple[_ViewJob, api.Tree, api.ViewOptions, int | None, TreeViewState | None] | None
         ) = None
+        # Focused node and state of the view that is being prepared.
+        self._request: tuple[int | None, TreeViewState | None] = (None, None)
         self.tree: api.Tree | None = None
         self.requested_tree: api.Tree | None = None
         self.table: TreeTableView | None = None
@@ -150,12 +156,10 @@ class TreeTab(QWidget):
     ) -> None:
         self.requested_tree = tree
         self._generation += 1
-        options = (
-            self.table.tree_model.view.options
-            if self.table
-            else api.ViewOptions(filter=self._filter)
-        )
+        options = self.table.tree_model.view.options if self.table else api.ViewOptions()
+        options = replace(options, filter=self._filter)
         self._pending = (_ViewJob(self._owner, self._generation), tree, options, node, state)
+        self._request = (node, state)
         self.message.setText(_("Preparing tree view…"))
         self.message.show()
         self._submit_pending()
@@ -189,8 +193,6 @@ class TreeTab(QWidget):
             return
         self._building = False
         if job.generation == self._generation and isinstance(result, _PreparedView):
-            if result.view.options.filter != self._filter:
-                result.view.set_options(replace(result.view.options, filter=self._filter))
             focused = False
             sizes = list(_SPLIT)
             if self.table is not None:
@@ -201,7 +203,9 @@ class TreeTab(QWidget):
                 self.table.setParent(None)
                 self.table.deleteLater()
             model = TreeTableModel(result.view, list(ColumnId))
-            self.table = TreeTableView(model, self._settings, self.splitter, paths=self._paths)
+            self.table = TreeTableView(
+                model, self._settings, self.splitter, paths=self._paths, icons=self._icons
+            )
             self.splitter.insertWidget(0, self.table)
             self.splitter.setStretchFactor(0, 4)
             self.splitter.setStretchFactor(1, 1)
@@ -274,12 +278,23 @@ class TreeTab(QWidget):
         return self.tree, focused_nodes(self.table, self.table.tree_model.node_at)
 
     def set_filter(self, spec: api.FilterSpec | None) -> None:
-        """Retain the latest valid filter across pending snapshots and new scans."""
+        """Retain the latest valid filter across pending snapshots and new scans.
+
+        Filtering visits the whole tree, so prepare the filtered view off the GUI thread.
+        """
+        if spec == self._filter:
+            return
         self._filter = spec
-        if self.table is not None:
-            model = self.table.tree_model
-            if model.view.options.filter != spec:
-                model.set_options(replace(model.view.options, filter=spec))
+        tree = self.requested_tree
+        if tree is None:
+            return
+        node, state = self._request if self._building else (None, None)
+        if node is None or state is not None:
+            state = self.capture_state(tree) or state
+        if state is not None:
+            self.restore_tree(tree, state)
+        else:
+            self._request_view(tree, node)
 
     def refresh_units(self) -> None:
         """Reformat cached table values and the current selection details."""
@@ -294,7 +309,9 @@ class TreeTab(QWidget):
             return
         row = self.table.tree_model.row_data(current.row())
         if self._building and self.tree is self.requested_tree and previous.isValid():
-            self.set_tree(self.tree, selected_node=row[0])
+            state = self.capture_state(self.tree)
+            if state is not None:
+                self.restore_tree(self.tree, state)
         self.breadcrumb.set_node(self.tree, row[0])
         self.details.setText(
             _(

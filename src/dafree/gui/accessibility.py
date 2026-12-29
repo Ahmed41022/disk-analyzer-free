@@ -115,12 +115,11 @@ class _AccessibleRectInterface(QAccessibleObject):
         return QRectF(logical.translated(origin.x(), origin.y())).toAlignedRect()
 
     def parent(self) -> QAccessibleInterface:
-        """Return the cached accessible interface for the treemap widget."""
-        obj = cast(_AccessibleRectObject, self.object())
-        owner = obj.owner_ref()
-        if owner is None:
+        """Return Qt's accessible interface for the treemap widget."""
+        widget = cast(_AccessibleRectObject, self.object()).parent()
+        if not isinstance(widget, QWidget):
             return cast(QAccessibleInterface, None)
-        return cast(QAccessibleInterface, owner._get_interface())
+        return QAccessible.queryAccessibleInterface(widget)
 
     def isValid(self) -> bool:
         """Report whether this proxy still represents a current accessible item."""
@@ -150,8 +149,6 @@ class TreemapAccessibility:
         self._widget_ref = ref(widget)
         self._entries: tuple[AccessibleRect, ...] = ()
         self._objects: list[_AccessibleRectObject] = []
-        self._interfaces: dict[int, QAccessibleInterface] = {}
-        self._interface: _TreemapAccessibleInterface | None = None
         self._destroyed = False
         self.focus_index: int | None = None
         widget.accessibility = self  # type: ignore[attr-defined]
@@ -203,23 +200,19 @@ class TreemapAccessibility:
     def _interface_for(self, index: int) -> QAccessibleInterface | None:
         if index < 0 or index >= len(self._objects):
             return None
-        child = self._objects[index]
-        key = id(child)
-        interface = self._interfaces.get(key)
-        if interface is None:
-            interface = QAccessible.queryAccessibleInterface(child)
-            if interface is None:
-                return None
-            self._interfaces[key] = interface
-        return interface
+        return QAccessible.queryAccessibleInterface(self._objects[index])
 
-    def _get_interface(self) -> _TreemapAccessibleInterface | None:
+    def _create_interface(self) -> _TreemapAccessibleInterface | None:
+        """Create an interface that Qt then owns.
+
+        Qt can ask again for the same widget, because PySide replaces the metaobject of a
+        Python class. Qt frees the answer to every request, so returning one object twice
+        frees it twice and crashes the process when the window closes.
+        """
         widget = self._widget_ref()
         if self._destroyed or widget is None:
             return None
-        if self._interface is None:
-            self._interface = _TreemapAccessibleInterface(widget, self)
-        return self._interface
+        return _TreemapAccessibleInterface(widget, self)
 
     def _on_widget_destroyed(self, _object: QObject | None = None) -> None:
         self._destroyed = True
@@ -228,8 +221,6 @@ class TreemapAccessibility:
         for child in self._objects:
             child.active = False
         self._objects.clear()
-        self._interfaces.clear()
-        self._interface = None
 
 
 class _TreemapAccessibleInterface(QAccessibleWidget):
@@ -247,7 +238,7 @@ class _TreemapAccessibleInterface(QAccessibleWidget):
         return super().text(text)
 
     def child(self, index: int) -> QAccessibleInterface:
-        """Return the cached virtual child at the zero-based index."""
+        """Return the virtual child at the zero-based index."""
         if index < 0 or index >= len(self._owner.entries):
             return cast(QAccessibleInterface, None)
         interface = self._owner._interface_for(index)
@@ -293,13 +284,13 @@ class _TreemapAccessibleInterface(QAccessibleWidget):
 
 
 def _accessible_factory(class_name: str, obj: QObject) -> QAccessibleInterface | None:
-    """Create cached Qt interfaces for a treemap widget or one item proxy."""
+    """Create a new interface for each request; Qt caches and deletes it."""
     del class_name
     if isinstance(obj, _AccessibleRectObject):
         return _AccessibleRectInterface(obj)
     owner = getattr(obj, "accessibility", None)
     if isinstance(owner, TreemapAccessibility):
-        return owner._get_interface()
+        return owner._create_interface()
     return None
 
 

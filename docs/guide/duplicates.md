@@ -17,6 +17,6 @@ At least one copy in every group stays unticked by the keep rules. Before deleti
 
 The app first groups files by size, then compares the start and end of each candidate, and finally reads the remaining files completely. **BLAKE3** is a good default for the comparison. **Verify matching bytes** adds a direct comparison, which reads every match again.
 
-Hard links are not duplicates, because removing one frees no space. Hidden folders are skipped unless you include them in **Settings → Duplicates defaults**.
+Hard links are not duplicates, because removing one frees no space. Hidden files and folders inside the scanned folder are skipped unless you include them in **Settings → Duplicates defaults**.
 
 In a terminal, use [`dafree dupes`](../cli.md#duplicates).

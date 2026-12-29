@@ -60,6 +60,16 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Fixed
 
+- On Windows, the window no longer freezes while a scan runs or when the tree scrolls, sorts or changes its selection.
+
+- Closing the app no longer crashes after the Treemap was opened while a screen reader was running.
+
+- The duplicate search now works on whole Windows drives, and its keep rules are available after a search.
+
+- Move and Delete are no longer greyed out when the menu of a row opens during background work.
+
+- Filtering the tree of a large scan no longer freezes the window, and a paused scan no longer redraws it.
+
 - Items that are already in the Trash or Recycle Bin can no longer be moved there again. This reported success, freed no space and lost the original location.
 
 - The packaged app contains the license texts of Python and every bundled package.

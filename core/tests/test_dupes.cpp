@@ -246,6 +246,39 @@ TEST_CASE("changed_file_skipped") {
     CHECK(result.skipped.front() == std::pair{NodeId{2}, dafree::IssueKind::Changed});
 }
 
+TEST_CASE("hidden_scan_target_is_searched") {
+    // Windows marks the root folder of every drive as hidden.
+    auto reader = std::make_shared<MemReader>();
+    dafree::TreeBuilder builder({"/drive"});
+    builder.mark(1, dafree::kHidden);
+    std::vector<dafree::TreeBuilder::NewNode> nodes;
+    const auto add = [&](std::string name, std::uint16_t flags) {
+        const ContentInfo info{4, 1, reader->entries.size() + 1, 0, 12, 0, 1};
+        const auto entry = reader->entries.emplace(std::move(name), Source{"same", info});
+        nodes.push_back({entry.first->first, flags, 4, 4, 12, 0, 0, std::nullopt});
+    };
+    add("first", 0);
+    add("second", 0);
+    add("secret", dafree::kHidden);
+    builder.add_children(1, nodes);
+    const auto tree = std::make_shared<const dafree::Tree>(std::move(builder).finish({}));
+    REQUIRE((tree->node(1).flags & dafree::kHidden) != 0);
+
+    const auto files = [&](NodeId scope, const DupOptions &options) {
+        auto job = dafree::start_find_duplicates(tree, scope, options, reader);
+        const auto report = job.take_result();
+        return report.groups.empty() ? std::size_t{0} : report.groups.front().files.size();
+    };
+    auto options = config();
+    CHECK(files(dafree::kRoot, options) == 2);
+    CHECK(files(1, options) == 2);
+    options.candidates = std::vector<NodeId>{2, 3, 4};
+    CHECK(files(1, options) == 2);
+    options.candidates.reset();
+    options.include_hidden = true;
+    CHECK(files(1, options) == 3);
+}
+
 TEST_CASE("cancel_stops_within_200ms") {
     const std::string bytes(12u << 20u, 'a');
     auto options = config();

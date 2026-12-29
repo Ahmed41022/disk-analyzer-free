@@ -159,7 +159,7 @@ class Selection {
             throw Unsupported("duplicate owner filters require an owner-enabled scan");
 
         for (auto id = scope; id != kRoot; id = tree.node(id).parent)
-            if ((tree.node(id).flags & barrier_) != 0)
+            if (blocked(tree, id))
                 return;
         if (options_.candidates) {
             collect_candidates(tree, scope, *options_.candidates);
@@ -176,7 +176,7 @@ class Selection {
             }
             const auto id = first++;
             const auto &node = tree.node(id);
-            if ((node.flags & barrier_) != 0)
+            if (blocked(tree, id))
                 continue;
             if ((node.flags & kDir) != 0)
                 ranges.push_back(tree.children(id));
@@ -215,6 +215,16 @@ class Selection {
     }
 
   private:
+    // The user chose the scan targets, so a hidden target is still searched. Windows marks
+    // the root folder of every drive as hidden.
+    [[nodiscard]] auto blocked(const Tree &tree, NodeId id) const -> bool {
+        const auto &node = tree.node(id);
+        const auto barrier = id != kRoot && node.parent == kRoot
+                                 ? static_cast<std::uint16_t>(barrier_ & ~kHidden)
+                                 : barrier_;
+        return (node.flags & barrier) != 0;
+    }
+
     void collect_candidates(const Tree &tree, NodeId scope, std::vector<NodeId> ids) {
         std::sort(ids.begin(), ids.end());
         ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
@@ -224,7 +234,7 @@ class Selection {
                 throw std::out_of_range("invalid duplicate candidate");
             if ((tree.node(id).flags & kDir) != 0)
                 continue;
-            for (auto ancestor = id; (tree.node(ancestor).flags & barrier_) == 0;
+            for (auto ancestor = id; !blocked(tree, ancestor);
                  ancestor = tree.node(ancestor).parent) {
                 if (ancestor == scope) {
                     consider_file(tree, id);
