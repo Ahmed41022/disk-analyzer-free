@@ -516,6 +516,8 @@ class MainWindow(QMainWindow):
 
     def _build_tabs(self) -> None:
         self.tabs = QTabWidget(self)
+        # Hidden tabs that have not yet followed the latest selection in the tree.
+        self._stale_scopes: set[str] = set()
         for key, title in (
             ("tree", _("Tree")),
             ("treemap", _("Treemap")),
@@ -660,9 +662,11 @@ class MainWindow(QMainWindow):
                 and selected.tree is not self._latest_tree
             )
             selected.set_tree(self._latest_tree)
+            follow = seed_scope or key in self._stale_scopes
+            self._stale_scopes.discard(key)
             if isinstance(
                 selected, (TreemapTab, ChartsTab, TopTab, TypesTab, AgeTab, EmptyTab)
-            ) and (isinstance(selected, TreemapTab) or seed_scope):
+            ) and (isinstance(selected, TreemapTab) or follow):
                 current_tree_page = self._pages.get("tree")
                 if (
                     isinstance(current_tree_page, TreeTab)
@@ -703,25 +707,24 @@ class MainWindow(QMainWindow):
         self.shortcuts.actions[f"switch_tab_{index + 1}"].setEnabled(available)
 
     def _tree_selected(self, tree: api.Tree, node: int) -> None:
+        """Follow the selection in the visible tab; hidden tabs catch up when they are shown.
+
+        Each report reads the whole selected folder, so updating hidden tabs would keep the
+        app busy after every click and disable the file actions meanwhile.
+        """
         self._sync_refresh_action()
-        page = self._pages.get("treemap")
-        if isinstance(page, TreemapTab) and page.widget.tree is tree:
-            page.select_node(node)
-        charts = self._pages.get("charts")
-        if isinstance(charts, ChartsTab) and charts.tree is tree:
-            charts.select_node(node)
-        top = self._pages.get("top")
-        if isinstance(top, TopTab) and top.tree is tree:
-            top.select_node(node)
-        types = self._pages.get("types")
-        if isinstance(types, TypesTab) and types.tree is tree:
-            types.select_node(node)
-        age = self._pages.get("age")
-        if isinstance(age, AgeTab) and age.tree is tree:
-            age.select_node(node)
-        empty = self._pages.get("empty")
-        if isinstance(empty, EmptyTab) and empty.tree is tree:
-            empty.select_node(node)
+        for key, page in self._pages.items():
+            if isinstance(page, TreemapTab):
+                if page.widget.tree is tree:
+                    page.select_node(node)
+            elif (
+                isinstance(page, (ChartsTab, TopTab, TypesTab, AgeTab, EmptyTab))
+                and page.tree is tree
+            ):
+                if page is self.tabs.currentWidget():
+                    page.select_node(node)
+                else:
+                    self._stale_scopes.add(key)
 
     def _treemap_selected(self, tree: api.Tree, node: int) -> None:
         page = self._pages.get("tree")
@@ -828,9 +831,11 @@ class MainWindow(QMainWindow):
             tree,
             nodes,
             live=tree is self._completed_tree,
-            can_write=self._can_act_on(tree),
+            can_write=partial(self._can_act_on, tree),
             parent=self,
         )
+        self.runner.finished.connect(menu.sync_write_items)
+        self.runner.failed.connect(menu.sync_write_items)
         view = self.tabs.currentWidget()
         origin = view if isinstance(view, DuplicatesTab) else None
         menu.requested.connect(partial(self._perform_row_action, duplicates=origin))

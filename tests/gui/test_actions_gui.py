@@ -3,6 +3,7 @@
 import os
 from collections.abc import Iterator
 from pathlib import Path
+from threading import Event
 
 import pytest
 from pytestqt.qtbot import QtBot
@@ -20,8 +21,13 @@ from dafree.api.types import NodeFlags
 from dafree.gui.dialogs.delete_dialog import DeleteDialog
 from dafree.gui.dialogs.move_dialog import MoveDialog
 from dafree.gui.main_window import MainWindow
+from dafree.gui.views.age_tab import AgeTab
+from dafree.gui.views.charts_tab import ChartsTab
 from dafree.gui.views.dupes_tab import DuplicatesTab
+from dafree.gui.views.empty_tab import EmptyTab
+from dafree.gui.views.top_tab import TopTab
 from dafree.gui.views.tree_tab import TreeTab
+from dafree.gui.views.types_tab import TypesTab
 from dafree.gui.widgets.context_menu import ContextMenu, RowAction, selected_nodes
 
 pytestmark = pytest.mark.gui
@@ -194,3 +200,54 @@ def test_duplicates_context_delete_preserves_selection_if_keeper_changes(
     qtbot.waitUntil(lambda: "changed group or keeper" in window.notice_label.text(), timeout=5000)
     assert copied.read_bytes() == original
     assert keeper.read_bytes() == b"changed during confirmation"
+
+
+def test_menu_enables_disk_actions_when_background_work_ends(qtbot: QtBot, tmp_path: Path) -> None:
+    """Opening the menu during a short job must not leave Delete disabled until it is reopened."""
+    (tmp_path / "file").touch()
+    window, tree, _ = _window(qtbot, tmp_path)
+    node = tree.find_path(tmp_path / "file")
+    assert node is not None
+    release = Event()
+    window.runner.submit(lambda: release.wait(10), task_id="background")
+    try:
+        window._row_menu(tree, node, QPoint(0, 0))
+        menu = window.findChild(ContextMenu, "tree.context-menu")
+        assert menu is not None
+        items = {item.objectName(): item for item in menu.actions()}
+        disk = [items[f"file.{name}"] for name in ("move", "delete", "permanent")]
+        assert not any(item.isEnabled() for item in disk)
+        assert items["file.copy_path"].isEnabled()
+        release.set()
+        qtbot.waitUntil(lambda: all(item.isEnabled() for item in disk), timeout=5000)
+        assert not items["file.scan"].isEnabled()
+        menu.close()
+    finally:
+        release.set()
+
+
+def test_hidden_reports_follow_the_selection_only_when_shown(qtbot: QtBot, tmp_path: Path) -> None:
+    """Selecting a row must not start work for tabs that nobody is looking at."""
+    folder = tmp_path / "folder"
+    folder.mkdir()
+    (folder / "file").write_bytes(b"x")
+    window, tree, page = _window(qtbot, tmp_path)
+    keys = ("charts", "top", "types", "age", "empty")
+    for key in keys:
+        window.show_tab(key)
+        qtbot.waitUntil(lambda: not window.runner.busy, timeout=5000)
+    window.show_tab("tree")
+    qtbot.waitUntil(lambda: not window.runner.busy, timeout=5000)
+    node, root = tree.find_path(folder), tree.roots()[0]
+    assert node is not None
+
+    page.select_node(node)
+    assert not window.runner.busy
+    assert window._can_act_on(tree)
+    for key in keys:
+        report = window._pages[key]
+        assert isinstance(report, (ChartsTab, TopTab, TypesTab, AgeTab, EmptyTab))
+        assert report.scope == root
+        window.show_tab(key)
+        assert report.scope == node
+        qtbot.waitUntil(lambda: not window.runner.busy, timeout=5000)

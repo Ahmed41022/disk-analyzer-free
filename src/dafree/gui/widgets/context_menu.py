@@ -4,7 +4,7 @@ from collections.abc import Callable
 from enum import StrEnum
 from sys import platform
 
-from PySide6.QtCore import QModelIndex, Qt, Signal
+from PySide6.QtCore import QModelIndex, Qt, Signal, Slot
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QAbstractItemView, QMenu, QWidget
 
@@ -59,11 +59,13 @@ class ContextMenu(QMenu):
         nodes: tuple[int, ...],
         *,
         live: bool,
-        can_write: bool,
+        can_write: Callable[[], bool],
         parent: QWidget,
     ) -> None:
         super().__init__(parent)
         self._tree, self._nodes = tree, nodes
+        self._can_write = can_write
+        self._write_items: list[QAction] = []
         self.setObjectName("tree.context-menu")
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.aboutToHide.connect(self.deleteLater)
@@ -85,11 +87,23 @@ class ContextMenu(QMenu):
             item.setToolTip(_("Snapshot — rescan to act on files"))
         elif live:
             is_folder = single and bool(tree.node(nodes[0]).flags & api.NodeFlags.DIR)
-            self._add(RowAction.SCAN, _("Scan this folder"), enabled=is_folder and can_write)
+            scan = self._add(RowAction.SCAN, _("Scan this folder"), enabled=False)
+            if is_folder:
+                self._write_items.append(scan)
             self.addSeparator()
-            self._add(RowAction.MOVE, _("Move to…"), enabled=can_write)
-            self._add(RowAction.DELETE, _("Delete (to Trash)…"), enabled=can_write)
-            self._add(RowAction.PERMANENT, _("Delete permanently…"), enabled=can_write)
+            self._write_items += [
+                self._add(RowAction.MOVE, _("Move to…")),
+                self._add(RowAction.DELETE, _("Delete (to Trash)…")),
+                self._add(RowAction.PERMANENT, _("Delete permanently…")),
+            ]
+            self.sync_write_items()
+
+    @Slot(object, object)
+    def sync_write_items(self, _task: object = None, _result: object = None) -> None:
+        """Recheck the disk actions, which wait for background work started by the selection."""
+        enabled = self._can_write()
+        for item in self._write_items:
+            item.setEnabled(enabled)
 
     def _add(self, command: RowAction, label: str, *, enabled: bool = True) -> QAction:
         item = self.addAction(label)
