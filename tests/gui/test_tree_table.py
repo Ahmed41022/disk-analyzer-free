@@ -23,7 +23,7 @@ from PySide6.QtWidgets import QApplication, QProxyStyle, QStyle, QStyleOptionVie
 from dafree import api
 from dafree.api.testing import MockEntry, MockSpec, TreeBuilder, make_mock_backend
 from dafree.gui.delegates import TextCache
-from dafree.gui.delegates.name_delegate import NameDelegate
+from dafree.gui.delegates.name_delegate import NameDelegate, NameIcons
 from dafree.gui.delegates.size_delegate import SizeDelegate
 from dafree.gui.models.tree_model import TreeTableModel
 from dafree.gui.widgets.tree_table import TreeTableView, _PaintOption
@@ -128,6 +128,39 @@ class ArrowStyle(QProxyStyle):
         if element == self.PrimitiveElement.PE_FrameFocusRect:
             self.focuses.append(QRect(option.rect))
         super().drawPrimitive(element, option, painter, widget)
+
+
+class FolderIconStyle(QProxyStyle):
+    """Count requests for the folder icon, which Windows answers slowly from the shell."""
+
+    def __init__(self) -> None:
+        super().__init__("Fusion")
+        self.requests = 0
+
+    def standardIcon(self, standard_icon, option=None, widget=None):
+        if standard_icon == QStyle.StandardPixmap.SP_DirIcon:
+            self.requests += 1
+        return super().standardIcon(standard_icon, option, widget)
+
+
+def test_repainting_folders_requests_their_icon_once(make_table: TableFactory) -> None:
+    """The simulated test display answers instantly, so count requests instead of timing them."""
+    table, replacement = make_table(), make_table()
+    style = FolderIconStyle()
+    style.setParent(table)
+    table.setStyle(style)
+    model = table.tree_model
+    model.toggle(next(row for row in range(model.rowCount()) if model.row_data(row)[2]))
+    for _frame in range(3):
+        table.viewport().grab()
+    assert style.requests == 1
+
+    icons = NameIcons()
+    for shared in (table, replacement):
+        shared.setStyle(style)
+        shared.setItemDelegateForColumn(0, NameDelegate(shared.tree_model, icons=icons))
+        shared.viewport().grab()
+    assert style.requests == 2
 
 
 def test_rtl_chevron_mirrors(make_table: TableFactory, tmp_path: Path) -> None:
@@ -265,9 +298,9 @@ def test_numeric_delegate_and_category_icons(
     assert option.displayAlignment & Qt.AlignmentFlag.AlignRight
     name = table.itemDelegateForColumn(0)
     assert isinstance(name, NameDelegate)
-    icons = [name._category_icon(category) for category in range(len(api.ExtCategory))]
+    icons = [name._icons.category(category) for category in range(len(api.ExtCategory))]
     assert len({icon.cacheKey() for icon in icons}) == len(api.ExtCategory)
-    assert name._category_icon(0) is icons[0]
+    assert name._icons.category(0) is icons[0]
     table.show()
     assert not table.grab().isNull()
 

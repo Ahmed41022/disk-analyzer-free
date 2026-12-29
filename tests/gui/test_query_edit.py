@@ -320,3 +320,49 @@ def test_filter_changed_during_preparation(qtbot: QtBot, tmp_path: Path, monkeyp
         assert page.table.tree_model.rowCount() == 2
     finally:
         release.set()
+
+
+def test_filter_runs_off_the_gui_thread_and_keeps_the_view(
+    qtbot: QtBot, tmp_path: Path, monkeypatch
+) -> None:
+    """Filtering a large scan must not freeze the window or fold and unselect its rows."""
+    window = MainWindow(volume_provider=lambda: [])
+
+    def finish(widget) -> None:
+        window.close()
+        qtbot.waitUntil(lambda: not window.runner.busy and not window.controller.running)
+
+    qtbot.addWidget(window, before_close_func=finish)
+    tree = make_tree(tmp_path)
+    window._tree_ready(tree)
+    page = window._pages["tree"]
+    qtbot.waitUntil(lambda: page.table is not None and not window.runner.busy)
+    nested, report = (
+        tree.find_path(tmp_path / name) for name in ("nested", "nested/REPORT[1].txt")
+    )
+    model = page.table.tree_model
+    model.toggle(model.row_of(nested))
+    page.select_node(report)
+    rows = model.rowCount()
+
+    threads: list[int] = []
+    original = api.TreeView
+
+    def recorded(tree, options):
+        threads.append(threading.get_ident())
+        return original(tree, options)
+
+    monkeypatch.setattr(tree_module.api, "TreeView", recorded)
+    monkeypatch.setattr(
+        TreeTableModel, "set_options", lambda *args: pytest.fail("filtered on the GUI thread")
+    )
+    for text, count in (("report", 3), ("", rows)):
+        window.query_edit.setText(text)
+        qtbot.waitUntil(
+            lambda count=count: not window.runner.busy and page.table.tree_model.rowCount() == count
+        )
+        current = page.table.currentIndex()
+        assert page.table.tree_model.node_at(current.row()) == report
+        assert page.table.tree_model.view.options.filter == page._filter
+    assert len(threads) == 2
+    assert threading.get_ident() not in threads

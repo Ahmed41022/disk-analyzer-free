@@ -293,6 +293,29 @@ TEST_CASE("partial_snapshots_remain_immutable") {
     CHECK(handle.partial_tree() == result.tree);
 }
 
+TEST_CASE("partial_snapshots_can_be_released_at_any_time") {
+    std::shared_ptr<const dafree::Tree> kept;
+    {
+        auto opts = options();
+        opts.threads = 1;
+        auto handle = dafree::start_scan(opts, dafree::make_mock_backend(broad(80, 20ms)));
+        std::size_t released = 0;
+        REQUIRE(until([&] {
+            // Dropping the previous snapshot here must not disturb the running scan.
+            if (auto next = handle.partial_tree(); next != kept) {
+                kept = std::move(next);
+                ++released;
+            }
+            return released > 1;
+        }));
+        handle.cancel();
+        REQUIRE(handle.wait(5s));
+    }
+    REQUIRE(kept != nullptr); // It outlives the scan that would have freed it.
+    CHECK(kept->size() > 1);
+    kept.reset();
+}
+
 TEST_CASE("bounded_result_queue_applies_backpressure") {
     dafree::detail::WorkQueue<int> queue(1);
     REQUIRE(queue.push(1));

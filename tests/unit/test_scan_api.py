@@ -3,6 +3,7 @@
 import os
 import sys
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -126,3 +127,27 @@ def test_wait_releases_gil(tmp_path: Path) -> None:
         stopped.set()
         thread.join()
     assert handle.take_result().summary.bytes == 1
+
+
+def test_paused_scan_returns_the_same_partial_tree(tmp_path: Path) -> None:
+    """Callers can skip redrawing by identity, because a paused scan has no newer snapshot."""
+    entries = [MockEntry(tmp_path, EntryKind.DIR)]
+    for number in range(60):
+        folder = tmp_path / str(number)
+        entries += [MockEntry(folder, EntryKind.DIR), MockEntry(folder / "file", size=1)]
+    handle = start_scan(
+        ScanRequest([tmp_path], threads=1),
+        backend=make_mock_backend(MockSpec(entries, delay_ms=50)),
+    )
+    try:
+        deadline = time.monotonic() + 10
+        while handle.partial_tree() is None and time.monotonic() < deadline:
+            time.sleep(0.02)
+        handle.pause()
+        time.sleep(0.3)
+        tree = handle.partial_tree()
+        assert tree is not None
+        assert handle.partial_tree() is tree
+    finally:
+        handle.cancel()
+        assert handle.wait(10_000)

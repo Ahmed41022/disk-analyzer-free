@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
 
 from dafree import api
 from dafree.gui.delegates import DisplayDelegate, PaintContext
-from dafree.gui.delegates.name_delegate import NameDelegate
+from dafree.gui.delegates.name_delegate import NameDelegate, NameIcons
 from dafree.gui.delegates.percent_delegate import PercentDelegate
 from dafree.gui.delegates.size_delegate import SizeDelegate
 from dafree.gui.models.tree_model import TreeTableModel
@@ -59,6 +59,7 @@ class TreeTableView(QTableView):
         parent: QWidget | None = None,
         *,
         paths: AppPaths | None = None,
+        icons: NameIcons | None = None,
     ) -> None:
         super().__init__(parent)
         self.tree_model = model
@@ -110,7 +111,7 @@ class TreeTableView(QTableView):
             header.moveSection(header.visualIndex(logical), visual)
         for logical, column in enumerate(model.columns):
             if column == ColumnId.NAME:
-                self.setItemDelegateForColumn(logical, NameDelegate(model))
+                self.setItemDelegateForColumn(logical, NameDelegate(model, icons=icons))
             elif column == ColumnId.PCT_PARENT:
                 self.setItemDelegateForColumn(logical, PercentDelegate(self))
             elif column in (ColumnId.SIZE, ColumnId.ALLOC, ColumnId.FILES, ColumnId.DIRS):

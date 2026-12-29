@@ -39,12 +39,47 @@ _CATEGORY_COLORS = (
 )
 
 
-class NameDelegate(QStyledItemDelegate):
-    """Render only visible names; cache ten tiny code-drawn category icons."""
+class NameIcons:
+    """Keep the folder icon and ten tiny code-drawn category icons.
 
-    def __init__(self, parent: TreeTableModel | None = None) -> None:
+    Windows loads the folder icon from the shell on every request. That takes about 27 ms, and
+    longer while a scan keeps the disk busy, so successive tables can share one instance.
+    """
+
+    def __init__(self) -> None:
+        self._folder: QIcon | None = None
+        self._categories: dict[int, QIcon] = {}
+
+    def folder(self, style: QStyle) -> QIcon:
+        """Return the style's folder icon, asking for it only once."""
+        if self._folder is None:
+            self._folder = style.standardIcon(QStyle.StandardPixmap.SP_DirIcon)
+        return self._folder
+
+    def category(self, category: int) -> QIcon:
+        """Return the document icon in the category's colour."""
+        if category not in self._categories:
+            pixmap = QPixmap(_ICON, _ICON)
+            pixmap.fill(Qt.GlobalColor.transparent)
+            painter = QPainter(pixmap)
+            color = QColor(_CATEGORY_COLORS[category % len(_CATEGORY_COLORS)])
+            painter.setPen(color.darker(120))
+            painter.setBrush(color.lighter(180))
+            painter.drawRoundedRect(3, 1, 10, 13, 1, 1)
+            painter.fillRect(3, 8, 10, 4, color)
+            painter.end()
+            self._categories[category] = QIcon(pixmap)
+        return self._categories[category]
+
+
+class NameDelegate(QStyledItemDelegate):
+    """Render only visible names, chevrons and icons."""
+
+    def __init__(
+        self, parent: TreeTableModel | None = None, *, icons: NameIcons | None = None
+    ) -> None:
         super().__init__(parent)
-        self._icons: dict[int, QIcon] = {}
+        self._icons = icons if icons is not None else NameIcons()
 
     @staticmethod
     def chevron_element(expanded: bool, direction: Qt.LayoutDirection) -> QStyle.PrimitiveElement:
@@ -67,20 +102,6 @@ class NameDelegate(QStyledItemDelegate):
             option.rect.height(),
         )
         return QStyle.visualRect(option.direction, option.rect, logical)
-
-    def _category_icon(self, category: int) -> QIcon:
-        if category not in self._icons:
-            pixmap = QPixmap(_ICON, _ICON)
-            pixmap.fill(Qt.GlobalColor.transparent)
-            painter = QPainter(pixmap)
-            color = QColor(_CATEGORY_COLORS[category % len(_CATEGORY_COLORS)])
-            painter.setPen(color.darker(120))
-            painter.setBrush(color.lighter(180))
-            painter.drawRoundedRect(3, 1, 10, 13, 1, 1)
-            painter.fillRect(3, 8, 10, 4, color)
-            painter.end()
-            self._icons[category] = QIcon(pixmap)
-        return self._icons[category]
 
     def paint(
         self,
@@ -116,9 +137,7 @@ class NameDelegate(QStyledItemDelegate):
         icon_rect = QRect(icon_x, rect.center().y() - _ICON // 2, _ICON, _ICON)
         icon_rect = QStyle.visualRect(direction, rect, icon_rect)
         icon = (
-            style.standardIcon(QStyle.StandardPixmap.SP_DirIcon)
-            if value[13] & _DIRECTORY
-            else self._category_icon(value[14])
+            self._icons.folder(style) if value[13] & _DIRECTORY else self._icons.category(value[14])
         )
         icon.paint(painter, icon_rect)
         logical = rect.adjusted(3 + (value[1] + 1) * _INDENT + _ICON + 5, 0, -4, 0)
