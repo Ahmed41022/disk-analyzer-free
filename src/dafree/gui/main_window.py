@@ -227,6 +227,9 @@ class MainWindow(QMainWindow):
         self._snapshot_job: _SnapshotJob | None = None
         self._export_dialog: ExportDialog | None = None
         self._query_filter: api.FilterSpec | None = None
+        # Qt lays the bar out before the window has its size. If the menus do not fit then, it
+        # keeps an overflow menu without a name.
+        self.menuBar().resize(self.size())
         file_menu = self.menuBar().addMenu(_("File"))
         self.save_snapshot_action = file_menu.addAction(_("Save snapshot…"))
         self.save_snapshot_action.triggered.connect(self.save_snapshot_dialog)
