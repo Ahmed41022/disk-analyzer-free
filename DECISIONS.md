@@ -2,6 +2,37 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0135 — 2026-12-30 — Scan cloud folders that are on this computer
+
+**Question**
+
+How should a Windows scan treat the folders of OneDrive and similar providers?
+
+**Choice**
+
+Treat a folder with a cloud tag as an ordinary folder unless its attributes say that opening it
+could fetch something: recall on open, recall on data access, or offline together with a cloud
+tag. Those folders stay closed entries with the cloud flag. Files are never opened by a scan, and
+files that exist only online keep the cloud flag. The fast mode follows the same rule with the
+attributes stored on the volume. Deleting and moving still refuse a visible reparse tag.
+
+**Reasoning**
+
+The plan turned every entry with a cloud tag into a file, to avoid downloads. The tag also marks
+folders whose contents are completely local. The OneDrive folder therefore appeared empty in
+every scan that started above it. The fast mode, which reads the undisguised tags, also skipped
+each folder inside it.
+
+On a OneDrive folder with 16 files, of which 12 were only online, the scan now reports the same
+files and sizes as the directory listing. The attributes and local sizes of all files were
+unchanged afterwards.
+
+**Alternatives**
+
+- Open every cloud folder. Windows documents that this can contact the provider when the listing
+  is not complete.
+- Keep the folders closed and show a notice. The missing space would still be unexplained.
+
 ## D-0134 — 2026-12-30 — Use the fast mode for each volume of a scan
 
 **Question**

@@ -1239,7 +1239,7 @@ Conventions for every task:
 
 - [x] **T1.8 — Windows walk enumeration (minimal for M1)**
   - **Files:** C `core/src/platform/windows/{read_dir_win.cpp,longpath.cpp,fileid.cpp,volume_win.cpp}`, `core/tests/test_windows_enum.cpp`, `core/tests/test_longpath.cpp`.
-  - **Behavior:** §2.4.4 Windows row. Reparse tags: `IO_REPARSE_TAG_MOUNT_POINT` → Junction (MountPoint if target is a `\??\Volume{GUID}` path), `IO_REPARSE_TAG_SYMLINK` → Symlink, `IO_REPARSE_TAG_CLOUD*` → File with `cloud=true`. `dev` = volume serial from `GetFileInformationByHandleEx(FileIdInfo)` on the directory handle (cached per volume). `longpath.cpp` is pure string code compiled on every OS.
+  - **Behavior:** §2.4.4 Windows row. Reparse tags: `IO_REPARSE_TAG_MOUNT_POINT` → Junction (MountPoint if target is a `\??\Volume{GUID}` path), `IO_REPARSE_TAG_SYMLINK` → Symlink, `IO_REPARSE_TAG_CLOUD*` → File with `cloud=true`, except folders whose listing is local (D-0135). `dev` = volume serial from `GetFileInformationByHandleEx(FileIdInfo)` on the directory handle (cached per volume). `longpath.cpp` is pure string code compiled on every OS.
   - **Depends on:** T0.1
   - **Acceptance:** `verbatim_conversion_table` (all OSes: `C:\x`→`\\?\C:\x`, `\\srv\sh\x`→`\\?\UNC\srv\sh\x`, verbatim unchanged, relative → throws); Windows-only: `lists_files_with_sizes`, `junction_detected_not_followed`, `long_path_over_260`, `hidden_system_attrs`.
 

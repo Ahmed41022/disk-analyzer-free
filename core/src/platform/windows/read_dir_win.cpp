@@ -90,7 +90,12 @@ static DirListing list_handle(HANDLE handle, std::string_view path, const std::w
     if (!::GetFileInformationByHandleEx(handle, FileAttributeTagInfo, &attributes,
                                         sizeof(attributes)))
         detail::fail(path, ::GetLastError());
-    if ((attributes.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0)
+    // Windows usually hides cloud tags from an opened folder. Accept a visible one for scans,
+    // while actions, which pass no native path, keep refusing every reparse point.
+    const bool local_cloud_folder =
+        !native.empty() && detail::cloud_tag(attributes.FileAttributes, attributes.ReparseTag) &&
+        !detail::listing_needs_fetch(attributes.FileAttributes, attributes.ReparseTag);
+    if ((attributes.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0 && !local_cloud_folder)
         throw IoError(std::string(path), IssueKind::Io, "directory is a reparse point");
     const auto serial = detail::volume_serial(handle, path);
     alignas(8) std::array<std::byte, 64 * 1024> buffer{};

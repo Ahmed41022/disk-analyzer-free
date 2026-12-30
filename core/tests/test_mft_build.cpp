@@ -838,16 +838,16 @@ TEST_CASE("mft_links_look_like_the_directory_enumeration") {
         return resident(0xc0, bytes);
     };
     const auto link = [&](std::uint64_t number, std::u16string_view name, std::uint64_t value,
-                          bool folder) {
-        return RawRecord{number,
-                         raw_record({standard(0x400), file_name(5, name), tag(value)}, folder)};
+                          bool folder, std::uint32_t attributes = 0x400) {
+        return RawRecord{
+            number, raw_record({standard(attributes), file_name(5, name), tag(value)}, folder)};
     };
     constexpr std::uint64_t symlink = 0xa000000c, junction = 0xa0000003, cloud = 0x9000701a,
                             wsl_link = 0xa000001d;
     const auto tree =
         build({root_record(), link(20, u"folder-link", symlink, true),
                link(21, u"file-link", symlink, false), link(22, u"junction", junction, true),
-               link(23, u"cloud", cloud, true), link(24, u"wsl", wsl_link, true),
+               link(23, u"cloud", cloud, true, 0x400400), link(24, u"wsl", wsl_link, true),
                file(32, 20, u"below-link", 5), file(33, 23, u"below-cloud", 5)});
     constexpr unsigned kinds = dafree::kDir | dafree::kSymlink | dafree::kReparse |
                                dafree::kCloudPlaceholder | dafree::kMountPoint;
@@ -864,6 +864,35 @@ TEST_CASE("mft_links_look_like_the_directory_enumeration") {
     CHECK(tree.counts(selected_root(tree)).files == 4);
     CHECK(tree.counts(selected_root(tree)).dirs == 1);
     CHECK(tree.meta().issues.total == 0);
+    check_invariants(tree);
+}
+
+TEST_CASE("mft_reads_cloud_folders_that_are_on_this_computer") {
+    // Attributes and tags of a real OneDrive folder.
+    const auto item = [](std::uint64_t number, std::uint64_t parent, std::u16string_view name,
+                         std::uint32_t attributes, std::uint64_t tag, bool folder) {
+        Bytes bytes(8);
+        put(bytes, 0, tag, 4);
+        std::vector<Bytes> parts{standard(attributes), file_name(parent, name),
+                                 resident(0xc0, bytes)};
+        if (!folder)
+            parts.push_back(nonresident(1000, (attributes & 0x400000) != 0 ? 0 : 4096));
+        return RawRecord{number, raw_record(parts, folder)};
+    };
+    const auto tree = build({root_record(), item(20, 5, u"OneDrive", 0x431, 0x9000701a, true),
+                             item(21, 20, u"Documents", 0x410, 0x9000601a, true),
+                             item(32, 21, u"local", 0x420, 0x9000601a, false),
+                             item(33, 21, u"online", 0x401620, 0x9000401a, false)});
+    constexpr unsigned kinds = dafree::kDir | dafree::kReparse | dafree::kCloudPlaceholder;
+    const auto kind = [&](std::string_view name) {
+        return tree.node(require_node(tree, name)).flags & kinds;
+    };
+    CHECK(kind("OneDrive") == dafree::kDir);
+    CHECK(kind("OneDrive/Documents") == dafree::kDir);
+    CHECK(kind("OneDrive/Documents/local") == 0);
+    CHECK(kind("OneDrive/Documents/online") == dafree::kCloudPlaceholder);
+    CHECK(tree.node(require_node(tree, "OneDrive")).size == 2000);
+    CHECK(tree.node(require_node(tree, "OneDrive")).alloc == 4096);
     check_invariants(tree);
 }
 

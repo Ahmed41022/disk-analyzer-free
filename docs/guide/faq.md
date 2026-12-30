@@ -6,7 +6,7 @@
 - **Unreadable folders.** Other programs may leave them out without a message. Here the **Issues** tab lists them. Run the scan as an administrator to include them.
 - **Hard links.** A file with several names counts once here and may count several times elsewhere. The Windows folder is a common example.
 - **Hidden space.** Restore points, filesystem data and deleted files that are still open use space without appearing as files. The total of a scan is therefore smaller than the used space of the volume.
-- **Cloud files.** Files that exist only online have a size but occupy almost nothing. Compare **Size** with **Allocated**.
+- **Cloud files.** Files that exist only online have a size but occupy almost nothing. Compare **Size** with **Allocated**. A scan lists OneDrive and similar folders without downloading any file.
 
 ## Is my data sent anywhere?
 

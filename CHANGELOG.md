@@ -60,6 +60,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Fixed
 
+- Scans on Windows now include the contents of OneDrive and similar folders, which appeared empty before. No file is downloaded.
+
 - Scanning several drives as administrator now uses the fast mode for each NTFS drive. Before, choosing more than one drive silently used the normal scan for all of them.
 
 - The fast mode counts symbolic links to folders like the normal scan, and the progress panel shows the average speed of a finished scan.
