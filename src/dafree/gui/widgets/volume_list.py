@@ -28,6 +28,8 @@ from dafree.i18n import _
 from dafree.settings import Settings
 
 _DRIVE_ICON = 22
+# The stylesheet takes this space above and below from the row.
+_ITEM_PADDING = 3
 
 
 def display_mount(path: str) -> str:
@@ -174,7 +176,7 @@ class VolumeList(QWidget):
             _("{mount}: {capacity}").format(mount=mount, capacity=description),
         )
         layout.addLayout(details, 1)
-        item.setSizeHint(row.sizeHint())
+        item.setSizeHint(row.sizeHint() + QSize(0, 2 * _ITEM_PADDING))
         self.list.setItemWidget(item, row)
 
     def _draw_icon(self, icon: QLabel) -> None:

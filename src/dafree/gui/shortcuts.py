@@ -43,7 +43,7 @@ def shortcut_specs() -> tuple[ShortcutSpec, ...]:
         *(
             ShortcutSpec(
                 f"switch_tab_{i}",
-                _("Switch to tab {number}").format(number=i),
+                _("Switch to view {number}").format(number=i),
                 QKeySequence(f"Ctrl+{i}"),
             )
             for i in range(1, 10)
@@ -55,6 +55,7 @@ def shortcut_specs() -> tuple[ShortcutSpec, ...]:
         ),
         ShortcutSpec("cancel_scan", _("Cancel scan"), QKeySequence("Esc")),
         ShortcutSpec("help", _("Help"), QKeySequence("F1")),
+        ShortcutSpec("menu", _("Open menu"), QKeySequence("F10")),
     )
 
 

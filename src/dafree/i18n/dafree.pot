@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 17:48+0200\n"
+"POT-Creation-Date: 2026-12-30 22:39+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -704,6 +704,9 @@ msgstr ""
 msgid "Filter expression exceeds 32 levels."
 msgstr ""
 
+msgid "Filter files and folders, for example size>1GB"
+msgstr ""
+
 msgid "Find"
 msgstr ""
 
@@ -988,6 +991,9 @@ msgstr ""
 msgid "Megabytes"
 msgstr ""
 
+msgid "Menu"
+msgstr ""
+
 msgid "Message"
 msgstr ""
 
@@ -1135,6 +1141,9 @@ msgid "Open file"
 msgstr ""
 
 msgid "Open log folder"
+msgstr ""
+
+msgid "Open menu"
 msgstr ""
 
 msgid "Open snapshot"
@@ -1587,7 +1596,7 @@ msgid "Summary"
 msgstr ""
 
 #, python-brace-format
-msgid "Switch to tab {number}"
+msgid "Switch to view {number}"
 msgstr ""
 
 msgid "Symbolic link"

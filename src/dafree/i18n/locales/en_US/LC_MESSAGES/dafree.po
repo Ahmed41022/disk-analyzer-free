@@ -778,9 +778,6 @@ msgid "Start scan"
 msgstr "Start scan"
 
 #, python-brace-format
-msgid "Switch to tab {number}"
-msgstr "Switch to tab {number}"
-
 msgid "Symbolic link"
 msgstr "Symbolic link"
 
@@ -1942,3 +1939,15 @@ msgstr "Free and open source software under the MIT License.\n\nThe app uses Qt 
 
 msgid "{caption}: {value}"
 msgstr "{caption}: {value}"
+
+msgid "Filter files and folders, for example size>1GB"
+msgstr "Filter files and folders, for example size>1GB"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Open menu"
+msgstr "Open menu"
+
+msgid "Switch to view {number}"
+msgstr "Switch to view {number}"

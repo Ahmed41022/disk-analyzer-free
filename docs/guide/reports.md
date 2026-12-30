@@ -2,7 +2,7 @@
 
 ## Export a report
 
-After a scan, choose **File → Export…**.
+After a scan, choose **Menu → Export…**.
 
 | Format | Use it for |
 | --- | --- |
@@ -15,7 +15,7 @@ Reports contain file names and paths. Check them before you share a report. In a
 
 ## Schedule scans
 
-Choose **File → Scheduled scans…** and then **New schedule…**. A schedule can write reports, save snapshots and warn you, all without the app being open.
+Choose **Menu → Scheduled scans…** and then **New schedule…**. A schedule can write reports, save snapshots and warn you, all without the app being open.
 
 ![Schedule editor with a weekly schedule and its next runs](../assets/scheduled-scan-editor.png)
 

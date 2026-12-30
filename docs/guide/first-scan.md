@@ -28,7 +28,7 @@ To scan from a terminal, run `dafree scan PATH`. See the [command line guide](..
 
 **Size** and **Allocated** can differ a lot. Compressed and sparse files occupy less than their size, and many small files occupy more.
 
-Click a column header to sort. Right-click a header to show the hidden **Owner** and **Extension** columns. Type in the search box above to filter the tree with the [query language](../reference/query-language.md), for example `size>1GB`.
+Click a column header to sort. Right-click a header to show the hidden **Owner** and **Extension** columns. Type in the box at the top to filter the tree with the [query language](../reference/query-language.md), for example `size>1GB`.
 
 ## What is counted
 

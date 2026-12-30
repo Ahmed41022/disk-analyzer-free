@@ -16,12 +16,13 @@ if find_spec("PySide6") is None:
         pytest.fail("PySide6 is required when DAFREE_REQUIRE_GUI=1", pytrace=False)
     pytest.skip("PySide6 is not installed", allow_module_level=True)
 
-from PySide6.QtCore import QCoreApplication, QEvent, Qt
+from PySide6.QtCore import QCoreApplication, QEvent, Qt, QTimer
 from PySide6.QtGui import QColor, QIcon, QPalette
-from PySide6.QtWidgets import QApplication, QDockWidget, QWidget
+from PySide6.QtWidgets import QApplication, QDockWidget, QMenuBar, QToolBar, QWidget
 
 from dafree import api
 from dafree.api.testing import MockEntry, MockSpec, make_mock_backend
+from dafree.gui import main_window
 from dafree.gui.main_window import MainWindow
 from dafree.gui.theme import icons, palette
 from dafree.gui.theme.palette import DARK, LIGHT, Theme, apply_palette
@@ -106,6 +107,66 @@ def test_sidebar_cannot_be_closed_and_selects_views(make_window: WindowFactory) 
     assert window.views.count() == window.tabs.count() > 9
     window.show_tab("types")
     assert window.views.currentItem().text() == "Types"
+
+
+def test_one_menu_holds_the_file_and_help_commands(
+    qtbot: QtBot, make_window: WindowFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Every command stays reachable by mouse and keyboard without a separate menu row."""
+    monkeypatch.setattr(main_window, "_MACOS", False)
+    window = make_window()
+    assert window.main_menu is not None and window.menu_button is not None
+    commands = [action for action in window.main_menu.actions() if not action.isSeparator()]
+    for action in (
+        window.save_snapshot_action,
+        window.open_snapshot_action,
+        window.export_action,
+        window.schedules_action,
+        window.guide_action,
+        window.about_action,
+    ):
+        assert action in commands
+    assert window.findChild(QMenuBar) is None
+    assert window.menu_button.accessibleName() == "Menu"
+    seen: list[bool] = []
+
+    def close() -> None:
+        assert window.main_menu is not None
+        seen.append(window.main_menu.isVisible())
+        window.main_menu.close()
+
+    with qtbot.waitActive(window):
+        window.activateWindow()
+    # The menu blocks until it closes, so look at it from its own event loop.
+    QTimer.singleShot(200, close)
+    qtbot.keyClick(window, Qt.Key.Key_F10)
+    qtbot.waitUntil(lambda: bool(seen))
+    assert seen == [True]
+
+
+def test_macos_keeps_its_menu_bar(
+    make_window: WindowFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Mac users look for the menus at the top of the screen."""
+    monkeypatch.setattr(main_window, "_MACOS", True)
+    window = make_window()
+    assert window.menu_button is None
+    assert [action.text() for action in window.menuBar().actions()] == ["File", "Help"]
+    assert not window.shortcuts.actions["menu"].isEnabled()
+
+
+def test_scan_controls_appear_only_with_the_progress(
+    make_window: WindowFactory, tmp_path: Path
+) -> None:
+    """Pause and Cancel do nothing without a scan, so the toolbar does not show them."""
+    window = make_window()
+    toolbar = window.findChild(QToolBar, "scan.controls")
+    assert toolbar is not None
+    assert window.pause not in toolbar.actions() and window.cancel not in toolbar.actions()
+    assert not window.progress_panel.cancel_button.isVisible()
+    window.controller.started.emit(api.ScanRequest([tmp_path]))
+    assert window.progress_panel.pause_button.isVisible()
+    assert window.progress_panel.cancel_button.isVisible()
 
 
 def test_cards_show_totals_and_the_largest_folder(

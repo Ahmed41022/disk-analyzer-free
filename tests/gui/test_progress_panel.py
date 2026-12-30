@@ -4,6 +4,7 @@
 
 import os
 from collections.abc import Iterator
+from dataclasses import replace
 from importlib.util import find_spec
 from pathlib import Path
 
@@ -124,12 +125,26 @@ def test_estimates_and_busy_indicator(panel: ProgressPanel) -> None:
     panel._controller.progressChanged.emit(sample(25, 2000, estimate=100))
     assert panel.bar.maximum() == 1000 and panel.bar.value() == 300
     panel._controller.progressChanged.emit(sample(25, 3000, estimate=0))
-    assert panel.bar.maximum() == 1000 and panel.bar.value() == 0
+    assert panel.bar.maximum() == 0
     huge = (1 << 64) - 1
     panel._controller.progressChanged.emit(sample(huge // 2, 4000, estimate=huge))
     assert panel.bar.maximum() == 1000 and 499 <= panel.bar.value() <= 501
     panel._controller.progressChanged.emit(sample(101, 5000, estimate=100))
     assert panel.bar.value() == 1000
+
+
+def test_percentage_stands_beside_the_slim_bar(panel: ProgressPanel, tmp_path: Path) -> None:
+    """Text inside the bar was cut off, and 0% looked stuck while the fast mode read a drive."""
+    fast = api.ScanModeUsed.MFT
+    assert not panel.bar.isTextVisible()
+    panel._controller.progressChanged.emit(replace(sample(0, 500, estimate=100, mode=fast), dirs=0))
+    assert panel.bar.maximum() == 0 and panel.percent.isHidden()
+    panel._controller.progressChanged.emit(sample(37, 1000, estimate=100, mode=fast))
+    assert panel.percent.isVisible() and panel.percent.text() == "42%"
+    assert panel.percent.geometry().left() > panel.bar.geometry().right()
+    assert panel.percent.height() >= panel.percent.fontMetrics().height()
+    panel._controller.finished.emit(result(tmp_path, cancelled=True))
+    assert panel.percent.isHidden()
 
 
 def test_current_path_is_elided_but_accessible(

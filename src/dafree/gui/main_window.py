@@ -26,6 +26,7 @@ from PySide6.QtGui import (
     QAccessibleEvent,
     QAction,
     QCloseEvent,
+    QColor,
     QDesktopServices,
     QPalette,
 )
@@ -68,7 +69,7 @@ from dafree.gui.geometry import resize_to_screen
 from dafree.gui.macos import bundled_cli, install_command_line_tool
 from dafree.gui.shortcuts import ShortcutRegistry, shortcut_specs
 from dafree.gui.theme.icons import line_icon
-from dafree.gui.theme.palette import ThemeController, on_accent_colour
+from dafree.gui.theme.palette import ThemeController, colours_of
 from dafree.gui.views.age_tab import AgeTab
 from dafree.gui.views.charts_tab import ChartsTab
 from dafree.gui.views.compare_tab import CompareTab
@@ -91,6 +92,7 @@ from dafree.paths import AppPaths
 from dafree.settings import Settings, WindowState, save_settings
 
 _WINDOWS = sys.platform == "win32"
+_MACOS = sys.platform == "darwin"
 _GUIDE_URL = "https://github.com/Ahmed41022/disk-analyzer-free/blob/main/docs/"
 _MAX_ISSUES = 1000
 _MAX_RECENT = 10
@@ -227,10 +229,7 @@ class MainWindow(QMainWindow):
         self._snapshot_job: _SnapshotJob | None = None
         self._export_dialog: ExportDialog | None = None
         self._query_filter: api.FilterSpec | None = None
-        # Qt lays the bar out before the window has its size. If the menus do not fit then, it
-        # keeps an overflow menu without a name.
-        self.menuBar().resize(self.size())
-        file_menu = self.menuBar().addMenu(_("File"))
+        file_menu, help_menu = self._main_menus()
         self.save_snapshot_action = file_menu.addAction(_("Save snapshot…"))
         self.save_snapshot_action.triggered.connect(self.save_snapshot_dialog)
         self.open_snapshot_action = file_menu.addAction(_("Open snapshot…"))
@@ -246,7 +245,8 @@ class MainWindow(QMainWindow):
             file_menu.addSeparator()
             install_cli = file_menu.addAction(_("Install command-line tool"))
             install_cli.triggered.connect(lambda: install_command_line_tool(self))
-        help_menu = self.menuBar().addMenu(_("Help"))
+        if help_menu is file_menu:
+            file_menu.addSeparator()
         self.guide_action = help_menu.addAction(_("User guide"))
         self.guide_action.triggered.connect(
             lambda: QDesktopServices.openUrl(QUrl(_GUIDE_URL + "index.md"))
@@ -254,6 +254,28 @@ class MainWindow(QMainWindow):
         self.about_action = help_menu.addAction(_("About Disk Analyzer Free"))
         self.about_action.setMenuRole(QAction.MenuRole.AboutRole)
         self.about_action.triggered.connect(self.open_about)
+
+    def _main_menus(self) -> tuple[QMenu, QMenu]:
+        """Return the menus for file and help commands, which are one menu outside macOS."""
+        self.main_menu = None if _MACOS else QMenu(_("Menu"), self)
+        if self.main_menu is not None:
+            return self.main_menu, self.main_menu
+        # macOS shows the menus at the top of the screen, where its users look for them.
+        # Qt lays the bar out before the window has its size. If the menus do not fit then, it
+        # keeps an overflow menu without a name.
+        self.menuBar().resize(self.size())
+        return self.menuBar().addMenu(_("File")), self.menuBar().addMenu(_("Help"))
+
+    def _add_menu_button(self, toolbar: QToolBar) -> QToolButton | None:
+        if self.main_menu is None:
+            return None
+        button = QToolButton(toolbar)
+        button.setObjectName("menu")
+        button.setToolTip(_("Menu"))
+        button.setMenu(self.main_menu)
+        button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        toolbar.addWidget(button).setText(_("Menu"))
+        return button
 
     def _build_toolbar(self) -> None:
         toolbar = QToolBar(_("Scan controls"), self)
@@ -273,15 +295,17 @@ class MainWindow(QMainWindow):
         self.pause = QAction(_("Pause"), self)
         self.pause.setCheckable(True)
         self.pause.setEnabled(False)
-        toolbar.addAction(self.pause)
         self.cancel = QAction(_("Cancel"), self)
         self.cancel.setEnabled(False)
-        toolbar.addAction(self.cancel)
         self.refresh_selection = toolbar.addAction(_("Refresh"))
         self.refresh_selection.setEnabled(False)
         self.refresh_selection.triggered.connect(self._refresh_folder)
+        self.query_edit = QueryEdit(toolbar)
+        self.query_edit.filterChanged.connect(self._filter_changed)
+        toolbar.addWidget(self.query_edit).setText(self.query_edit.accessibleName())
         self.units = QComboBox(toolbar)
         self.units.setAccessibleName(_("Units"))
+        self.units.setToolTip(_("Units"))
         for mode, caption in zip(
             api.UnitMode,
             (
@@ -300,11 +324,9 @@ class MainWindow(QMainWindow):
         self.units.setCurrentIndex(list(api.UnitMode).index(self._settings.units))
         self.units.currentIndexChanged.connect(self._units_changed)
         toolbar.addWidget(self.units).setText(self.units.accessibleName())
-        self.query_edit = QueryEdit(toolbar)
-        self.query_edit.filterChanged.connect(self._filter_changed)
-        toolbar.addWidget(self.query_edit).setText(self.query_edit.accessibleName())
         self.settings_action = toolbar.addAction(_("Settings"))
         self.settings_action.triggered.connect(self.open_settings)
+        self.menu_button = self._add_menu_button(toolbar)
         for action in toolbar.actions():
             widget = toolbar.widgetForAction(action)
             if widget is not None and action.text():
@@ -314,7 +336,7 @@ class MainWindow(QMainWindow):
                 widget.setFocusPolicy(Qt.FocusPolicy.TabFocus)
                 widget.setToolButtonStyle(
                     Qt.ToolButtonStyle.ToolButtonTextBesideIcon
-                    if action in (self.new_scan, self.settings_action)
+                    if action is self.new_scan
                     else Qt.ToolButtonStyle.ToolButtonIconOnly
                 )
         self._sync_icons()
@@ -322,9 +344,9 @@ class MainWindow(QMainWindow):
     def _sync_icons(self) -> None:
         """Draw the toolbar icons in the colours of the active theme."""
         palette = self.palette()
-        on_accent = QPalette(palette)
+        on_accent, label = QPalette(palette), QColor(colours_of(palette).on_accent)
         for group in (QPalette.ColorGroup.Active, QPalette.ColorGroup.Inactive):
-            on_accent.setColor(group, QPalette.ColorRole.WindowText, on_accent_colour(palette))
+            on_accent.setColor(group, QPalette.ColorRole.WindowText, label)
         for action, name in (
             (self.pause, "pause"),
             (self.cancel, "cancel"),
@@ -333,6 +355,8 @@ class MainWindow(QMainWindow):
         ):
             checked = "resume" if action is self.pause else None
             action.setIcon(line_icon(name, palette, size=_TOOL_ICON, checked=checked))
+        if self.menu_button is not None:
+            self.menu_button.setIcon(line_icon("menu", palette, size=_TOOL_ICON))
         self.new_scan.setIcon(line_icon("add", on_accent, size=_TOOL_ICON))
 
     def changeEvent(self, event: QEvent) -> None:
@@ -367,6 +391,8 @@ class MainWindow(QMainWindow):
             self,
             lambda: QDesktopServices.openUrl(QUrl(_GUIDE_URL + "guide/shortcuts.md")),
         )
+        if self.menu_button is not None:
+            self.shortcuts.register("menu", self, self.menu_button.showMenu)
         for index in range(9):
             action = self.shortcuts.register(
                 f"switch_tab_{index + 1}",

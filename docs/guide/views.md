@@ -1,5 +1,7 @@
 # Explore a scan
 
+The button with three lines at the top right opens the menu with snapshots, export, scheduled scans and help. This guide calls it **Menu**. On macOS, these commands are in **File** and **Help** at the top of the screen.
+
 The **Views** list on the left opens every view of a scan. The cards above it show the total size, the number of files and folders, and the largest folder. The arrow and the path above a view set which folder it covers. Press `Ctrl+1` to `Ctrl+9` to switch between the first nine views.
 
 ## Treemap
