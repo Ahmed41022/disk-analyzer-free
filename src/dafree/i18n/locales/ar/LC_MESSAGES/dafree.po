@@ -387,8 +387,8 @@ msgid "Files"
 msgstr "الملفات"
 
 #, python-brace-format
-msgid "Files: {count}"
-msgstr "الملفات: {count}"
+msgid "Views"
+msgstr "طرق العرض"
 
 msgid "Find"
 msgstr "بحث"
@@ -413,8 +413,8 @@ msgid "Folders"
 msgstr "المجلدات"
 
 #, python-brace-format
-msgid "Folders: {count}"
-msgstr "المجلدات: {count}"
+msgid "Total size"
+msgstr "الحجم الإجمالي"
 
 msgid "Follow symbolic links"
 msgstr "اتباع الروابط الرمزية"
@@ -817,8 +817,8 @@ msgid "Top"
 msgstr "أكبر الملفات"
 
 #, python-brace-format
-msgid "Total: {size}"
-msgstr "الإجمالي: {size}"
+msgid "Largest folder"
+msgstr "أكبر مجلد"
 
 msgid "Tree"
 msgstr "الشجرة"
@@ -1944,3 +1944,6 @@ msgstr "التراخيص"
 #, python-brace-format
 msgid "Free and open source software under the MIT License.\n\nThe app uses Qt {version} under the LGPL-3.0 and other open source software."
 msgstr "برنامج حر ومفتوح المصدر بموجب ترخيص MIT.\n\nيستخدم التطبيق Qt {version} بموجب LGPL-3.0 وبرامج أخرى مفتوحة المصدر."
+
+msgid "{caption}: {value}"
+msgstr "{caption}: {value}"

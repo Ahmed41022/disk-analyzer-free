@@ -20,7 +20,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QWidget
 
 from dafree import api
-from dafree.gui import _display_text, _format_size
+from dafree.gui import _display_text, _format_size, _same_node
 from dafree.gui.accessibility import AccessibleRect, TreemapAccessibility, paint_canvas_focus
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.i18n import _
@@ -166,8 +166,25 @@ class TreemapWidget(QWidget):
         self.update()
 
     def set_tree(self, tree: api.Tree) -> None:
-        """Replace a snapshot, retaining zoom and selection only for the same tree."""
+        """Replace a snapshot, retaining zoom and selection only within the same scan."""
         if tree is self.tree:
+            return
+        if (
+            self.tree is not None
+            and self.zoom_root is not None
+            and _same_node(self.tree, tree, self.zoom_root)
+        ):
+            # Keep the old picture until the new one is ready, so that a scan does not flicker.
+            if self.selected_node is not None and not _same_node(
+                self.tree, tree, self.selected_node
+            ):
+                self.selected_node = None
+            self.tree = tree
+            self.zoomChanged.emit(self.zoom_root)
+            # A picture of the previous tree stays valid, so that slow drawing finishes.
+            self._pending = True
+            if not self._resize_timer.isActive():
+                self._submit_pending()
             return
         self.clear()
         self.tree = tree
@@ -331,6 +348,8 @@ class TreemapWidget(QWidget):
             return
         self._building = False
         if job.generation == self._generation:
+            self.image, self.render_buffer, self.layout_result = QImage(), b"", None
+            self.accessibility.update(())
             self._error = _("Could not prepare treemap: {error}").format(
                 error=_display_text(message)
             )

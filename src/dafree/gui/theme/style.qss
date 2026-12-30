@@ -1,39 +1,185 @@
-/* Colors come from the application palette, including disabled and selected text. */
+/* Names between @ signs are ThemeColours fields or picture paths; see palette.py. */
 QToolTip {
-    color: palette(tool-tip-text);
-    background-color: palette(tool-tip-base);
+    color: @text@;
+    background-color: @button@;
+    border: 1px solid @line@;
     padding: 5px;
 }
+QMainWindow, QDialog { background-color: @window@; }
+QMenuBar { background-color: @window@; padding: 2px 6px; }
+QMenuBar::item { padding: 4px 10px; border-radius: 6px; background: transparent; }
+QMenuBar::item:selected { background-color: @highlight@; color: @on_highlight@; }
+QMenu { background-color: @base@; border: 1px solid @line@; padding: 5px; }
+QMenu::item { padding: 6px 26px 6px 14px; border-radius: 6px; }
+QMenu::item:selected { background-color: @highlight@; color: @on_highlight@; }
+QMenu::item:disabled { color: @disabled@; background: transparent; }
+QMenu::separator { height: 1px; background-color: @line@; margin: 5px 8px; }
+
+/* Buttons */
+QToolBar { background-color: @window@; border: 0; padding: 6px 10px; spacing: 4px; }
+QToolButton { border: 2px solid transparent; border-radius: 8px; padding: 4px 8px; }
+QToolButton:hover { background-color: @button@; }
+QToolButton:pressed, QToolButton:checked { background-color: @highlight@; color: @on_highlight@; }
+QToolButton:focus { border-color: @accent@; }
+QToolButton:disabled { color: @disabled@; }
+QToolButton#primary {
+    color: @on_accent@;
+    background-color: @accent@;
+    font-weight: 600;
+    padding: 5px 28px 5px 10px;
+}
+QToolButton#primary:focus { border-color: @text@; }
+QToolButton#primary:disabled { color: @disabled@; background-color: @button@; }
+QToolButton#primary::menu-button { border: 0; width: 22px; }
+QToolButton#primary::menu-arrow { image: url("@arrow_on_accent@"); width: 12px; height: 12px; }
+QPushButton {
+    background-color: @button@;
+    border: 1px solid @outline@;
+    border-radius: 8px;
+    padding: 5px 13px;
+}
+QPushButton:hover { border-color: @accent@; }
+QPushButton:pressed { background-color: @highlight@; color: @on_highlight@; }
+QPushButton:disabled { color: @disabled@; border-color: @line@; }
+QPushButton:focus { border: 2px solid @accent@; padding: 4px 12px; }
+QPushButton:default { color: @on_accent@; background-color: @accent@; border-color: @accent@; }
+QPushButton:default:focus { border-color: @text@; }
+QPushButton:default:disabled {
+    color: @disabled@;
+    background-color: @button@;
+    border-color: @line@;
+}
+QPushButton:flat { background: transparent; border: 2px solid transparent; color: @muted@; }
+QPushButton:flat:hover { color: @text@; }
+QPushButton:flat:focus { border-color: @accent@; }
+
+/* Fields. The lower edge marks the field with at least 3:1 contrast. */
+QLineEdit, QComboBox, QPlainTextEdit, QAbstractSpinBox {
+    background-color: @button@;
+    border: 1px solid @line@;
+    border-bottom-color: @outline@;
+    border-radius: 8px;
+    padding: 4px 8px;
+    selection-background-color: @highlight@;
+    selection-color: @on_highlight@;
+}
+QLineEdit:focus, QComboBox:focus, QPlainTextEdit:focus, QAbstractSpinBox:focus {
+    border: 2px solid @accent@;
+    padding: 3px 7px;
+}
+QLineEdit:disabled, QComboBox:disabled, QAbstractSpinBox:disabled { color: @disabled@; border-color: @line@; }
+QComboBox::drop-down { border: 0; width: 24px; }
+QComboBox::down-arrow { image: url("@arrow@"); width: 12px; height: 12px; }
+QComboBox QAbstractItemView { background-color: @base@; border: 1px solid @line@; padding: 4px; }
+QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {
+    background: transparent;
+    border: 0;
+    width: 22px;
+}
+QAbstractSpinBox::up-arrow { image: url("@arrow_up@"); width: 10px; height: 10px; }
+QAbstractSpinBox::down-arrow { image: url("@arrow@"); width: 10px; height: 10px; }
+QCheckBox::indicator, QAbstractItemView::indicator, QRadioButton::indicator {
+    width: 14px;
+    height: 14px;
+    background-color: @base@;
+    border: 1px solid @outline@;
+    border-radius: 4px;
+}
+QRadioButton::indicator { border-radius: 8px; }
+QCheckBox::indicator:checked, QAbstractItemView::indicator:checked {
+    background-color: @accent@;
+    border-color: @accent@;
+    image: url("@check@");
+}
+QRadioButton::indicator:checked { background-color: @base@; border: 5px solid @accent@; width: 6px; height: 6px; }
+QCheckBox::indicator:disabled, QRadioButton::indicator:disabled { border-color: @line@; }
+QCheckBox::indicator:checked:disabled { background-color: @disabled@; }
+
+/* Lists and tables */
 QAbstractItemView {
-    selection-background-color: palette(highlight);
-    selection-color: palette(highlighted-text);
+    background-color: @base@;
+    alternate-background-color: @alternate@;
+    selection-background-color: @highlight@;
+    selection-color: @on_highlight@;
 }
+QAbstractScrollArea { border: 1px solid @line@; border-radius: 8px; }
+QScrollArea { border: 1px solid transparent; border-radius: 0; }
 /* Empty lists and tables have no current cell to mark the keyboard focus. */
-QAbstractScrollArea:focus {
-    border: 1px solid palette(highlight);
+QAbstractScrollArea:focus { border: 1px solid @accent@; }
+QTableView { qproperty-showGrid: false; }
+QTreeView::item { min-height: 24px; }
+QListView::item { padding: 3px 4px; }
+QHeaderView { background-color: @base@; border: 0; border-radius: 8px; }
+QHeaderView::section {
+    color: @muted@;
+    background-color: @base@;
+    border: 0;
+    border-bottom: 1px solid @line@;
+    padding: 7px 3px;
 }
-QPushButton:flat:focus {
-    border: 1px solid palette(highlight);
+QScrollBar:vertical { background: transparent; width: 10px; margin: 2px; }
+QScrollBar:horizontal { background: transparent; height: 10px; margin: 2px; }
+QScrollBar::handle { background-color: @outline@; border-radius: 3px; }
+QScrollBar::handle:vertical { min-height: 32px; }
+QScrollBar::handle:horizontal { min-width: 32px; }
+QScrollBar::handle:hover { background-color: @accent@; }
+QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
+QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
+
+/* Tabs inside dialogs */
+QTabWidget::pane { border: 0; }
+QTabWidget#views::pane { border: 0; }
+QTabBar::tab {
+    color: @muted@;
+    background: transparent;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    padding: 6px 11px;
 }
-/* Fusion outlines a default button even without the focus, so make the focus distinct. */
-QPushButton:default:focus {
-    color: palette(button-text);
-    background-color: palette(button);
-    border: 2px solid palette(highlight);
-    border-radius: 2px;
+QTabBar::tab:selected { color: @text@; border-bottom-color: @accent@; }
+QTabBar::tab:focus { color: @accent@; }
+QTabBar::tab:disabled { color: @disabled@; }
+
+/* Progress and capacity */
+QProgressBar {
+    background-color: @line@;
+    border: 0;
+    border-radius: 4px;
+    min-height: 8px;
+    max-height: 8px;
 }
-/* Fusion outlines empty boxes darker than the window, which hides them in the dark theme. */
-QCheckBox::indicator:unchecked, QAbstractItemView::indicator:unchecked {
-    width: 13px;
-    height: 13px;
-    background-color: palette(base);
-    border: 1px solid palette(placeholder-text);
-    border-radius: 2px;
+QProgressBar::chunk { background-color: @accent@; border-radius: 4px; }
+
+/* Main window */
+QStatusBar { background-color: @window@; }
+QStatusBar::item { border: 0; }
+QStatusBar QLabel { color: @muted@; padding: 0 4px; }
+QScrollArea#sidebar { border: 0; background: transparent; }
+QWidget#sidebar-body { background-color: @window@; }
+QLabel#heading { color: @muted@; font-weight: 600; }
+QLabel#muted { color: @muted@; }
+QListWidget#places { background: transparent; border: 1px solid transparent; }
+QListWidget#places:focus { border-color: @accent@; }
+QListWidget#places::item { border-radius: 8px; padding: 3px 6px; }
+QListWidget#places::item:selected { background-color: @highlight@; color: @on_highlight@; }
+QListWidget#views-list { padding: 6px; }
+QListWidget#views-list::item {
+    color: @muted@;
+    border-left: 3px solid transparent;
+    border-radius: 6px;
+    padding: 4px 8px;
 }
-QRadioButton::indicator:unchecked {
-    width: 13px;
-    height: 13px;
-    background-color: palette(base);
-    border: 1px solid palette(placeholder-text);
-    border-radius: 7px;
+QListWidget#views-list::item:hover { color: @text@; }
+QListWidget#views-list::item:disabled { color: @disabled@; }
+QListWidget#views-list::item:selected {
+    color: @on_highlight@;
+    background-color: @highlight@;
+    border-left-color: @accent@;
+}
+QFrame#card { background-color: @base@; border: 1px solid @line@; border-radius: 10px; }
+QLabel#details {
+    background-color: @base@;
+    border: 1px solid @line@;
+    border-radius: 8px;
+    padding: 12px;
 }

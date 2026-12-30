@@ -1,7 +1,7 @@
-"""Depth-coloured, direction-aware percentage bars behind localized numbers."""
+"""Direction-aware percentage bars beside localized numbers."""
 
-from PySide6.QtCore import QModelIndex, QObject, QPersistentModelIndex, Qt
-from PySide6.QtGui import QColor, QPainter
+from PySide6.QtCore import QModelIndex, QObject, QPersistentModelIndex, QRect, QSize, Qt
+from PySide6.QtGui import QPainter, QPalette
 from PySide6.QtWidgets import QStyle, QStyledItemDelegate, QStyleOptionViewItem
 
 from dafree.gui.delegates import (
@@ -16,9 +16,11 @@ from dafree.gui.models.tree_model import TreeTableModel
 _ALIGN_RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 
 
-def bar_color(depth: int, *, selected: bool) -> QColor:
-    """Pick a translucent hue by depth; selected rows need a darker bar behind light text."""
-    return QColor.fromHsv((210 + depth * 29) % 360, 150, 90 if selected else 190, 75)
+_BAR_HEIGHT = 6
+_GAP = 8
+_TRACK_ALPHA = 60
+# Narrower bars say too little next to the number.
+_MINIMUM_BAR = 24
 
 
 class PercentDelegate(QStyledItemDelegate):
@@ -34,7 +36,7 @@ class PercentDelegate(QStyledItemDelegate):
         option: QStyleOptionViewItem,
         index: QModelIndex | QPersistentModelIndex,
     ) -> None:
-        """Keep selection contrast, depth colour, and RTL bar origin consistent."""
+        """Draw the bar from the leading edge and the number at the trailing edge."""
         frame = paint_context(option)
         model = frame.model if frame is not None else index.model()
         if not isinstance(model, TreeTableModel):
@@ -50,11 +52,30 @@ class PercentDelegate(QStyledItemDelegate):
         painter.save()
         painter.setClipRect(rect)
         paint_background(painter, item, state)
-        bar = rect.adjusted(4, 5, -4, -5)
-        bar.setWidth(round(bar.width() * min(1.0, max(0.0, value[7]))))
-        bar = QStyle.visualRect(direction, rect, bar)
-        selected = bool(state & QStyle.StateFlag.State_Selected.value)
-        painter.fillRect(bar, bar_color(value[1], selected=selected))
+        metrics = frame.metrics if frame is not None else item.fontMetrics
+        width = rect.width() - metrics.horizontalAdvance(model.widest_percent) - 3 * _GAP
+        if width >= _MINIMUM_BAR:
+            palette = item.palette
+            track = palette.color(QPalette.ColorRole.PlaceholderText)
+            track.setAlpha(_TRACK_ALPHA)
+            top = rect.center().y() - _BAR_HEIGHT // 2 + 1
+            area = QRect(rect.left() + _GAP, top, width, _BAR_HEIGHT)
+            share = min(1.0, max(0.0, value[7]))
+            pen = painter.pen()
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setPen(Qt.PenStyle.NoPen)
+            for length, colour in (
+                (width, track),
+                (round(width * share), palette.color(QPalette.ColorRole.Accent)),
+            ):
+                if length:
+                    bar = QRect(area.topLeft(), QSize(max(length, _BAR_HEIGHT), _BAR_HEIGHT))
+                    painter.setBrush(colour)
+                    painter.drawRoundedRect(
+                        QStyle.visualRect(direction, rect, bar), _BAR_HEIGHT / 2, _BAR_HEIGHT / 2
+                    )
+            painter.setPen(pen)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
         self._texts.draw(
             painter,
             item,

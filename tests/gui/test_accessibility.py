@@ -42,7 +42,6 @@ from PySide6.QtWidgets import (
 from dafree import actions, api
 from dafree.api.analysis import ChartSlice
 from dafree.api.types import ScanIssue
-from dafree.gui.delegates.percent_delegate import bar_color
 from dafree.gui.dialogs import schedules_dialog
 from dafree.gui.dialogs.about import AboutDialog
 from dafree.gui.dialogs.delete_dialog import DeleteDialog
@@ -54,7 +53,7 @@ from dafree.gui.dialogs.schedule_form import ScheduleForm
 from dafree.gui.dialogs.schedules_dialog import SchedulesDialog
 from dafree.gui.dialogs.settings_dialog import SettingsDialog
 from dafree.gui.main_window import MainWindow
-from dafree.gui.theme.palette import Theme, apply_palette
+from dafree.gui.theme.palette import DARK, LIGHT, Theme, apply_palette
 from dafree.gui.views.find_tab import FindTab
 from dafree.gui.views.issues_tab import IssuesTab
 from dafree.gui.views.tree_tab import TreeTab
@@ -322,16 +321,6 @@ def _contrast(first: QColor, second: QColor) -> float:
     return (high + 0.05) / (low + 0.05)
 
 
-def _blend(top: QColor, bottom: QColor) -> QColor:
-    alpha = top.alphaF()
-    return QColor.fromRgbF(
-        *(
-            a * alpha + b * (1 - alpha)
-            for a, b in zip(top.getRgbF()[:3], bottom.getRgbF()[:3], strict=True)  # type: ignore[index]
-        )
-    )
-
-
 @pytest.mark.parametrize("theme", ["light", "dark"])
 def test_palette_contrast_ratios(qapp: QApplication, theme: Theme) -> None:
     """Text reaches 4.5:1 on every surface; WCAG exempts disabled controls."""
@@ -348,19 +337,19 @@ def test_palette_contrast_ratios(qapp: QApplication, theme: Theme) -> None:
         f"{text.name} on {surface.name}": _contrast(palette.color(text), palette.color(surface))
         for text, surface in pairs
     }
-    for depth in range(0, 360):
-        for text, surface, selected in (
-            (role.Text, role.Base, False),
-            (role.Text, role.AlternateBase, False),
-            (role.HighlightedText, role.Highlight, True),
-        ):
-            bar = _blend(bar_color(depth, selected=selected), palette.color(surface))
-            ratios[f"percentage bar at depth {depth} on {surface.name}"] = _contrast(
-                palette.color(text), bar
-            )
+    colours = DARK if theme == "dark" else LIGHT
+    ratios["primary button"] = _contrast(QColor(colours.on_accent), QColor(colours.accent))
     assert not {name: ratio for name, ratio in ratios.items() if ratio < _TEXT_CONTRAST}
-    outline = _contrast(palette.color(role.Highlight), palette.color(role.Base))
-    assert outline >= _GRAPHIC_CONTRAST
+    # Focus outlines, percentage bars and the marker of the selected row use the accent colour.
+    graphics = {
+        f"{colour} on {surface.name}": _contrast(QColor(colour), palette.color(surface))
+        for colour, places in (
+            (colours.accent, (*surfaces, role.Highlight)),
+            (colours.outline, surfaces),
+        )
+        for surface in places
+    }
+    assert not {name: ratio for name, ratio in graphics.items() if ratio < _GRAPHIC_CONTRAST}
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])

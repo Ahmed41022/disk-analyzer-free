@@ -29,7 +29,9 @@ from dafree.i18n import _
 from dafree.paths import AppPaths
 from dafree.settings import ColumnId, ColumnSetting, Settings, save_settings
 
-_ROW_HEIGHT = 24
+_ROW_HEIGHT = 26
+_COMFORTABLE_HEIGHT = 32
+_MARKER_WIDTH = 3
 _SAVE_DELAY_MS = 250
 _SELECTED = QStyle.StateFlag.State_Selected.value
 _FOCUSED = QStyle.StateFlag.State_HasFocus.value
@@ -185,7 +187,9 @@ class TreeTableView(QTableView):
 
     def set_row_density(self, density: Literal["compact", "comfortable"]) -> None:
         """Change one default section height without allocating per-row header state."""
-        self.verticalHeader().setDefaultSectionSize(_ROW_HEIGHT if density == "compact" else 32)
+        self.verticalHeader().setDefaultSectionSize(
+            _ROW_HEIGHT if density == "compact" else _COMFORTABLE_HEIGHT
+        )
 
     def save_preferences(self) -> None:
         """Flush a pending application-settings save, including when the table closes."""
@@ -293,6 +297,7 @@ class TreeTableView(QTableView):
             palette = option.palette
             alternate_brush = palette.brush(QPalette.ColorRole.AlternateBase)
             selection_brush = palette.brush(QPalette.ColorRole.Highlight)
+            accent = palette.brush(QPalette.ColorRole.Accent)
             left = min((x for logical, x, width, delegate in columns), default=0)
             right = max((x + width for logical, x, width, delegate in columns), default=0)
             base_state = option.state.value & ~(_SELECTED | _FOCUSED | _HOVERED)
@@ -328,6 +333,12 @@ class TreeTableView(QTableView):
                         QRect(left, y, right - left, height),
                         selection_brush if selected else alternate_brush,
                     )
+                if selected:
+                    # The soft selection colour alone would be hard to tell apart.
+                    marker = QRect(left, y, _MARKER_WIDTH, height)
+                    if option.direction == Qt.LayoutDirection.RightToLeft:
+                        marker.moveRight(right - 1)
+                    painter.fillRect(marker, accent)
                 for logical, x, width, delegate in columns:
                     cell_state = state | (
                         _FOCUSED

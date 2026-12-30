@@ -49,3 +49,8 @@ def _copy_text(text: str, formats: dict[str, bytes]) -> None:
     mime = clipboard.mimeData()
     for name, payload in formats.items():
         mime.setData(name, payload)
+
+
+def _same_node(old: api.Tree, new: api.Tree, node: int) -> bool:
+    """Return whether a newer result of the same scan has the item under the same ID."""
+    return node < len(new) and old.path(node) == new.path(node)

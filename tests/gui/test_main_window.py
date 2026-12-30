@@ -82,19 +82,19 @@ def progress(root: Path, issues: int = 3) -> api.ScanProgress:
 
 
 def test_status_bar_updates_from_progress(make_window: WindowFactory, tmp_path: Path) -> None:
-    """Mode, files, folders, total, elapsed and issue counts follow the controller."""
+    """Mode, elapsed and issue counts follow the controller, and so do the total cards."""
     window = make_window()
     window.controller.progressChanged.emit(progress(tmp_path))
     assert window.mode_label.text() == "Walk"
-    assert window.files_label.text() == "Files: 7"
-    assert window.dirs_label.text() == "Folders: 2"
-    assert window.total_label.text() == "Total: " + api.format_size(12345)
+    assert window.summary.files.text() == "7" and window.summary.dirs.text() == "2"
+    assert window.summary.total.text() == api.format_size(12345)
+    assert window.summary.total.accessibleName() == "Total size: " + api.format_size(12345)
     assert window.elapsed_label.text() == "00:00:01"
     assert window.issues_button.text() == "Issues: 3"
     window.controller.noticeReceived.emit(
         api.Notice(api.NoticeKind.FAST_MODE_UNAVAILABLE, "Walk fallback")
     )
-    assert window.mode_label.isVisible() and window.files_label.isVisible()
+    assert window.mode_label.isVisible() and window.elapsed_label.isVisible()
     assert window.notice_label.text() == "Walk fallback"
 
 
@@ -133,8 +133,9 @@ def test_volume_list_populated(
     assert window.volumes.list.count() == 2
     bars = window.volumes.findChildren(QProgressBar)
     assert [bar.value() for bar in bars] == [750, 500]
-    assert "free of" in bars[0].format()
     assert bars[0].accessibleName().startswith(str(tmp_path))
+    assert "free of" in bars[0].accessibleName()
+    assert "free of" in window.volumes.list.item(0).toolTip()
     assert window.volumes.list.item(1).data(Qt.ItemDataRole.UserRole) is volumes[1]
     with qtbot.waitSignal(window.scanRequested) as requested:
         window.volumes.list.itemActivated.emit(window.volumes.list.item(1))
@@ -311,7 +312,7 @@ def test_native_result_populates_tree_and_parent_navigation(
     qtbot.waitUntil(lambda: page.table is not None)
     assert page.table is not None
     assert page.table.tree_model.rowCount() == 2
-    assert page.table.verticalHeader().defaultSectionSize() == 24
+    assert page.table.verticalHeader().defaultSectionSize() == 32
     assert not page.breadcrumb.up.isEnabled()
     qtbot.keyClick(page.table, Qt.Key.Key_Right)
     assert page.breadcrumb.up.isEnabled()
@@ -453,7 +454,7 @@ def test_initial_unit_preferences_match_status_and_table(
     assert isinstance(page, TreeTab)
     qtbot.waitUntil(lambda: page.table is not None)
     expected = api.format_size(2048, settings.units, settings.unit_style)
-    assert window.total_label.text() == "Total: " + expected
+    assert window.summary.total.text() == expected
     assert page.table.tree_model.index(0, 1).data() == expected
 
 

@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
 )
 from pytestqt.qtbot import QtBot
 
-from dafree.gui.theme.palette import Theme, ThemeController, apply_palette
+from dafree.gui.theme.palette import DARK, Theme, ThemeController, apply_palette
 
 pytestmark = pytest.mark.gui
 
@@ -39,7 +39,7 @@ def theme_app(qapp: QApplication) -> Iterator[QApplication]:
 
 
 def _is_dark(app: QApplication) -> bool:
-    return app.palette().color(QPalette.ColorRole.Window).name() == "#23262b"
+    return app.palette().color(QPalette.ColorRole.Window).name() == DARK.window
 
 
 def test_system_theme_follows_signal_argument(theme_app: QApplication) -> None:

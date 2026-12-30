@@ -1,11 +1,12 @@
 """Lossless node-based parent navigation and a middle-elided displayed path."""
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtGui import QResizeEvent
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QStyle, QToolButton, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QToolButton, QWidget
 
 from dafree import api
 from dafree.gui import _display_text
+from dafree.gui.theme.icons import line_icon
 from dafree.i18n import _
 
 
@@ -56,12 +57,19 @@ class Breadcrumb(QWidget):
         self.up.setText(_("Up"))
         self.up.setAccessibleName(_("Parent folder"))
         self.up.setToolTip(_("Parent folder"))
-        self.up.setIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_ArrowUp))
+        self.up.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+        self.up.setIcon(line_icon("up", self.palette()))
         self.up.setEnabled(False)
         self.up.clicked.connect(self._activate_parent)
         self.path_label = ElidedPathLabel(self)
         layout.addWidget(self.up)
         layout.addWidget(self.path_label, 1)
+
+    def changeEvent(self, event: QEvent) -> None:
+        """Redraw the arrow for a new theme."""
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.PaletteChange and hasattr(self, "up"):
+            self.up.setIcon(line_icon("up", self.palette()))
 
     def set_node(self, tree: api.Tree, node: int) -> None:
         """Read one path/parent from the API; never reconstruct a path from displayed text."""

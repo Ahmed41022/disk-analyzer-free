@@ -131,7 +131,7 @@ def test_arabic_sets_rtl_layout(qtbot: QtBot, qapp: QApplication, tmp_path: Path
     assert window.layoutDirection() == Qt.LayoutDirection.RightToLeft
     assert window.query_edit.layoutDirection() == Qt.LayoutDirection.RightToLeft
     assert window.windowTitle() == _("Disk Analyzer Free") != "Disk Analyzer Free"
-    assert QLocale().toString(0) in window.files_label.text()
+    assert QLocale().toString(0) in window.summary.files.text()
     window.open_settings()
     dialog = window._settings_dialog
     assert dialog is not None and dialog.layoutDirection() == Qt.LayoutDirection.RightToLeft

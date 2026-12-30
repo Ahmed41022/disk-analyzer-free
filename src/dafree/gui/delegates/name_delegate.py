@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QAbstractItemModel, QEvent, QModelIndex, QPersistentModelIndex, QRect, Qt
-from PySide6.QtGui import QColor, QIcon, QMouseEvent, QPainter, QPixmap
+from PySide6.QtGui import QIcon, QMouseEvent, QPainter, QPalette
 from PySide6.QtWidgets import (
     QApplication,
     QStyle,
@@ -21,10 +21,16 @@ from dafree.gui.delegates import (
     paint_text,
 )
 from dafree.gui.models.tree_model import TreeTableModel
+from dafree.gui.theme.icons import svg_icon
 
 _INDENT = 18
 _ICON = 16
 _DIRECTORY = int(api.NodeFlags.DIR)
+_FOLDER_BACK = (
+    "M2.5 6.5A2 2 0 0 1 4.5 4.5H9l2.2 2.3h8.3a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2z"
+)
+_FOLDER_FRONT = "M2.5 10h19v8a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2z"
+_DOCUMENT = "M6 2.5h8l5 5V20a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 20V4A1.5 1.5 0 0 1 6 2.5z"
 _CATEGORY_COLORS = (
     "#619d52",
     "#8c67bd",
@@ -40,35 +46,32 @@ _CATEGORY_COLORS = (
 
 
 class NameIcons:
-    """Keep the folder icon and ten tiny code-drawn category icons.
-
-    Windows loads the folder icon from the shell on every request. That takes about 27 ms, and
-    longer while a scan keeps the disk busy, so successive tables can share one instance.
-    """
+    """Keep the folder icon and ten document icons, which successive tables can share."""
 
     def __init__(self) -> None:
-        self._folder: QIcon | None = None
+        self._folders: dict[str, QIcon] = {}
         self._categories: dict[int, QIcon] = {}
 
-    def folder(self, style: QStyle) -> QIcon:
-        """Return the style's folder icon, asking for it only once."""
-        if self._folder is None:
-            self._folder = style.standardIcon(QStyle.StandardPixmap.SP_DirIcon)
-        return self._folder
+    def folder(self, palette: QPalette) -> QIcon:
+        """Return a folder in the accent colour of the active theme."""
+        colour = palette.color(QPalette.ColorRole.Accent).name()
+        if colour not in self._folders:
+            self._folders[colour] = svg_icon(
+                f'<path d="{_FOLDER_BACK}" fill="{colour}"/>'
+                f'<path d="{_FOLDER_FRONT}" fill="#fff" fill-opacity=".22"/>',
+                _ICON,
+            )
+        return self._folders[colour]
 
     def category(self, category: int) -> QIcon:
         """Return the document icon in the category's colour."""
         if category not in self._categories:
-            pixmap = QPixmap(_ICON, _ICON)
-            pixmap.fill(Qt.GlobalColor.transparent)
-            painter = QPainter(pixmap)
-            color = QColor(_CATEGORY_COLORS[category % len(_CATEGORY_COLORS)])
-            painter.setPen(color.darker(120))
-            painter.setBrush(color.lighter(180))
-            painter.drawRoundedRect(3, 1, 10, 13, 1, 1)
-            painter.fillRect(3, 8, 10, 4, color)
-            painter.end()
-            self._categories[category] = QIcon(pixmap)
+            colour = _CATEGORY_COLORS[category % len(_CATEGORY_COLORS)]
+            self._categories[category] = svg_icon(
+                f'<path d="{_DOCUMENT}" fill="{colour}"/>'
+                '<path d="M14 2.5l5 5h-5z" fill="#fff" fill-opacity=".5"/>',
+                _ICON,
+            )
         return self._categories[category]
 
 
@@ -137,7 +140,9 @@ class NameDelegate(QStyledItemDelegate):
         icon_rect = QRect(icon_x, rect.center().y() - _ICON // 2, _ICON, _ICON)
         icon_rect = QStyle.visualRect(direction, rect, icon_rect)
         icon = (
-            self._icons.folder(style) if value[13] & _DIRECTORY else self._icons.category(value[14])
+            self._icons.folder(item.palette)
+            if value[13] & _DIRECTORY
+            else self._icons.category(value[14])
         )
         icon.paint(painter, icon_rect)
         logical = rect.adjusted(3 + (value[1] + 1) * _INDENT + _ICON + 5, 0, -4, 0)

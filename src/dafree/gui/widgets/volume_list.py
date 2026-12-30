@@ -7,14 +7,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from stat import S_ISREG
 
-from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QSize, Qt, Signal
+from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QListWidget,
     QListWidgetItem,
     QProgressBar,
-    QStyle,
     QVBoxLayout,
     QWidget,
 )
@@ -22,8 +22,12 @@ from PySide6.QtWidgets import (
 from dafree import api
 from dafree.gui import _display_text, _format_size
 from dafree.gui.controllers.task_runner import TaskRunner
+from dafree.gui.theme.icons import line_icon
+from dafree.gui.widgets.view_list import fit_to_rows
 from dafree.i18n import _
 from dafree.settings import Settings
+
+_DRIVE_ICON = 22
 
 
 def display_mount(path: str) -> str:
@@ -64,6 +68,7 @@ class VolumeList(QWidget):
         self.message = QLabel(_("Loading volumes…"), self)
         self.message.setWordWrap(True)
         self.list = QListWidget(self)
+        self.list.setObjectName("places")
         self.list.setAccessibleName(_("Volumes"))
         layout.addWidget(self.message)
         layout.addWidget(self.list, 1)
@@ -119,6 +124,8 @@ class VolumeList(QWidget):
             self._add_volume(volume)
         self.message.setText(_("No volumes available"))
         self.message.setVisible(self.list.count() == 0)
+        self.list.setVisible(self.list.count() > 0)
+        fit_to_rows(self.list)
 
     def _add_volume(self, volume: api.VolumeInfo) -> None:
         mount = display_mount(volume.mount)
@@ -132,14 +139,11 @@ class VolumeList(QWidget):
         item.setToolTip(_display_text(volume.mount))
         row = QWidget(self.list)
         layout = QHBoxLayout(row)
+        layout.setContentsMargins(4, 4, 4, 4)
         icon = QLabel(row)
-        pixmap = (
-            QStyle.StandardPixmap.SP_DriveNetIcon
-            if volume.is_network
-            else QStyle.StandardPixmap.SP_DriveHDIcon
-        )
-        icon.setPixmap(self.style().standardIcon(pixmap).pixmap(QSize(24, 24)))
-        layout.addWidget(icon)
+        icon.setObjectName("network" if volume.is_network else "drive")
+        self._draw_icon(icon)
+        layout.addWidget(icon, 0, Qt.AlignmentFlag.AlignTop)
         details = QVBoxLayout()
         label = QLabel(title, row)
         label.setTextFormat(Qt.TextFormat.PlainText)
@@ -153,14 +157,18 @@ class VolumeList(QWidget):
             free = _format_size(volume.free, self._settings.units, self._settings.unit_style)
             total = _format_size(volume.total, self._settings.units, self._settings.unit_style)
             description = _("{free} free of {total}").format(free=free, total=total)
-            bar.setFormat(description)
+            bar.setTextVisible(False)
             bar.setAccessibleName(
                 _("{mount}: {capacity}").format(mount=mount, capacity=description)
             )
             details.addWidget(bar)
         else:
             description = _("Capacity unavailable")
-            details.addWidget(QLabel(description, row))
+        capacity = QLabel(description, row)
+        capacity.setObjectName("muted")
+        # A narrow sidebar cuts the text off, so the tooltip repeats it.
+        item.setToolTip(f"{item.toolTip()}\n{description}")
+        details.addWidget(capacity)
         item.setData(
             Qt.ItemDataRole.AccessibleTextRole,
             _("{mount}: {capacity}").format(mount=mount, capacity=description),
@@ -168,6 +176,20 @@ class VolumeList(QWidget):
         layout.addLayout(details, 1)
         item.setSizeHint(row.sizeHint())
         self.list.setItemWidget(item, row)
+
+    def _draw_icon(self, icon: QLabel) -> None:
+        drawing = line_icon(
+            icon.objectName(), self.palette(), size=_DRIVE_ICON, role=QPalette.ColorRole.Accent
+        )
+        icon.setPixmap(drawing.pixmap(QSize(_DRIVE_ICON, _DRIVE_ICON), self.devicePixelRatioF()))
+
+    def changeEvent(self, event: QEvent) -> None:
+        """Redraw the drive icons for a new theme."""
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.PaletteChange and hasattr(self, "list"):
+            for name in ("drive", "network"):
+                for icon in self.list.findChildren(QLabel, name):
+                    self._draw_icon(icon)
 
     def _activate(self, item: QListWidgetItem) -> None:
         volume = item.data(Qt.ItemDataRole.UserRole)
@@ -203,6 +225,7 @@ class SnapshotList(QListWidget):
         self._pending: object | None = None
         self._catalogue: list[Path] = []
         self._session: dict[Path, None] = {}
+        self.setObjectName("places")
         self.setAccessibleName(_("Snapshots"))
         self.itemActivated.connect(self._activate)
         runner.finished.connect(self._finished)
@@ -229,6 +252,8 @@ class SnapshotList(QListWidget):
             item = QListWidgetItem(_display_text(path.name), self)
             item.setData(Qt.ItemDataRole.UserRole, path)
             item.setToolTip(_display_text(str(path)))
+        self.setVisible(bool(paths))
+        fit_to_rows(self)
 
     def _activate(self, item: QListWidgetItem) -> None:
         path = item.data(Qt.ItemDataRole.UserRole)

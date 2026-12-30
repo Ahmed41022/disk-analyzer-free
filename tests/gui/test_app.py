@@ -32,6 +32,7 @@ from dafree.gui import app as bootstrap
 from dafree.gui.app import _ApplicationState, _SingleInstance, build_app
 from dafree.gui.controllers.task_runner import TaskRunner, _Signals, _Task
 from dafree.gui.main_window import MainWindow
+from dafree.gui.theme.palette import DARK
 from dafree.i18n import current_locale, setup
 from dafree.paths import AppPaths, detect
 from dafree.settings import Settings
@@ -82,7 +83,7 @@ def test_app_applies_dark_palette(qapp: QApplication, tmp_path: Path) -> None:
     """The initial dark Fusion palette and packaged stylesheet are applied."""
     app = build_app([], paths_at(tmp_path), Settings(theme="dark", locale="en_US"))
     assert app is qapp
-    assert app.palette().color(QPalette.ColorRole.Window).name() == "#23262b"
+    assert app.palette().color(QPalette.ColorRole.Window).name() == DARK.window
     assert app.palette().color(QPalette.ColorRole.Text).lightness() > 200
     assert "QAbstractItemView" in app.styleSheet()
     # A stylesheet wraps Fusion in QStyleSheetStyle; unwrap it to inspect the base.
