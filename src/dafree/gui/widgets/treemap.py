@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from PySide6.QtCore import QEvent, QLocale, QPoint, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import (
+    QColor,
     QContextMenuEvent,
     QImage,
     QKeyEvent,
@@ -28,6 +29,10 @@ from dafree.settings import Settings
 
 _ACCESSIBLE_LIMIT = 50
 _RESIZE_DELAY_MS = 150
+_LABEL_WIDTH = 64
+_LINEAR_LIMIT = 0.04045
+# Black and white text have the same contrast at this luminance.
+_EQUAL_CONTRAST = 0.179
 _MOVE_KEYS = (
     Qt.Key.Key_Left,
     Qt.Key.Key_Right,
@@ -48,6 +53,16 @@ _COLORS = (
 )
 
 
+def _is_light(colour: QColor) -> bool:
+    """Return whether black text has more contrast on this colour than white text."""
+    channels = (
+        value / 12.92 if value <= _LINEAR_LIMIT else ((value + 0.055) / 1.055) ** 2.4
+        for value in (colour.redF(), colour.greenF(), colour.blueF())
+    )
+    red, green, blue = channels
+    return bool(0.2126 * red + 0.7152 * green + 0.0722 * blue > _EQUAL_CONTRAST)
+
+
 def _node_name(tree: api.Tree, node: int) -> str:
     return _("All scan targets") if node == 0 else _display_text(tree.name(node))
 
@@ -59,6 +74,13 @@ class _RenderJob:
 
 
 @dataclass(frozen=True)
+class _Label:
+    rect: QRectF
+    name: str
+    size: str
+
+
+@dataclass(frozen=True)
 class _Rendered:
     layout: api.TreemapLayout
     buffer: bytes
@@ -66,6 +88,7 @@ class _Rendered:
     height: int
     ratio: float
     accessible: tuple[AccessibleRect, ...]
+    labels: tuple[_Label, ...]
 
 
 @dataclass(frozen=True)
@@ -86,24 +109,20 @@ def _render(request: _RenderRequest) -> _Rendered:
         request.tree, request.root, request.width, request.height, request.options
     )
     buffer = api.treemap_render(layout, request.palette, request.cushion)
-    entries = []
+    entries, labels = [], []
     for rect in layout._largest_rectangles(_ACCESSIBLE_LIMIT):
-        node = rect.node
+        info = request.tree.node(rect.node)
+        name = _node_name(request.tree, rect.node)
+        size = _format_size(info.size, request.settings.units, request.settings.unit_style)
+        area = QRectF(*(value / request.ratio for value in rect[:4]))
         entries.append(
-            AccessibleRect(
-                node,
-                _("{name}, {size}").format(
-                    name=_node_name(request.tree, node),
-                    size=_format_size(
-                        request.tree.node(node).size,
-                        request.settings.units,
-                        request.settings.unit_style,
-                    ),
-                ),
-                QRectF(*(value / request.ratio for value in rect[:4])),
-            )
+            AccessibleRect(rect.node, _("{name}, {size}").format(name=name, size=size), area)
         )
-    return _Rendered(layout, buffer, request.width, request.height, request.ratio, tuple(entries))
+        if not info.flags & api.NodeFlags.DIR and area.width() >= _LABEL_WIDTH:
+            labels.append(_Label(area, name, size))
+    return _Rendered(
+        layout, buffer, request.width, request.height, request.ratio, tuple(entries), tuple(labels)
+    )
 
 
 class TreemapWidget(QWidget):
@@ -127,6 +146,7 @@ class TreemapWidget(QWidget):
         self.selected_node: int | None = None
         self.layout_result: api.TreemapLayout | None = None
         self.render_buffer = b""
+        self._labels: tuple[_Label, ...] = ()
         self.image = QImage()
         self._ratio = 1.0
         self._error = ""
@@ -336,6 +356,7 @@ class TreemapWidget(QWidget):
             self.image.setDevicePixelRatio(result.ratio)
             self._ratio = result.ratio
             self._error = ""
+            self._labels = result.labels
             self.accessibility.update(result.accessible)
             self._sync_accessible_focus()
             self._update_selection()
@@ -437,12 +458,32 @@ class TreemapWidget(QWidget):
             self._schedule(resize=True)
         return result
 
+    def _paint_labels(self, painter: QPainter) -> None:
+        """Name the largest files where the text fits, in black or white for the best contrast."""
+        metrics, inset = self.fontMetrics(), 6
+        line = metrics.height()
+        for label in self._labels:
+            area = label.rect.adjusted(inset, inset - 2, -inset, 2 - inset)
+            if area.height() < line:
+                continue
+            corner = (area.topLeft() * self._ratio).toPoint()
+            colour = self.image.pixelColor(corner)
+            painter.setPen(Qt.GlobalColor.black if _is_light(colour) else Qt.GlobalColor.white)
+            lines = [label.name, label.size] if area.height() >= 2 * line else [label.name]
+            for index, text in enumerate(lines):
+                painter.drawText(
+                    area.adjusted(0, index * line, 0, 0),
+                    Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeading,
+                    metrics.elidedText(text, Qt.TextElideMode.ElideRight, int(area.width())),
+                )
+
     def paintEvent(self, event: QPaintEvent) -> None:
         """Blit the retained RGBA buffer and a lightweight selection outline."""
         painter = QPainter(self)
         painter.fillRect(self.rect(), self.palette().base())
         if not self.image.isNull():
             painter.drawImage(QPoint(0, 0), self.image)
+            self._paint_labels(painter)
             if not self._selected_rect.isEmpty():
                 # A dark and a light line stay visible over every item colour.
                 outline = self._selected_rect.adjusted(1, 1, -1, -1)

@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QApplication
 
 from dafree import api
 from dafree.gui import _display_text, _format_size
+from dafree.gui.widgets.table_style import NUMBER
 from dafree.i18n import _
 from dafree.settings import Settings
 
@@ -86,7 +87,13 @@ class DiffModel(QAbstractTableModel):
 
     def headerData(
         self, section: int, orientation: Qt.Orientation, role: int = Qt.ItemDataRole.DisplayRole
-    ) -> str | None:
+    ) -> str | int | None:
+        if (
+            orientation == Qt.Orientation.Horizontal
+            and role == Qt.ItemDataRole.TextAlignmentRole
+            and api.DiffSortKey(section) not in (api.DiffSortKey.NAME, api.DiffSortKey.STATUS)
+        ):
+            return NUMBER
         if orientation != Qt.Orientation.Horizontal or role != Qt.ItemDataRole.DisplayRole:
             return None
         headers = (
@@ -150,9 +157,10 @@ class DiffModel(QAbstractTableModel):
             return Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
         if role == Qt.ItemDataRole.ForegroundRole and key in _DELTA_COLUMNS and row.delta:
             dark = QApplication.palette().color(QPalette.ColorRole.Base).lightness() < _DARK_BASE
-            positive = "#76d892" if dark else "#1a6d39"
-            negative = "#ff9b9a" if dark else "#a52629"
-            return QColor(positive if row.delta > 0 else negative)
+            # Growth uses up space, which is rarely what people hope to see here.
+            grown = "#ff9b9a" if dark else "#a52629"
+            freed = "#76d892" if dark else "#1a6d39"
+            return QColor(grown if row.delta > 0 else freed)
         if role == Qt.ItemDataRole.ToolTipRole and key is api.DiffSortKey.NAME:
             return _display_text(row.name)
         if role != Qt.ItemDataRole.DisplayRole:

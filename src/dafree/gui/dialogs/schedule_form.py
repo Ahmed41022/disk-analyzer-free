@@ -169,7 +169,7 @@ class ScheduleForm(QDialog):
         editor = QPlainTextEdit(parent)
         editor.setAccessibleName(label)
         editor.setTabChangesFocus(True)
-        editor.setMaximumHeight(90)
+        editor.setMaximumHeight(104)
         editor.setPlainText(_display_text("\n".join(values)))
         self._initial_text[editor] = (editor.toPlainText(), values)
         form.addRow(label, editor)

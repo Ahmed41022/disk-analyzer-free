@@ -5,15 +5,15 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QLocale, Qt
 from PySide6.QtWidgets import (
     QCheckBox,
     QDialog,
     QDialogButtonBox,
     QFileDialog,
+    QHBoxLayout,
     QLabel,
     QPushButton,
-    QScrollArea,
     QVBoxLayout,
     QWidget,
 )
@@ -22,8 +22,14 @@ from dafree import actions, api
 from dafree.actions.plan import MovePlan, PlanRegistry
 from dafree.actions.protect import ProtectedPaths
 from dafree.gui import _display_text
-from dafree.gui.dialogs.action_preview import add_plan_preview
-from dafree.i18n import _
+from dafree.gui.dialogs.action_preview import (
+    DIALOG_WIDTH,
+    add_plan_preview,
+    plan_heading,
+    plan_size,
+    preview_area,
+)
+from dafree.i18n import _, ngettext
 from dafree.settings import Settings
 
 
@@ -48,27 +54,27 @@ class MoveDialog(QDialog):
         self.plan: MovePlan | None = None
         self.dry_run = False
         self.overwrite = False
+        self.setMinimumWidth(DIALOG_WIDTH)
         layout = QVBoxLayout(self)
+        layout.setSpacing(10)
+        self.heading = plan_heading(self)
+        layout.addWidget(self.heading)
+        destination = QHBoxLayout()
         self.destination_label = QLabel(_("Choose an existing destination folder"), self)
         self.destination_label.setTextFormat(Qt.TextFormat.PlainText)
         self.destination_label.setWordWrap(True)
-        layout.addWidget(self.destination_label)
+        destination.addWidget(self.destination_label, 1)
         self.browse_button = QPushButton(_("Choose destination…"), self)
+        self.browse_button.setAutoDefault(False)
         self.browse_button.clicked.connect(self.choose_destination)
-        layout.addWidget(self.browse_button)
-        self.dry_run_checkbox = QCheckBox(_("Dry run"), self)
-        self.overwrite_checkbox = QCheckBox(_("Replace files at destination"), self)
-        layout.addWidget(self.dry_run_checkbox)
-        layout.addWidget(self.overwrite_checkbox)
-        self._preview_body = QWidget(self)
-        self._preview = QVBoxLayout(self._preview_body)
-        self._preview.setAlignment(Qt.AlignmentFlag.AlignTop)
-        self.preview_scroll = QScrollArea(self)
-        self.preview_scroll.setWidgetResizable(True)
-        self.preview_scroll.setAccessibleName(_("Preview"))
-        self.preview_scroll.setMaximumHeight(300)
-        self.preview_scroll.setWidget(self._preview_body)
+        destination.addWidget(self.browse_button)
+        layout.addLayout(destination)
+        self.preview_scroll, self._preview = preview_area(self)
         layout.addWidget(self.preview_scroll)
+        self.dry_run_checkbox = QCheckBox(_("Preview only, change nothing"), self)
+        self.overwrite_checkbox = QCheckBox(_("Replace files at destination"), self)
+        layout.addWidget(self.overwrite_checkbox)
+        layout.addWidget(self.dry_run_checkbox)
         self.buttons = QDialogButtonBox(self)
         self.cancel_button = self.buttons.addButton(QDialogButtonBox.StandardButton.Cancel)
         self.confirm_button = self.buttons.addButton(
@@ -82,6 +88,7 @@ class MoveDialog(QDialog):
         self.confirm_button.clicked.connect(self.accept)
         self.dry_run_checkbox.toggled.connect(self._sync_dry_run)
         self.overwrite_checkbox.toggled.connect(self._sync_overwrite)
+        self.heading.setText(_("Move items"))
         self._show_empty_preview()
         self._update_confirm()
         self.browse_button.setFocus()
@@ -123,8 +130,16 @@ class MoveDialog(QDialog):
         plan = self.plan
         if plan is None:
             self._show_empty_preview()
-        else:
-            add_plan_preview(self._preview, plan, self._settings, self)
+            return
+        add_plan_preview(self._preview, plan, self)
+        count = len(plan.items)
+        self.heading.setText(
+            ngettext("Move {count} item, {size}?", "Move {count} items, {size}?", count).format(
+                count=QLocale().toString(count), size=plan_size(plan, self._settings)
+            )
+            if count
+            else _("Nothing can be moved")
+        )
 
     def _update_confirm(self) -> None:
         self.confirm_button.setEnabled(bool(self.plan and self.plan.items))

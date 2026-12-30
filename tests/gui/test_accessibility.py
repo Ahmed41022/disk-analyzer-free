@@ -338,6 +338,7 @@ def test_palette_contrast_ratios(qapp: QApplication, theme: Theme) -> None:
         for text, surface in pairs
     }
     colours = DARK if theme == "dark" else LIGHT
+    ratios["danger button"] = _contrast(QColor(colours.on_danger), QColor(colours.danger))
     ratios["primary button"] = _contrast(QColor(colours.on_accent), QColor(colours.accent))
     assert not {name: ratio for name, ratio in ratios.items() if ratio < _TEXT_CONTRAST}
     # Focus outlines, percentage bars and the marker of the selected row use the accent colour.
@@ -347,6 +348,7 @@ def test_palette_contrast_ratios(qapp: QApplication, theme: Theme) -> None:
             (colours.accent, (*surfaces, role.Highlight)),
             (colours.outline, surfaces),
             (colours.scroll, (role.Window, role.Base, role.AlternateBase)),
+            (colours.danger, surfaces),
         )
         for surface in places
     }
@@ -461,9 +463,10 @@ def test_scan_dialog_scrolls_only_on_small_screens(desktop: _Desktop) -> None:
     dialog.resize(650, 700)
     dialog.show()
     desktop.idle()
-    scroll = next(area for area in dialog.findChildren(QScrollArea) if type(area) is QScrollArea)
+    scroll = dialog.pages.currentWidget()
+    assert isinstance(scroll, QScrollArea)
     assert scroll.verticalScrollBar().maximum() == 0
-    dialog.resize(650, 420)
+    dialog.resize(650, 300)
     QApplication.processEvents()
     assert scroll.verticalScrollBar().maximum() > 0
 

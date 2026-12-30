@@ -79,7 +79,7 @@ class PercentDelegate(QStyledItemDelegate):
         self._texts.draw(
             painter,
             item,
-            rect.adjusted(4, 0, -4, 0),
+            rect.adjusted(8, 0, -8, 0),
             text,
             _ALIGN_RIGHT,
         )

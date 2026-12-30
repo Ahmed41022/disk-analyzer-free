@@ -6,6 +6,12 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Changed
 
+- Reworked every view and dialog after a design review: a start screen that explains the first step, names in the treemap, one style for all tables, facts instead of plain text beside the tree, calmer charts, and a clearer **Delete** window with a red button for permanent deletion.
+
+- The filter in the bar is available only in the Tree view, where it works. **Ctrl+F** opens the search field of the current view, or the tree.
+
+- In comparisons, growth is now red and freed space green.
+
 - The Windows setup can start the app on its last page, and the title bar on Windows 11 has the colours of the app.
 
 - Gave the desktop app a new look: neutral light and dark colours with a blue accent, a sidebar that opens the views, cards with the totals and the largest folder, one bar at the top with a single menu, drawn icons, slimmer percentage bars and taller rows. **Settings** still offers compact rows.

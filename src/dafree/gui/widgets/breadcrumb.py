@@ -53,7 +53,9 @@ class Breadcrumb(QWidget):
         self._parent_node: int | None = None
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(6)
         self.up = QToolButton(self)
+        self.up.setObjectName("up")
         self.up.setText(_("Up"))
         self.up.setAccessibleName(_("Parent folder"))
         self.up.setToolTip(_("Parent folder"))

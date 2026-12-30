@@ -17,11 +17,13 @@ if find_spec("PySide6") is None:
     pytest.skip("PySide6 is not installed", allow_module_level=True)
 
 from PySide6.QtCore import QCoreApplication, QEvent, Qt
+from PySide6.QtGui import QColor
 
 from dafree import api, query
 from dafree.api.testing import MockEntry, MockSpec, make_mock_backend
 from dafree.gui.main_window import MainWindow
 from dafree.gui.models.tree_model import TreeTableModel
+from dafree.gui.theme.palette import colours_of
 from dafree.gui.views import tree_tab as tree_module
 from dafree.gui.views.tree_tab import TreeTab
 from dafree.gui.widgets import query_edit as module
@@ -109,10 +111,11 @@ def test_invalid_query_underlines_span(qtbot: QtBot, direction, scenario, monkey
     image = edit.grab().toImage()
     scale = image.devicePixelRatio()
     red = []
+    danger = QColor(colours_of(edit.palette()).danger)
     for y in range(image.height()):
         for x in range(image.width()):
             color = image.pixelColor(x, y)
-            if (color.red(), color.green(), color.blue()) == (211, 47, 47):
+            if color == danger:
                 red.append((x, y))
     assert red, "The invalid span must actually paint a red underline"
     assert all(rectangle.adjusted(-1, -1, 1, 1).contains(x / scale, y / scale) for x, y in red)

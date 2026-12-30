@@ -29,6 +29,7 @@ from dafree.gui import _display_text
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.dialogs.schedule_form import ScheduleForm
 from dafree.gui.geometry import resize_to_screen
+from dafree.gui.widgets.table_style import prepare_table
 from dafree.i18n import _, current_locale
 from dafree.paths import AppPaths
 from dafree.schedule import RunOutcome, run_scheduled
@@ -105,7 +106,7 @@ class SchedulesPage(QWidget):
         self.table = QTableWidget(0, 3, self)
         self.table.setAccessibleName(_("Scheduled scans"))
         self.table.setHorizontalHeaderLabels([_("Name"), _("Cron"), _("Installed")])
-        self.table.verticalHeader().setVisible(False)
+        prepare_table(self.table, "comfortable", first_column=200)
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)

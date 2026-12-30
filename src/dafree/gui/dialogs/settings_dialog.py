@@ -25,18 +25,20 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QTabWidget,
     QVBoxLayout,
     QWidget,
 )
 
 from dafree import api
-from dafree.gui import _display_text
+from dafree.gui import _display_text, _editable_size
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.dialogs.schedules_dialog import SchedulesPage
 from dafree.gui.geometry import resize_to_screen
 from dafree.gui.shortcuts import effective_shortcuts, shortcut_conflicts, shortcut_specs
 from dafree.gui.theme.palette import ThemeController
+from dafree.gui.widgets.controls import indent_number
 from dafree.i18n import _
 from dafree.paths import AppPaths
 from dafree.settings import Settings, save_settings, validate_settings
@@ -62,12 +64,17 @@ def _combo(parent: QWidget, choices: Sequence[tuple[str, object]], selected: obj
 
 def _number(parent: QWidget, value: int, *, minimum: int = 0) -> QDoubleSpinBox:
     spin = QDoubleSpinBox(parent)
+    indent_number(spin)
     spin.setDecimals(0)
     spin.setRange(minimum, _U32_MAX)
     if minimum == 0:
         spin.setSpecialValueText(_("Auto"))
     spin.setValue(value)
     return spin
+
+
+_FIELD_WIDTH = 320
+_CAPTION_WIDTH = 230
 
 
 class SettingsDialog(QDialog):
@@ -97,6 +104,7 @@ class SettingsDialog(QDialog):
         self.pages = QTabWidget(self)
         self.pages.setAccessibleName(_("Settings pages"))
         layout.addWidget(self.pages, 1)
+        self._forms: list[QFormLayout] = []
         self._general()
         self._scanning()
         self._duplicates()
@@ -108,6 +116,7 @@ class SettingsDialog(QDialog):
         self.schedules.apply_failed.connect(self._schedules_failed)
         self.pages.addTab(self.schedules, _("Scheduled scans"))
         self._advanced()
+        self._align_captions()
         self.error = QLabel("", self)
         self.error.setTextFormat(Qt.TextFormat.PlainText)
         self.error.setWordWrap(True)
@@ -121,8 +130,14 @@ class SettingsDialog(QDialog):
 
     def _page(self, title: str) -> QFormLayout:
         body = QWidget(self.pages)
-        form = QFormLayout(body)
+        outer = QVBoxLayout(body)
+        form = QFormLayout()
         form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        form.setHorizontalSpacing(16)
+        form.setVerticalSpacing(8)
+        outer.addLayout(form)
+        outer.addStretch(1)
+        self._forms.append(form)
         scroll = QScrollArea(self.pages)
         scroll.setWidgetResizable(True)
         scroll.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -145,7 +160,8 @@ class SettingsDialog(QDialog):
         form.addRow(self.shortcut_error)
         self.reset_shortcuts = QPushButton(_("Restore default shortcuts"), self)
         self.reset_shortcuts.clicked.connect(self._reset_shortcuts)
-        form.addRow(self.reset_shortcuts)
+        self.reset_shortcuts.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        form.addRow("", self.reset_shortcuts)
         form.addRow(
             QLabel(_("Unavailable features stay disabled. Clear a shortcut to unassign it."), self)
         )
@@ -173,7 +189,23 @@ class SettingsDialog(QDialog):
     @staticmethod
     def _row(form: QFormLayout, caption: str, widget: QWidget) -> None:
         widget.setAccessibleName(caption)
+        if not isinstance(widget, QPlainTextEdit):
+            widget.setMaximumWidth(_FIELD_WIDTH)
         form.addRow(caption, widget)
+
+    def _align_captions(self) -> None:
+        """Start the fields at the same place on every page."""
+        captions = [
+            label
+            for form in self._forms
+            for row in range(form.rowCount())
+            if (item := form.itemAt(row, QFormLayout.ItemRole.LabelRole)) is not None
+            and isinstance(label := item.widget(), QLabel)
+        ]
+        width = min(_CAPTION_WIDTH, max(label.sizeHint().width() for label in captions))
+        for label in captions:
+            label.setWordWrap(True)
+            label.setFixedWidth(width)
 
     def _general(self) -> None:
         form = self._page(_("General"))
@@ -193,8 +225,9 @@ class SettingsDialog(QDialog):
             self.language.setCurrentIndex(self.language.count() - 1)
         self._row(form, _("Language"), self.language)
         notice = QLabel(_("Language changes take effect after restarting the application."), self)
+        notice.setObjectName("muted")
         notice.setWordWrap(True)
-        form.addRow(notice)
+        form.addRow("", notice)
         self.theme = _combo(
             self,
             [(_("System"), "system"), (_("Light"), "light"), (_("Dark"), "dark")],
@@ -240,14 +273,14 @@ class SettingsDialog(QDialog):
         self._row(form, _("Row density"), self.density)
         self.flat_colours = QCheckBox(_("Flat colours in treemap"), self)
         self.flat_colours.setChecked(self._initial.treemap.flat_colours)
-        form.addRow(self.flat_colours)
+        form.addRow("", self.flat_colours)
 
     def _scanning(self) -> None:
         form = self._page(_("Scanning defaults"))
         previous = self._initial.default_scan
-        choices = [(_("Auto"), api.ScanMode.AUTO), (_("Walk"), api.ScanMode.WALK)]
+        choices = [(_("Auto"), api.ScanMode.AUTO), (_("Standard scan"), api.ScanMode.WALK)]
         if _WINDOWS or previous.mode == api.ScanMode.MFT:
-            choices.append((_("MFT (Windows only)"), api.ScanMode.MFT))
+            choices.append((_("Fast scan (Windows only)"), api.ScanMode.MFT))
         self.mode = _combo(self, choices, previous.mode)
         self._row(form, _("Mode"), self.mode)
         self.follow_symlinks = QCheckBox(_("Follow symbolic links"), self)
@@ -263,7 +296,7 @@ class SettingsDialog(QDialog):
             (self.include_ads, previous.include_ads),
         ):
             widget.setChecked(value)
-            form.addRow(widget)
+            form.addRow("", widget)
         self.include_ads.setEnabled(_WINDOWS)
         self.owner = _combo(
             self,
@@ -297,14 +330,14 @@ class SettingsDialog(QDialog):
 
     def _duplicates(self) -> None:
         form = self._page(_("Duplicates defaults"))
-        notice = QLabel(
-            _("These defaults will be used when duplicate analysis is available."), self
-        )
-        notice.setWordWrap(True)
-        form.addRow(notice)
         previous = self._initial.dupes
-        self.min_size = QLineEdit(str(previous.min_size), self)
-        self.max_size = QLineEdit("" if previous.max_size is None else str(previous.max_size), self)
+        self.min_size = QLineEdit(_editable_size(previous.min_size, self._initial.unit_style), self)
+        self.max_size = QLineEdit(
+            ""
+            if previous.max_size is None
+            else _editable_size(previous.max_size, self._initial.unit_style),
+            self,
+        )
         self._row(form, _("Minimum size (bytes or size with unit)"), self.min_size)
         self._row(form, _("Maximum size (blank for no limit)"), self.max_size)
         self.algorithm = _combo(
@@ -324,7 +357,7 @@ class SettingsDialog(QDialog):
             (self.verify_bytes, previous.verify_bytes),
         ):
             widget.setChecked(value)
-            form.addRow(widget)
+            form.addRow("", widget)
         self.io_threads = _number(self, previous.io_threads)
         self._row(form, _("Duplicate I/O threads"), self.io_threads)
         self.dupe_filter = QLineEdit(_display_text(previous.filter or ""), self)
@@ -336,14 +369,15 @@ class SettingsDialog(QDialog):
         self.metafiles = QCheckBox(_("Show NTFS metafiles (Windows only)"), self)
         self.metafiles.setChecked(self._initial.show_ntfs_metafiles)
         self.metafiles.setEnabled(_WINDOWS)
-        form.addRow(self.metafiles)
+        form.addRow("", self.metafiles)
         self.threads = _number(self, self._initial.default_scan.threads)
         self._row(form, _("Scan threads"), self.threads)
         self.log_folder = QPushButton(_("Open log folder"), self)
         self.log_folder.setAutoDefault(False)
         self.log_folder.setEnabled(self._paths is not None)
         self.log_folder.clicked.connect(self._open_logs)
-        form.addRow(self.log_folder)
+        self.log_folder.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        form.addRow("", self.log_folder)
 
     def _open_logs(self) -> None:
         if self._paths is None:

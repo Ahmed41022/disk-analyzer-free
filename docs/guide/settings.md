@@ -35,6 +35,6 @@ The app and the `dafree` command share one file. `dafree config path` shows wher
 | `dupes.min_size`, `dupes.max_size` | Bytes, or `null` for no maximum | `1048576`, `null` |
 | `dupes.algo` | `blake3`, `xxh3_128`, `sha256` | `blake3` |
 | `dupes.verify_bytes`, `dupes.include_hidden` | `true`, `false` | `false` |
-| `treemap.flat_colours` | `true`, `false` | `false` |
+| `treemap.flat_colours` | `true`, `false` | `true` |
 
 Read or change one with `dafree config get KEY` and `dafree config set KEY VALUE`. If the file is damaged, the app keeps a copy beside it and starts with the defaults.

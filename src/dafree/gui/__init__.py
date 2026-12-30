@@ -54,3 +54,13 @@ def _copy_text(text: str, formats: dict[str, bytes]) -> None:
 def _same_node(old: api.Tree, new: api.Tree, node: int) -> bool:
     """Return whether a newer result of the same scan has the item under the same ID."""
     return node < len(new) and old.path(node) == new.path(node)
+
+
+def _editable_size(size: int, style: api.UnitStyle) -> str:
+    """Write a size for a text field with the largest unit that keeps it exact."""
+    for power, unit in ((3, "GB"), (2, "MB"), (1, "KB")):
+        for base in (1024, 1000):
+            text = f"{size // base**power} {unit}"
+            if size >= base**power and api.parse_size(text, style) == size:
+                return text
+    return str(size)

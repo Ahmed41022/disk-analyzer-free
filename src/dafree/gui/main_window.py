@@ -86,7 +86,8 @@ from dafree.gui.widgets.context_menu import ContextMenu, NodeSelection, RowActio
 from dafree.gui.widgets.progress_panel import ProgressPanel, elapsed_text
 from dafree.gui.widgets.query_edit import QueryEdit
 from dafree.gui.widgets.summary_cards import SummaryCards
-from dafree.gui.widgets.view_list import ViewList, ViewStack, fit_to_rows
+from dafree.gui.widgets.table_style import set_density
+from dafree.gui.widgets.view_list import ViewList, ViewStack, align_page, fit_to_rows
 from dafree.gui.widgets.volume_list import SnapshotList, VolumeList
 from dafree.i18n import _
 from dafree.paths import AppPaths
@@ -99,6 +100,7 @@ _MAX_ISSUES = 1000
 _MAX_RECENT = 10
 _SIDEBAR_WIDTH = 256
 _TOOL_ICON = 18
+_SECTION_GAP = 10
 
 type ResultTab = (
     TreeTab
@@ -133,6 +135,10 @@ class _SnapshotJob:
     operation: Literal["open", "save", "prepare"]
     path: Path
     tree: api.Tree | None = None
+
+
+def _mode_name(mode: api.ScanModeUsed) -> str:
+    return _("Fast scan") if mode == api.ScanModeUsed.MFT else _("Standard scan")
 
 
 class MainWindow(QMainWindow):
@@ -303,6 +309,7 @@ class MainWindow(QMainWindow):
         self.refresh_selection.setEnabled(False)
         self.refresh_selection.triggered.connect(self._refresh_folder)
         self.query_edit = QueryEdit(toolbar)
+        self.query_edit.setPlaceholderText(_("Filter the tree, for example size>1GB"))
         self.query_edit.filterChanged.connect(self._filter_changed)
         toolbar.addWidget(self.query_edit).setText(self.query_edit.accessibleName())
         self.units = QComboBox(toolbar)
@@ -311,7 +318,7 @@ class MainWindow(QMainWindow):
         for mode, caption in zip(
             api.UnitMode,
             (
-                _("Automatic"),
+                _("Auto units"),
                 _("Bytes"),
                 _("Kilobytes"),
                 _("Megabytes"),
@@ -368,6 +375,24 @@ class MainWindow(QMainWindow):
             self._sync_icons()
             self._title_bars.refresh()
 
+    def _sync_filter(self) -> None:
+        """Offer the filter only where it changes what the view shows."""
+        available = self._view_key(self.tabs.currentIndex()) in ("tree", "snapshot")
+        self.query_edit.setEnabled(available)
+        self.query_edit.explain(
+            None if available else _("Works in the Tree view. Use Find to search everywhere.")
+        )
+
+    def _focus_query(self) -> None:
+        """Move to the search field of the open view, or to the tree when it has none."""
+        page = self._pages.get("find")
+        if isinstance(page, FindTab) and self.tabs.currentWidget() is page:
+            page.query.setFocus()
+            return
+        if not self.query_edit.isEnabled():
+            self.show_tab("tree")
+        self.query_edit.setFocus()
+
     def _filter_changed(self, spec: api.FilterSpec | None) -> None:
         self._query_filter = spec
         page = self._pages.get("tree")
@@ -388,7 +413,7 @@ class MainWindow(QMainWindow):
         }
         for key, action in existing.items():
             self.shortcuts.register(key, self, action=action)
-        self.shortcuts.register("focus_query", self, self.query_edit.setFocus)
+        self.shortcuts.register("focus_query", self, self._focus_query)
         self.shortcuts.register(
             "help",
             self,
@@ -500,11 +525,14 @@ class MainWindow(QMainWindow):
         with QSignalBlocker(self.units):
             self.units.setCurrentIndex(list(api.UnitMode).index(self._settings.units))
         self._units_changed(self.units.currentIndex())
-        page = self._pages.get("tree")
-        if isinstance(page, TreeTab) and page.table is not None:
-            page.table.set_row_density(self._settings.row_density)
+        for page in self._pages.values():
+            if (
+                isinstance(page, (TreeTab, TopTab, TypesTab, FindTab, EmptyTab))
+                and page.table is not None
+            ):
+                set_density(page.table, self._settings.row_density)
         if self._snapshot_view is not None and self._snapshot_view.table is not None:
-            self._snapshot_view.table.set_row_density(self._settings.row_density)
+            set_density(self._snapshot_view.table, self._settings.row_density)
 
     def _units_changed(self, index: int) -> None:
         self._settings.units = api.UnitMode(self.units.currentData())
@@ -560,6 +588,8 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(12, 4, 8, 8)
 
         def heading(text: str) -> QLabel:
+            if layout.count():
+                layout.addSpacing(_SECTION_GAP)
             label = QLabel(text, body)
             label.setObjectName("heading")
             layout.addWidget(label)
@@ -621,6 +651,7 @@ class MainWindow(QMainWindow):
             self.scanRequested.emit([target.path])
 
     def _build_tabs(self) -> None:
+        self.tabs.focusLost.connect(self.views.setFocus)
         # Hidden tabs that have not yet followed the latest selection in the tree.
         self._stale_scopes: set[str] = set()
         for key, title in (
@@ -670,6 +701,7 @@ class MainWindow(QMainWindow):
             cancel_action=self.cancel,
         )
         layout.setContentsMargins(6, 4, 12, 4)
+        layout.setSpacing(8)
         layout.addWidget(self.summary)
         layout.addWidget(self.progress_panel)
         layout.addWidget(self.tabs, 1)
@@ -681,6 +713,7 @@ class MainWindow(QMainWindow):
             tree.propertiesRequested.connect(self.propertiesRequested.emit)
             tree.contextMenuRequested.connect(self.contextMenuRequested.emit)
             tree.nodeSelected.connect(self._tree_selected)
+            tree.newScanRequested.connect(lambda: self.scanRequested.emit([]))
             return tree
         if key == "treemap":
             treemap = TreemapTab(self._settings, self.runner, self.tabs)
@@ -729,6 +762,7 @@ class MainWindow(QMainWindow):
     def _activate_tab(self, index: int) -> None:
         if index < 0:
             return
+        self._sync_filter()
         key = self._tab_keys[index]
         if key not in (
             "tree",
@@ -747,6 +781,7 @@ class MainWindow(QMainWindow):
         if key not in self._pages:
             page = self._create_page(key)
             self._pages[key] = page
+            align_page(page)
             self._attach_row_shortcuts(page)
             old, title = self.tabs.widget(index), self.tabs.tabText(index)
             with QSignalBlocker(self.tabs):
@@ -847,6 +882,7 @@ class MainWindow(QMainWindow):
 
     def _build_status(self, provider: Callable[[], bool] | None) -> None:
         bar = self.statusBar()
+        bar.setSizeGripEnabled(False)
         self.mode_label = QLabel(_("Ready"), self)
         self.elapsed_label = QLabel(elapsed_text(0), self)
         for label in (self.mode_label, self.elapsed_label):
@@ -1072,7 +1108,8 @@ class MainWindow(QMainWindow):
                 page.clear()
         self._tree_ready(tree)
         total = tree.node(0)
-        self.summary.set_totals(total.files, total.dirs, total.size)
+        folders = sum(tree.node(root).dirs for root in tree.roots())
+        self.summary.set_totals(total.files, folders, total.size)
         self.summary.set_tree(tree)
         self._sync_compare_source()
 
@@ -1376,6 +1413,8 @@ class MainWindow(QMainWindow):
             self._snapshot_view.propertiesRequested.connect(self.propertiesRequested.emit)
             self._snapshot_view.contextMenuRequested.connect(self.contextMenuRequested.emit)
             layout.addWidget(self._snapshot_view, 1)
+            align_page(self._snapshot_view)
+            align_page(self._snapshot_tab)
             self._tab_keys.append("snapshot")
             self.tabs.addTab(self._snapshot_tab, "")
         if self._snapshot_view is not None:
@@ -1444,12 +1483,14 @@ class MainWindow(QMainWindow):
         self.new_scan.setEnabled(False)
         self.mode_label.setText(_("Preparing scan…"))
         self.summary.reset()
+        # The progress panel shows the time until the scan ends.
+        self.elapsed_label.hide()
         self.elapsed_label.setText(elapsed_text(0))
         self.notice_label.hide()
         self.issues_button.setText(_("Issues: 0"))
         tree_page = self._pages.get("tree")
         if isinstance(tree_page, TreeTab):
-            tree_page.clear()
+            tree_page.clear(scanning=True)
         treemap = self._pages.get("treemap")
         if isinstance(treemap, TreemapTab):
             treemap.clear()
@@ -1478,7 +1519,7 @@ class MainWindow(QMainWindow):
 
     def _progress(self, progress: api.ScanProgress) -> None:
         locale = QLocale()
-        self.mode_label.setText(_("MFT") if progress.mode == api.ScanModeUsed.MFT else _("Walk"))
+        self.mode_label.setText(_mode_name(progress.mode))
         self.summary.set_totals(progress.files, progress.dirs, progress.bytes)
         self.elapsed_label.setText(elapsed_text(progress.elapsed_ms))
         self._issue_total = progress.issues
@@ -1527,7 +1568,10 @@ class MainWindow(QMainWindow):
         self._issues = list(metadata.issues.first)
         self._issue_total = metadata.issues.total
         self._tree_ready(result.tree)
-        self.summary.set_totals(result.summary.files, result.summary.dirs, result.summary.bytes)
+        self.elapsed_label.show()
+        # Count folders as the tree does, without the scanned folders themselves.
+        folders = sum(result.tree.node(root).dirs for root in result.tree.roots())
+        self.summary.set_totals(result.summary.files, folders, result.summary.bytes)
         self.summary.set_tree(result.tree)
         # The totals stay in the cards; only an incomplete result needs its status here.
         self.progress_panel.setVisible(result.summary.cancelled)
@@ -1545,6 +1589,10 @@ class MainWindow(QMainWindow):
 
     def _failed(self, message: str) -> None:
         self.mode_label.setText(_("Scan failed"))
+        self.elapsed_label.show()
+        page = self._pages.get("tree")
+        if isinstance(page, TreeTab):
+            page.empty.set_scanning(False)
         self._show_notice(message)
         self.new_scan.setEnabled(True)
         if self._closing:

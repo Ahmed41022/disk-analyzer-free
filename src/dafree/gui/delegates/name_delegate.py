@@ -147,7 +147,7 @@ class NameDelegate(QStyledItemDelegate):
             else self._icons.category(value[14])
         )
         icon.paint(painter, icon_rect)
-        logical = rect.adjusted(3 + (value[1] + 1) * _INDENT + _ICON + 5, 0, -4, 0)
+        logical = rect.adjusted(3 + (value[1] + 1) * _INDENT + _ICON + 5, 0, -8, 0)
         text_rect = QStyle.visualRect(direction, rect, logical)
         metrics = frame.metrics if frame is not None else item.fontMetrics
         text = metrics.elidedText(text, Qt.TextElideMode.ElideRight, max(0, text_rect.width()))

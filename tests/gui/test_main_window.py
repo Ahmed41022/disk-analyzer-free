@@ -85,7 +85,7 @@ def test_status_bar_updates_from_progress(make_window: WindowFactory, tmp_path: 
     """Mode, elapsed and issue counts follow the controller, and so do the total cards."""
     window = make_window()
     window.controller.progressChanged.emit(progress(tmp_path))
-    assert window.mode_label.text() == "Walk"
+    assert window.mode_label.text() == "Standard scan"
     assert window.summary.files.text() == "7" and window.summary.dirs.text() == "2"
     assert window.summary.total.text() == api.format_size(12345)
     assert window.summary.total.accessibleName() == "Total size: " + api.format_size(12345)

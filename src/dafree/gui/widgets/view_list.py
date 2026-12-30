@@ -13,6 +13,7 @@ from dafree.i18n import _
 
 _ICON = 18
 _ROW = 31
+_PAGE_TOP = 6
 
 
 def fit_to_rows(view: QListWidget) -> None:
@@ -22,10 +23,18 @@ def fit_to_rows(view: QListWidget) -> None:
     view.setFixedHeight(height + margins.top() + margins.bottom())
 
 
+def align_page(page: QWidget) -> None:
+    """Give a view the same edges as the cards above it."""
+    layout = page.layout()
+    if layout is not None:
+        layout.setContentsMargins(0, _PAGE_TOP, 0, 0)
+
+
 class ViewStack(QTabWidget):
     """Hold the views without a tab bar and report changes to their titles and availability."""
 
     viewsChanged = Signal()
+    focusLost = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -34,6 +43,17 @@ class ViewStack(QTabWidget):
         self.tabBar().hide()
         # Tab would get stuck on the hidden bar, to which Qt passes the focus.
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+
+    def setCurrentIndex(self, index: int) -> None:
+        """Report when the keyboard focus was in the view that closes.
+
+        Qt would pass it to the next control in the window, which is in the status bar.
+        """
+        focus = self.window().focusWidget()
+        leaving = index != self.currentIndex() and focus is not None and self.isAncestorOf(focus)
+        super().setCurrentIndex(index)
+        if leaving:
+            self.focusLost.emit()
 
     def tabInserted(self, index: int) -> None:
         """Keep the bar hidden, because Qt shows it again with the first page."""

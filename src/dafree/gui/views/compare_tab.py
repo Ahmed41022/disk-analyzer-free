@@ -15,7 +15,6 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QHBoxLayout,
     QHeaderView,
-    QLabel,
     QLineEdit,
     QPushButton,
     QTableView,
@@ -27,6 +26,8 @@ from dafree import api
 from dafree.gui import _display_text
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.models.diff_model import DiffModel, status_label
+from dafree.gui.widgets.controls import MessageLabel, controls_row
+from dafree.gui.widgets.table_style import prepare_table
 from dafree.i18n import _
 from dafree.settings import Settings
 
@@ -52,6 +53,9 @@ class _ComparisonTable(QTableView):
             event.accept()
             return
         super().keyPressEvent(event)
+
+
+_PICKER_WIDTH = 300
 
 
 class CompareTab(QWidget):
@@ -86,38 +90,46 @@ class CompareTab(QWidget):
         self.use_current = QCheckBox(_("Use current scan"), self)
         self.use_current.toggled.connect(self._sync_controls)
         line = QHBoxLayout()
-        line.addWidget(self.new_button, 1)
+        line.addWidget(self.new_button)
         line.addWidget(self.use_current)
-        self.status = QComboBox(self)
-        self.status.addItem(_("All statuses"), None)
-        for status in api.DiffStatus:
-            self.status.addItem(status_label(status), status)
-        self.status.currentIndexChanged.connect(self._filter_status)
+        self._build_status()
         self.minimum = QLineEdit(self)
         self.minimum.setPlaceholderText(_("No minimum"))
         self.minimum.returnPressed.connect(self.compare)
         self.compare_button = QPushButton(_("Compare"), self)
         self.compare_button.clicked.connect(self.compare)
+        self.compare_button.setObjectName("primary")
+        for button in (self.old_button, self.new_button):
+            button.setProperty("picker", True)
+            button.setFixedWidth(_PICKER_WIDTH)
+        self.minimum.setFixedWidth(_PICKER_WIDTH)
         form = QFormLayout()
+        form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.FieldsStayAtSizeHint)
         form.addRow(_("Baseline"), self.old_button)
         form.addRow(_("Compare with"), line)
         form.addRow(_("Minimum size change"), self.minimum)
-        form.addRow(_("Status"), self.status)
-        form.addRow(self.compare_button)
-        self.message = QLabel(_("Choose a baseline and a comparison scan."), self)
-        self.message.setTextFormat(Qt.TextFormat.PlainText)
-        self.message.setWordWrap(True)
+        form.addRow("", self.compare_button)
+        self.message = MessageLabel(_("Choose a baseline and a comparison scan."), self)
 
         self.model = DiffModel(settings, self)
         self.table = self._build_table()
         layout = QVBoxLayout(self)
         layout.addLayout(form)
         layout.addWidget(self.message)
+        layout.addLayout(controls_row((_("Status"), self.status)))
         layout.addWidget(self.table, 1)
 
         runner.finished.connect(self._finished)
         runner.failed.connect(self._failed)
         self._sync_controls()
+
+    def _build_status(self) -> None:
+        self.status = QComboBox(self)
+        self.status.setAccessibleName(_("Status"))
+        self.status.addItem(_("All statuses"), None)
+        for status in api.DiffStatus:
+            self.status.addItem(status_label(status), status)
+        self.status.currentIndexChanged.connect(self._filter_status)
 
     def _build_table(self) -> _ComparisonTable:
         table = _ComparisonTable(self)
@@ -128,10 +140,12 @@ class CompareTab(QWidget):
         table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         table.setWordWrap(False)
-        table.verticalHeader().hide()
+        prepare_table(table, "comfortable")
         header = table.horizontalHeader()
         header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
         header.resizeSection(0, 270)
+        for column in (3, 4):  # The headings of the changes are longer than their values.
+            header.resizeSection(column, 130)
         header.setStretchLastSection(True)
         table.setSortingEnabled(True)
         table.sortByColumn(0, Qt.SortOrder.AscendingOrder)

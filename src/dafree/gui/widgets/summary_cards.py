@@ -54,6 +54,8 @@ class SummaryCards(QWidget):
         self.files = self._card(_("Files"))
         self.dirs = self._card(_("Folders"))
         self.largest = self._card(_("Largest folder"))
+        # Numbers keep their full width in a small window; a long name can give way.
+        self.largest.setMinimumWidth(1)
         runner.finished.connect(self._found)
         self.reset()
 
@@ -66,7 +68,6 @@ class SummaryCards(QWidget):
         title, value = QLabel(caption, card), QLabel(card)
         title.setObjectName("muted")
         value.setTextFormat(Qt.TextFormat.PlainText)
-        value.setMinimumWidth(1)
         # Without this, Latin names and digits stay on the left in right-to-left layouts.
         right = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
         side = Qt.AlignmentFlag.AlignRight if right else Qt.AlignmentFlag.AlignLeft

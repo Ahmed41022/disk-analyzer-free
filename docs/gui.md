@@ -104,7 +104,7 @@ for copying, moving, or deleting.
 **Move to…** prompts for a destination folder and shows the planned items.
 Replacing existing files requires selecting **Replace files at destination**.
 **Delete (to Trash)…** defaults to Trash or Recycle Bin. Review any blocked paths
-and use **Dry run** to check an action without writing. Permanent deletion requires
+and use **Preview only, change nothing** to check an action without writing. Permanent deletion requires
 ticking **I understand this cannot be undone** and explicitly activating the delete
 button. Enter never confirms permanent deletion. In Duplicates, deletion also checks
 that each affected group still has a matching copy outside the selection.
@@ -205,12 +205,12 @@ selected volumes**, use **Add folder…** repeatedly, or type a directory and ch
 in the background; Start stays disabled while validation is pending. The native
 engine checks roots again when scanning begins.
 
-The dialog exposes thread count (0 means Auto), Auto/Walk modes, symbolic-link
+The dialog exposes thread count (0 means Auto), Auto and Standard scan modes, symbolic-link
 and filesystem traversal, hidden/system exclusions, and Globs/Paths editors with
 one entry per line. Existing unedited exclusions retain their raw native values.
 **Start scan** (Enter) saves these defaults and starts scanning; Escape cancels
 without saving. A failed preference write keeps the dialog open with its error.
-Windows offers MFT mode for elevated local NTFS scans. **Restart as administrator** requests consent and opens the current targets in an elevated instance. Declining consent keeps the current dialog open. Auto can fall back to Walk when fast scanning is unavailable.
+Windows offers **Fast scan** for elevated local NTFS scans. **Restart as administrator** requests consent and opens the current targets in an elevated instance. Declining consent keeps the current dialog open. Auto can fall back to the standard scan when fast scanning is unavailable.
 
 
 During a scan, the progress panel shows the elapsed time, current path, and
@@ -220,7 +220,7 @@ are middle-elided; their complete diagnostic text remains in the tooltip and
 accessible name. Pause/Resume and Cancel stand beside the progress bar and are visible only during a scan. Cancel is immediate and needs no confirmation
 because scanning is read-only; partial results remain available on completion.
 
-Walk scans show an indeterminate bar. A supplied native total enables bounded
+Standard scans show an indeterminate bar. A supplied native total enables bounded
 percentage display from processed files/folders using the MFT record estimate. Start and terminal states issue accessible
 alerts, while regular progress ticks update ordinary labels. A new scan clears
 old rates, errors, and partial status.

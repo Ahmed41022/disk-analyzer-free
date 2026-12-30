@@ -6,9 +6,9 @@ NTFS keeps a table of every file on a volume. As an administrator, the app can r
 
 1. Open **New scan** and choose **Restart as administrator**.
 2. Confirm the Windows prompt.
-3. Leave **Mode** on **Auto** and scan one or more whole NTFS volumes.
+3. Leave **Mode** under **Options** on **Auto** and scan one or more whole NTFS volumes.
 
-**Auto** uses the fast mode for a local NTFS volume or a folder directly below it, and a normal scan for everything else. In a scan of several drives, each drive uses the fastest mode it supports. If the fast mode cannot read a drive, the app says why and scans it normally. Choose **MFT** to insist on it, also for deeper folders.
+**Auto** uses the fast mode for a local NTFS volume or a folder directly below it, and a normal scan for everything else. In a scan of several drives, each drive uses the fastest mode it supports. If the fast mode cannot read a drive, the app says why and scans it normally. Choose **Fast scan** to insist on it, also for deeper folders.
 
 In a terminal opened as administrator, run `dafree scan C:\ --mode mft`.
 

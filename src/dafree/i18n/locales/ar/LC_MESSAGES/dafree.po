@@ -1,4 +1,3 @@
-
 msgid ""
 msgstr ""
 "Project-Id-Version: disk-analyzer-free 0.1.0\n"
@@ -35,7 +34,6 @@ msgstr "تضمين المجلدات الفارغة المتداخلة"
 
 msgid "Zero-byte files"
 msgstr "الملفات بحجم صفر بايت"
-
 
 msgid "Expected a closing parenthesis."
 msgstr "يُتوقّع قوس إغلاق."
@@ -102,6 +100,7 @@ msgstr "حقل استعلام غير معروف: {field}."
 
 msgid "Unterminated quoted value."
 msgstr "علامة الاقتباس الختامية مفقودة."
+
 msgid "180d–1y"
 msgstr "من ١٨٠ يومًا إلى سنة"
 
@@ -214,9 +213,6 @@ msgstr "المخططات"
 
 msgid "Checking folder…"
 msgstr "جارٍ التحقق من المجلد…"
-
-msgid "Choose a target to start a scan."
-msgstr "اختر هدفًا لبدء الفحص."
 
 msgid "Choose scan folder"
 msgstr "اختيار مجلد للفحص"
@@ -510,12 +506,6 @@ msgstr "جارٍ تحميل وحدات التخزين…"
 msgid "Locations"
 msgstr "المواقع"
 
-msgid "MFT"
-msgstr "MFT"
-
-msgid "MFT (Windows only)"
-msgstr "MFT ‏(Windows فقط)"
-
 msgid "Maximum size (blank for no limit)"
 msgstr "الحجم الأقصى (اتركه فارغًا بلا حد)"
 
@@ -743,9 +733,6 @@ msgstr "نتائج البحث"
 msgid "Search text cannot contain a NUL character."
 msgstr "لا يمكن أن يحتوي نص البحث على محرف NUL."
 
-msgid "Select a row to inspect it."
-msgstr "حدد صفًا لفحص تفاصيله."
-
 msgid "Settings"
 msgstr "الإعدادات"
 
@@ -800,9 +787,6 @@ msgstr "قد يكون التقرير الجديد غير مكتمل: {error}"
 
 msgid "Theme"
 msgstr "السمة"
-
-msgid "These defaults will be used when duplicate analysis is available."
-msgstr "ستُستخدم هذه الإعدادات الافتراضية عند إتاحة تحليل الملفات المكررة."
 
 msgid "Threads"
 msgstr "الخيوط"
@@ -865,9 +849,6 @@ msgstr "وحدة التخزين"
 
 msgid "Volumes"
 msgstr "وحدات التخزين"
-
-msgid "Walk"
-msgstr "تجوال"
 
 msgid "XXH3 128"
 msgstr "XXH3 128"
@@ -957,20 +938,6 @@ msgstr "{label} ({mount})"
 #, python-brace-format
 msgid "{mount}: {capacity}"
 msgstr "{mount}: {capacity}"
-
-#, python-brace-format
-msgid ""
-"{name}\n"
-"Size: {size}\n"
-"Allocated: {allocated}\n"
-"Files: {files}\n"
-"Folders: {folders}"
-msgstr ""
-"{name}\n"
-"الحجم: {size}\n"
-"المساحة المخصصة: {allocated}\n"
-"الملفات: {files}\n"
-"المجلدات: {folders}"
 
 #, python-brace-format
 msgid "{name}, {kind}, {size}, {percent} of parent"
@@ -1353,136 +1320,186 @@ msgstr "استخدام الفحص الحالي"
 
 msgid "Apply keep rule"
 msgstr "تطبيق قاعدة الاحتفاظ"
+
 msgid "Cancelling duplicate operation…"
 msgstr "جارٍ إلغاء عملية البحث عن الملفات المكررة…"
+
 msgid "Choose a completed live scan."
 msgstr "اختر فحصًا مباشرًا مكتملًا."
+
 msgid "Choose folder to keep files from"
 msgstr "اختر المجلد الذي تريد الاحتفاظ بملفاته"
+
 msgid "Choose folder…"
 msgstr "اختر مجلدًا…"
+
 msgid "Collecting candidates"
 msgstr "جارٍ جمع الملفات المرشحة"
+
 msgid "Comparing samples"
 msgstr "جارٍ مقارنة العينات"
+
 msgid "Cancelled before moving files to Trash."
 msgstr "أُلغي النقل إلى سلة المهملات."
+
 msgid "Delete selected to Trash…"
 msgstr "انقل الملفات المحددة إلى سلة المهملات…"
+
 msgid "Duplicate group and file"
 msgstr "مجموعة الملفات المكررة والملف"
+
 msgid "Duplicate groups"
 msgstr "مجموعات الملفات المكررة"
+
 msgid "Duplicate hash algorithm"
 msgstr "خوارزمية تجزئة الملفات المكررة"
+
 msgid "Duplicate operation cancelled."
 msgstr "أُلغيت عملية البحث عن الملفات المكررة."
+
 #, python-brace-format
 msgid "Duplicate operation failed: {error}"
 msgstr "فشلت عملية البحث عن الملفات المكررة: {error}"
+
 msgid "Duplicate search cancelled."
 msgstr "أُلغي البحث عن الملفات المكررة."
+
 msgid "Duplicate search query"
 msgstr "استعلام البحث عن الملفات المكررة"
+
 msgid "Find duplicates"
 msgstr "البحث عن الملفات المكررة"
+
 msgid "Finishing"
 msgstr "جارٍ الإنهاء"
-#, python-brace-format
-msgid "Found {groups} duplicate groups. Reclaimable space is {wasted} bytes."
-msgstr "عُثر على {groups} مجموعة من الملفات المكررة. يمكن استعادة {wasted} بايت."
+
 msgid "Hashing files"
 msgstr "جارٍ حساب تجزئة الملفات"
+
 #, python-brace-format
 msgid "Invalid duplicate search options: {error}"
 msgstr "خيارات البحث عن الملفات المكررة غير صالحة: {error}"
+
 msgid "Keep at least one file in every duplicate group."
 msgstr "احتفظ بملف واحد على الأقل في كل مجموعة مكررة."
+
 msgid "Keep files in folder"
 msgstr "احتفظ بالملفات داخل المجلد"
+
 msgid "Keep files outside folder"
 msgstr "احتفظ بالملفات خارج المجلد"
+
 msgid "Keep longest path"
 msgstr "احتفظ بالمسار الأطول"
+
 msgid "Keep newest"
 msgstr "احتفظ بالأحدث"
+
 msgid "Keep oldest"
 msgstr "احتفظ بالأقدم"
+
 msgid "Keep rule"
 msgstr "قاعدة الاحتفاظ"
+
 msgid "Keep rule applied. Review selected files before deleting."
 msgstr "طُبقت قاعدة الاحتفاظ. راجع الملفات المحددة قبل الحذف."
+
 #, python-brace-format
 msgid "Keep rule could not be applied: {error}"
 msgstr "تعذر تطبيق قاعدة الاحتفاظ: {error}"
+
 msgid "Keep shortest path"
 msgstr "احتفظ بالمسار الأقصر"
+
 msgid "Minimum duplicate size"
 msgstr "الحد الأدنى لحجم الملف المكرر"
+
 msgid "Minimum size in bytes"
 msgstr "الحد الأدنى للحجم بالبايت"
+
 msgid "Minimum size:"
 msgstr "الحد الأدنى للحجم:"
+
 msgid "Move duplicates to Trash?"
 msgstr "نقل الملفات المكررة إلى سلة المهملات؟"
+
 msgid "Move to Trash"
 msgstr "نقل إلى سلة المهملات"
+
 #, python-brace-format
 msgid "Moved {count} files. Some paths were blocked or skipped.\n{details}"
 msgstr "نُقل {count} ملفًا. تعذر نقل بعض المسارات أو تم تخطيها.\n{details}"
+
 #, python-brace-format
 msgid "Moved {count} selected files to Trash. Find duplicates again to refresh."
 msgstr "نُقل {count} من الملفات المحددة إلى سلة المهملات. أعد البحث عن الملفات المكررة لتحديث النتائج."
+
 msgid "Moving verified files to Trash… This step cannot be cancelled."
 msgstr "جارٍ نقل الملفات التي تم التحقق منها إلى سلة المهملات… لا يمكن إلغاء هذه الخطوة."
+
 msgid "No"
 msgstr "لا"
+
 msgid "Options changed. Find duplicates again."
 msgstr "تغيرت الخيارات. أعد البحث عن الملفات المكررة."
+
 msgid "Preparing protected delete plan and verifying selected groups…"
 msgstr "جارٍ إعداد خطة حذف محمية والتحقق من المجموعات المحددة…"
+
 #, python-brace-format
 msgid "Protected delete plan blocked selected paths: {reasons}"
 msgstr "منعت خطة الحذف المحمية المسارات المحددة: {reasons}"
+
 msgid "Ready to find duplicates in this completed scan."
 msgstr "هذا الفحص المكتمل جاهز للبحث عن الملفات المكررة."
+
 msgid "Ready to find duplicates in this scope."
 msgstr "هذا النطاق جاهز للبحث عن الملفات المكررة."
+
 msgid "Rechecking verified groups before moving files to Trash…"
 msgstr "جارٍ إعادة التحقق من المجموعات قبل نقل الملفات إلى سلة المهملات…"
+
 msgid "Search options expired. The Trash action was cancelled."
 msgstr "لم تعد خيارات البحث متاحة. أُلغي النقل إلى سلة المهملات."
+
 msgid "The protected plan no longer matches the selected files."
 msgstr "لم تعد الخطة المحمية تطابق الملفات المحددة."
+
 msgid "The scan changed. The Trash action was cancelled."
 msgstr "تغيرت نتائج الفحص. أُلغي النقل إلى سلة المهملات."
+
 msgid "The selected files changed. The Trash action was cancelled."
 msgstr "تغيرت الملفات المحددة. أُلغي النقل إلى سلة المهملات."
+
 msgid "Verification changed after confirmation. The Trash action was cancelled."
 msgstr "تغيرت نتيجة التحقق بعد التأكيد. أُلغي النقل إلى سلة المهملات."
+
 msgid "Verification found a changed group or keeper. Nothing was deleted."
 msgstr "كشف التحقق عن مجموعة أو ملف احتفاظ تغيّر. لم يُحذف أي شيء."
+
 msgid "Verified duplicates will be moved to Trash. Review the protected plan paths below."
 msgstr "سيتم نقل الملفات المكررة التي تم التحقق منها إلى سلة المهملات. راجع مسارات الخطة المحمية أدناه."
+
 msgid "Verifying matching bytes"
 msgstr "جارٍ التحقق من تطابق محتوى الملفات"
+
 msgid "Wasted bytes"
 msgstr "البايتات المهدرة"
+
 msgid "plan did not include every selected path"
 msgstr "لم تتضمن الخطة جميع المسارات المحددة"
-#, python-brace-format
-msgid "{count} files · {wasted} bytes wasted"
-msgstr "{count} ملفات · {wasted} بايت مهدرة"
+
 #, python-brace-format
 msgid "{processed} of {total}"
 msgstr "{processed} من {total}"
+
 #, python-brace-format
 msgid "{stage}: {counts}"
 msgstr "{stage}: {counts}"
+
 #, python-brace-format
 msgid "…and {count} more paths"
 msgstr "…و{count} مسارًا آخر"
-
 
 msgid "Ancestor selected"
 msgstr "تم تحديد عنصر أعلى في المسار"
@@ -1520,9 +1537,6 @@ msgstr "حذف نهائيًا…"
 
 msgid "Destination exists"
 msgstr "الوجهة موجودة"
-
-msgid "Dry run"
-msgstr "محاكاة"
 
 #, python-brace-format
 msgid "Dry run checked {count} items."
@@ -1606,10 +1620,6 @@ msgstr "تمت الكتابة إلى {path}"
 #, python-brace-format
 msgid "and {count} more"
 msgstr "و{count} عناصر أخرى"
-
-#, python-brace-format
-msgid "{items} items, {bytes} ({files} files)"
-msgstr "عدد العناصر: {items}، الحجم: {bytes} (عدد الملفات: {files})"
 
 msgid "An incomplete scan cannot be refreshed."
 msgstr "لا يمكن تحديث فحص غير مكتمل."
@@ -1945,14 +1955,95 @@ msgstr "برنامج حر ومفتوح المصدر بموجب ترخيص MIT.\n
 msgid "{caption}: {value}"
 msgstr "{caption}: {value}"
 
-msgid "Filter files and folders, for example size>1GB"
-msgstr "تصفية الملفات والمجلدات، مثل size>1GB"
-
 msgid "Menu"
 msgstr "القائمة"
 
 msgid "Open menu"
 msgstr "فتح القائمة"
 
-msgid "Switch to view {number}"
-msgstr "التبديل إلى طريقة العرض {number}"
+msgid "Delete {count} item, {size}?"
+msgid_plural "Delete {count} items, {size}?"
+msgstr[0] "هل تريد حذف {count} عنصر، {size}؟"
+msgstr[1] "هل تريد حذف عنصر واحد ({count})، {size}؟"
+msgstr[2] "هل تريد حذف عنصرين ({count})، {size}؟"
+msgstr[3] "هل تريد حذف {count} عناصر، {size}؟"
+msgstr[4] "هل تريد حذف {count} عنصرًا، {size}؟"
+msgstr[5] "هل تريد حذف {count} عنصر، {size}؟"
+
+msgid "Move {count} item, {size}?"
+msgid_plural "Move {count} items, {size}?"
+msgstr[0] "هل تريد نقل {count} عنصر، {size}؟"
+msgstr[1] "هل تريد نقل عنصر واحد ({count})، {size}؟"
+msgstr[2] "هل تريد نقل عنصرين ({count})، {size}؟"
+msgstr[3] "هل تريد نقل {count} عناصر، {size}؟"
+msgstr[4] "هل تريد نقل {count} عنصرًا، {size}؟"
+msgstr[5] "هل تريد نقل {count} عنصر، {size}؟"
+
+msgid "Add a volume or folder to start."
+msgstr "أضف وحدة تخزين أو مجلدًا للبدء."
+
+msgid "Auto units"
+msgstr "وحدات تلقائية"
+
+msgid "Duplicate groups: {groups}. You can free {wasted}."
+msgstr "مجموعات الملفات المكررة: {groups}. يمكنك تحرير {wasted}."
+
+msgid "Fast scan"
+msgstr "فحص سريع"
+
+msgid "Fast scan (Windows only)"
+msgstr "فحص سريع (ويندوز فقط)"
+
+msgid "Filter the tree, for example size>1GB"
+msgstr "تصفية الشجرة، مثل size>1GB"
+
+msgid "Folders appear here as they are found."
+msgstr "تظهر المجلدات هنا فور العثور عليها."
+
+msgid "Folders to scan"
+msgstr "المجلدات المراد فحصها"
+
+msgid "For example size>1GB ext:iso"
+msgstr "مثل size>1GB ext:iso"
+
+msgid "Leave out"
+msgstr "الاستثناءات"
+
+msgid "Nothing can be deleted"
+msgstr "لا يمكن حذف أي عنصر"
+
+msgid "Nothing can be moved"
+msgstr "لا يمكن نقل أي عنصر"
+
+msgid "Only files matching"
+msgstr "الملفات المطابقة فقط"
+
+msgid "Open {view}"
+msgstr "فتح {view}"
+
+msgid "Options"
+msgstr "الخيارات"
+
+msgid "Parent share"
+msgstr "حصة المجلد الأب"
+
+msgid "Preview only, change nothing"
+msgstr "معاينة فقط دون تغيير أي شيء"
+
+msgid "See what uses your disk space"
+msgstr "اعرف ما يشغل مساحة القرص"
+
+msgid "Standard scan"
+msgstr "فحص عادي"
+
+msgid "Start a scan, or double-click a volume in the sidebar."
+msgstr "ابدأ فحصًا، أو انقر نقرًا مزدوجًا على وحدة تخزين في الشريط الجانبي."
+
+msgid "Targets"
+msgstr "الأهداف"
+
+msgid "Works in the Tree view. Use Find to search everywhere."
+msgstr "يعمل في طريقة عرض الشجرة. استخدم البحث للبحث في كل مكان."
+
+msgid "{count} files · {wasted} wasted"
+msgstr "{count} ملفات · {wasted} مهدرة"

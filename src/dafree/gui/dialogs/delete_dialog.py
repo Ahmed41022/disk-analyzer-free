@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtCore import QEvent, QLocale, QObject, Qt
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
     QCheckBox,
     QDialog,
     QDialogButtonBox,
+    QHBoxLayout,
     QRadioButton,
-    QScrollArea,
     QVBoxLayout,
     QWidget,
 )
@@ -19,9 +19,17 @@ from PySide6.QtWidgets import (
 from dafree import actions, api
 from dafree.actions.plan import DeleteMode, DeletePlan, PlanRegistry
 from dafree.actions.protect import ProtectedPaths
-from dafree.gui.dialogs.action_preview import add_plan_preview
-from dafree.i18n import _
+from dafree.gui.dialogs.action_preview import (
+    DIALOG_WIDTH,
+    add_plan_preview,
+    plan_heading,
+    plan_size,
+    preview_area,
+)
+from dafree.i18n import _, ngettext
 from dafree.settings import Settings
+
+_INDENT = 24
 
 
 class DeleteDialog(QDialog):
@@ -42,27 +50,14 @@ class DeleteDialog(QDialog):
         self.registry = PlanRegistry()
         self._settings = settings if settings is not None else Settings()
         self._mode = DeleteMode.PERMANENT if permanent else DeleteMode.TRASH
+        self.setMinimumWidth(DIALOG_WIDTH)
         layout = QVBoxLayout(self)
-        self.trash_radio = QRadioButton(_("Move to Trash"), self)
-        self.permanent_radio = QRadioButton(_("Delete permanently"), self)
-        self.trash_radio.setChecked(not permanent)
-        self.permanent_radio.setChecked(permanent)
-        layout.addWidget(self.trash_radio)
-        layout.addWidget(self.permanent_radio)
-        self.understand = QCheckBox(_("I understand this cannot be undone"), self)
-        self.understand.setVisible(permanent)
-        layout.addWidget(self.understand)
-        self.dry_run_checkbox = QCheckBox(_("Dry run"), self)
-        layout.addWidget(self.dry_run_checkbox)
-        self._preview_body = QWidget(self)
-        self._preview = QVBoxLayout(self._preview_body)
-        self._preview.setAlignment(Qt.AlignmentFlag.AlignTop)
-        self.preview_scroll = QScrollArea(self)
-        self.preview_scroll.setWidgetResizable(True)
-        self.preview_scroll.setAccessibleName(_("Preview"))
-        self.preview_scroll.setMaximumHeight(300)
-        self.preview_scroll.setWidget(self._preview_body)
+        layout.setSpacing(10)
+        self.heading = plan_heading(self)
+        layout.addWidget(self.heading)
+        self.preview_scroll, self._preview = preview_area(self)
         layout.addWidget(self.preview_scroll)
+        self._add_options(layout, permanent)
         self.buttons = QDialogButtonBox(self)
         self.cancel_button = self.buttons.addButton(QDialogButtonBox.StandardButton.Cancel)
         self.confirm_button = self.buttons.addButton(
@@ -83,9 +78,26 @@ class DeleteDialog(QDialog):
         self.plan: DeletePlan | None = None
         self.dry_run = False
         self.dry_run_checkbox.toggled.connect(self._sync_dry_run)
+        self._style_confirm()
         self._refresh_plan()
         self._update_confirm()
         (self.permanent_radio if permanent else self.trash_radio).setFocus()
+
+    def _add_options(self, layout: QVBoxLayout, permanent: bool) -> None:
+        self.trash_radio = QRadioButton(_("Move to Trash"), self)
+        self.permanent_radio = QRadioButton(_("Delete permanently"), self)
+        self.trash_radio.setChecked(not permanent)
+        self.permanent_radio.setChecked(permanent)
+        layout.addWidget(self.trash_radio)
+        layout.addWidget(self.permanent_radio)
+        self.understand = QCheckBox(_("I understand this cannot be undone"), self)
+        self.understand.setVisible(permanent)
+        indented = QHBoxLayout()
+        indented.setContentsMargins(_INDENT, 0, 0, 0)
+        indented.addWidget(self.understand)
+        layout.addLayout(indented)
+        self.dry_run_checkbox = QCheckBox(_("Preview only, change nothing"), self)
+        layout.addWidget(self.dry_run_checkbox)
 
     def _sync_dry_run(self, enabled: bool) -> None:
         self.dry_run = enabled
@@ -101,7 +113,16 @@ class DeleteDialog(QDialog):
         self.confirm_button.setText(
             _("Delete permanently") if mode is DeleteMode.PERMANENT else _("Move to Trash")
         )
+        self._style_confirm()
         self._refresh_plan()
+
+    def _style_confirm(self) -> None:
+        """Warn with the colour of the button only where the files cannot come back."""
+        permanent = self._mode is DeleteMode.PERMANENT
+        self.confirm_button.setObjectName("danger" if permanent else "")
+        style = self.confirm_button.style()
+        style.unpolish(self.confirm_button)
+        style.polish(self.confirm_button)
 
     def _refresh_plan(self) -> None:
         plan = actions.plan_delete(
@@ -118,7 +139,15 @@ class DeleteDialog(QDialog):
                 widget = item.widget()
                 if widget is not None:
                     widget.deleteLater()
-        add_plan_preview(self._preview, plan, self._settings, self)
+        add_plan_preview(self._preview, plan, self)
+        count = len(plan.items)
+        self.heading.setText(
+            ngettext("Delete {count} item, {size}?", "Delete {count} items, {size}?", count).format(
+                count=QLocale().toString(count), size=plan_size(plan, self._settings)
+            )
+            if count
+            else _("Nothing can be deleted")
+        )
         self._update_confirm()
 
     def _update_confirm(self, *_args: object) -> None:

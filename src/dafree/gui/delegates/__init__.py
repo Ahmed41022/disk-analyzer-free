@@ -235,7 +235,7 @@ class DisplayDelegate(QStyledItemDelegate):
         else:
             text = display_text(index)
             state = option.state.value
-        rect = (frame.rect if frame is not None else option.rect).adjusted(4, 0, -4, 0)
+        rect = (frame.rect if frame is not None else option.rect).adjusted(8, 0, -8, 0)
         if frame is not None and not state & _FOCUS:
             # The frame already painted the row and installed its text pen/font.
             # TextCache restores its clipping, so no second painter-state stack is needed.

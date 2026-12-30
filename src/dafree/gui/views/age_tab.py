@@ -11,8 +11,6 @@ from PySide6.QtCore import QSignalBlocker, Qt, Signal
 from PySide6.QtGui import QMouseEvent, QStandardItemModel
 from PySide6.QtWidgets import (
     QComboBox,
-    QFormLayout,
-    QHBoxLayout,
     QLabel,
     QLineEdit,
     QPushButton,
@@ -27,6 +25,7 @@ from dafree.gui import _display_text, _same_node
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.widgets.bar_chart import BarChart
 from dafree.gui.widgets.breadcrumb import Breadcrumb
+from dafree.gui.widgets.controls import controls_row
 from dafree.i18n import _
 from dafree.settings import Settings
 
@@ -89,6 +88,9 @@ def parse_buckets(text: str) -> tuple[api.AgeBucket, ...]:
     return _make_buckets(_parse_cutoffs(text))
 
 
+_BUCKETS_WIDTH = 210
+
+
 @dataclass(frozen=True)
 class _AgeJob:
     owner: object
@@ -131,7 +133,7 @@ class _AgeChart(BarChart):
     def __init__(self, settings: Settings, title: str, parent: QWidget) -> None:
         self._bucket_ids: tuple[int, ...] = ()
         self._known_buckets = 0
-        super().__init__(settings, parent)
+        super().__init__(settings, parent, categories=False)
         self._title = title
         self.setAccessibleName(title)
 
@@ -207,16 +209,15 @@ class AgeTab(QWidget):
         )
         self.apply = QPushButton(_("Apply"), self)
         self.apply.setAccessibleName(_("Apply age buckets"))
-        controls = QHBoxLayout()
-        controls.addWidget(self.buckets, 1)
-        controls.addWidget(self.apply)
-        form = QFormLayout()
-        form.addRow(_("Time field"), self.field)
-        form.addRow(_("Age buckets"), controls)
-        layout.addLayout(form)
+        self.buckets.setMinimumWidth(_BUCKETS_WIDTH)
         self.breadcrumb = Breadcrumb(self, allow_synthetic_root=True)
         self.breadcrumb.nodeActivated.connect(self.select_node)
         layout.addWidget(self.breadcrumb)
+        layout.addLayout(
+            controls_row(
+                (_("Time field"), self.field), (_("Age buckets"), self.buckets, self.apply)
+            )
+        )
         self.message = QLabel(_("Choose a target to scan."), self)
         self.message.setTextFormat(Qt.TextFormat.PlainText)
         self.message.setWordWrap(True)
@@ -243,6 +244,7 @@ class AgeTab(QWidget):
         splitter = QSplitter(Qt.Orientation.Horizontal, self)
         size_scroll, count_scroll = QScrollArea(splitter), QScrollArea(splitter)
         for scroll in (size_scroll, count_scroll):
+            scroll.setObjectName("chart")
             scroll.setWidgetResizable(True)
             scroll.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             scroll.setMinimumWidth(240)

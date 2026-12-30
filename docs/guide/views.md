@@ -11,7 +11,7 @@ Each rectangle is a file, and its area is the file's size. This is the quickest 
 ![Treemap view with one rectangle for each file](../images/tab-treemap-light.png#only-light)
 ![Treemap view with one rectangle for each file](../images/tab-treemap-dark.png#only-dark)
 
-Click a rectangle to select the file in the Tree view. Double-click to zoom into its folder and use the arrow above the view to go back. Move the pointer over a rectangle to see its name and size. **Settings → General** has an option for flat colours.
+Click a rectangle to select the file in the Tree view. Double-click to zoom into its folder and use the arrow above the view to go back. Move the pointer over a rectangle to see its name and size. The largest files show their name and size. **Settings → General** has an option for shaded instead of flat colours.
 
 ## Charts
 
