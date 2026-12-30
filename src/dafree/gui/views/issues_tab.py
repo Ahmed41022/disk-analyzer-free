@@ -156,6 +156,7 @@ class IssuesTab(QWidget):
         layout = QVBoxLayout(self)
         controls = QHBoxLayout()
         self.kind_filter = QComboBox(self)
+        self.kind_filter.setMaxVisibleItems(20)
         self.kind_filter.setAccessibleName(_("Issue kind"))
         self.kind_filter.addItem(_("All kinds"), None)
         for kind in IssueKind:
