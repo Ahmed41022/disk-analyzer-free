@@ -9,7 +9,7 @@ from PySide6.QtCore import QItemSelection, QItemSelectionModel, QLocale, QModelI
 from PySide6.QtWidgets import QLabel, QSplitter, QVBoxLayout, QWidget
 
 from dafree import api
-from dafree.gui import _display_text, _format_size
+from dafree.gui import _display_text, _format_size, _same_node
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.delegates.name_delegate import NameIcons
 from dafree.gui.models.tree_model import TreeTableModel
@@ -35,6 +35,7 @@ class _PreparedView:
     view: api.TreeView
     focused: int | None
     selected: tuple[int, ...]
+    keep_scroll: bool = False
 
 
 @dataclass(frozen=True)
@@ -79,12 +80,19 @@ class TreeTab(QWidget):
         self._settings, self._runner, self._paths = settings, runner, paths
         self._owner, self._generation = object(), 0
         self._building = False
-        # Load the folder icon now: a running scan replaces the table every second.
+        # A running scan replaces the table every second, so keep the drawn icons.
         self._icons = NameIcons()
-        self._icons.folder(self.style())
         self._filter: api.FilterSpec | None = None
         self._pending: (
-            tuple[_ViewJob, api.Tree, api.ViewOptions, int | None, TreeViewState | None] | None
+            tuple[
+                _ViewJob,
+                api.Tree,
+                api.ViewOptions,
+                int | None,
+                TreeViewState | None,
+                api.Tree | None,
+            ]
+            | None
         ) = None
         # Focused node and state of the view that is being prepared.
         self._request: tuple[int | None, TreeViewState | None] = (None, None)
@@ -100,6 +108,7 @@ class TreeTab(QWidget):
         self._layout.addWidget(self.message)
         self.splitter = QSplitter(self)
         self.details = QLabel(_("Select a row to inspect it."), self.splitter)
+        self.details.setObjectName("details")
         self.details.setTextFormat(Qt.TextFormat.PlainText)
         self.details.setWordWrap(True)
         self.details.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeading)
@@ -128,23 +137,25 @@ class TreeTab(QWidget):
         """Coalesce incoming snapshots, retaining sort policy and the focused native path."""
         if tree is self.requested_tree and selected_node is None:
             return
-        node = selected_node
-        if node is None and self.table and (index := self.table.currentIndex()).isValid():
-            node = self.table.tree_model.node_at(index.row())
-        self._request_view(tree, node)
+        if selected_node is None and self.table is not None and self.tree is not None:
+            state = self._table_state(self.table)
+            self._request_view(tree, state.focused, state=state, source=self.tree)
+        else:
+            self._request_view(tree, selected_node)
 
     def capture_state(self, tree: api.Tree) -> TreeViewState | None:
         """Capture all native expansion preferences and the active table selection."""
         if self.table is None or self.tree is not tree or self.requested_tree is not tree:
             return None
-        model = self.table.tree_model
-        current = self.table.currentIndex()
+        return self._table_state(self.table)
+
+    def _table_state(self, table: TreeTableView) -> TreeViewState:
+        model = table.tree_model
+        current = table.currentIndex()
         return TreeViewState(
             tuple(model.view.expanded_nodes()),
             model.node_at(current.row()) if current.isValid() else None,
-            tuple(
-                model.node_at(index.row()) for index in self.table.selectionModel().selectedRows()
-            ),
+            tuple(model.node_at(index.row()) for index in table.selectionModel().selectedRows()),
         )
 
     def restore_tree(self, tree: api.Tree, state: TreeViewState) -> None:
@@ -152,30 +163,49 @@ class TreeTab(QWidget):
         self._request_view(tree, state.focused, state=state)
 
     def _request_view(
-        self, tree: api.Tree, node: int | None, *, state: TreeViewState | None = None
+        self,
+        tree: api.Tree,
+        node: int | None,
+        *,
+        state: TreeViewState | None = None,
+        source: api.Tree | None = None,
     ) -> None:
+        """Prepare a view; a source is an earlier result of the same scan to continue from."""
         self.requested_tree = tree
         self._generation += 1
         options = self.table.tree_model.view.options if self.table else api.ViewOptions()
         options = replace(options, filter=self._filter)
-        self._pending = (_ViewJob(self._owner, self._generation), tree, options, node, state)
+        self._pending = (
+            _ViewJob(self._owner, self._generation),
+            tree,
+            options,
+            node,
+            state,
+            source,
+        )
         self._request = (node, state)
-        self.message.setText(_("Preparing tree view…"))
-        self.message.show()
+        # A scan refreshes the table every second; a message above it would move it each time.
+        if self.table is None:
+            self.message.setText(_("Preparing tree view…"))
+            self.message.show()
         self._submit_pending()
 
     def _submit_pending(self) -> None:
         if self._building or self._pending is None:
             return
-        job, tree, options, node, state = self._pending
+        job, tree, options, node, requested, source = self._pending
         self._pending = None
         self._building = True
 
         def prepare() -> _PreparedView:
-            view = api.TreeView(tree, options)
+            view, state = api.TreeView(tree, options), requested
             if state is not None:
+                if source is not None and source is not tree:
+                    state = state.remap(
+                        {node: node for node in state.node_ids() if _same_node(source, tree, node)}
+                    )
                 view.set_expanded_nodes(state.expanded)
-                return _PreparedView(view, state.focused, state.selected)
+                return _PreparedView(view, state.focused, state.selected, source is not None)
             if node is not None and node < len(tree):
                 # A filter may hide the previously focused node in this snapshot.
                 try:
@@ -195,7 +225,13 @@ class TreeTab(QWidget):
         if job.generation == self._generation and isinstance(result, _PreparedView):
             focused = False
             sizes = list(_SPLIT)
+            scrolled: tuple[int, int] | None = None
             if self.table is not None:
+                if result.keep_scroll:
+                    scrolled = (
+                        self.table.verticalScrollBar().value(),
+                        self.table.horizontalScrollBar().value(),
+                    )
                 sizes = self.splitter.sizes()
                 # A dialog may be active, so ask which widget its window will focus next.
                 focused = self.window().focusWidget() is self.table
@@ -219,6 +255,10 @@ class TreeTab(QWidget):
                 lambda node, point: self.contextMenuRequested.emit(self.tree, node, point)
             )
             self._restore_selection(result)
+            if scrolled is not None:
+                self.table.doItemsLayout()
+                self.table.verticalScrollBar().setValue(scrolled[0])
+                self.table.horizontalScrollBar().setValue(scrolled[1])
             if focused:
                 self.table.setFocus()
             self.message.hide()

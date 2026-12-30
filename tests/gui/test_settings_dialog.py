@@ -25,7 +25,7 @@ from dafree.api.testing import TreeBuilder
 from dafree.gui.dialogs import settings_dialog as module
 from dafree.gui.dialogs.settings_dialog import SettingsDialog
 from dafree.gui.main_window import MainWindow
-from dafree.gui.theme.palette import apply_palette
+from dafree.gui.theme.palette import DARK, LIGHT, apply_palette
 from dafree.i18n import current_locale, setup
 from dafree.paths import AppPaths
 from dafree.settings import (
@@ -93,7 +93,7 @@ def test_theme_change_applies_palette(make_dialog, qapp: QApplication) -> None:
     dialog.accept()
     assert dialog.result() == QDialog.DialogCode.Accepted
     assert settings.theme == "dark"
-    assert qapp.palette().color(QPalette.ColorRole.Window).name() == "#23262b"
+    assert qapp.palette().color(QPalette.ColorRole.Window).name() == DARK.window
 
 
 def test_settings_saved_on_ok_not_on_cancel(
@@ -131,12 +131,12 @@ def test_system_theme_follows_color_scheme_signal(make_dialog, qapp: QApplicatio
     dialog = make_dialog(Settings(theme="system"))
     dialog.accept()
     qapp.styleHints().colorSchemeChanged.emit(Qt.ColorScheme.Dark)
-    assert qapp.palette().color(QPalette.ColorRole.Window).name() == "#23262b"
+    assert qapp.palette().color(QPalette.ColorRole.Window).name() == DARK.window
     qapp.styleHints().colorSchemeChanged.emit(Qt.ColorScheme.Light)
-    assert qapp.palette().color(QPalette.ColorRole.Window).name() == "#f2f4f7"
+    assert qapp.palette().color(QPalette.ColorRole.Window).name() == LIGHT.window
     dialog._theme_controller.set_theme("dark")
     qapp.styleHints().colorSchemeChanged.emit(Qt.ColorScheme.Light)
-    assert qapp.palette().color(QPalette.ColorRole.Window).name() == "#23262b"
+    assert qapp.palette().color(QPalette.ColorRole.Window).name() == DARK.window
 
 
 def test_failed_save_keeps_dialog_open_and_live_state_unchanged(
@@ -277,14 +277,14 @@ def test_open_logs_requires_existing_directory(make_dialog, paths: AppPaths, mon
 
 
 def test_row_density_validation_backfills_old_files(paths: AppPaths) -> None:
-    """Old schemas retain compact defaults and new values use the existing strict decoder."""
+    """Old files without a density get the default; new values use the strict decoder."""
     paths.config.mkdir()
     (paths.config / "settings.json").write_text('{"version":1}', encoding="utf-8")
     settings = load_settings(paths)
-    assert settings.row_density == "compact"
-    comfortable = set_dotted(settings, "row_density", '"comfortable"')
-    assert comfortable.row_density == "comfortable"
-    assert settings.row_density == "compact"
+    assert settings.row_density == "comfortable"
+    compact = set_dotted(settings, "row_density", '"compact"')
+    assert compact.row_density == "compact"
+    assert settings.row_density == "comfortable"
     with pytest.raises(ValueError):
         set_dotted(settings, "row_density", '"huge"')
     normalized = validate_settings(settings)
@@ -297,7 +297,7 @@ def test_density_keeps_legacy_settings_constructor_order() -> None:
     columns = [ColumnSetting(ColumnId.NAME)]
     settings = Settings(1, "light", None, api.UnitMode.AUTO, api.UnitStyle(), columns)
     assert settings.columns == columns
-    assert settings.row_density == "compact"
+    assert settings.row_density == "comfortable"
 
 
 def test_main_window_settings_refresh_cached_table(qtbot: QtBot, tmp_path: Path) -> None:

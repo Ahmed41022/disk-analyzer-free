@@ -294,7 +294,7 @@ class PieChart(_ChartWidget):
             painter.setBrush(self._color(index))
             painter.setPen(
                 QPen(
-                    self.palette().highlight().color()
+                    self.palette().accent().color()
                     if index == self.selected_index
                     else self.palette().base().color(),
                     3 if index == self.selected_index else 1,
@@ -316,6 +316,6 @@ class PieChart(_ChartWidget):
             )
             if index == self.selected_index and self.hasFocus():
                 painter.setBrush(Qt.BrushStyle.NoBrush)
-                painter.setPen(QPen(self.palette().highlight().color(), 2))
+                painter.setPen(QPen(self.palette().accent().color(), 2))
                 painter.drawRect(rect.adjusted(1, 1, -1, -1))
         paint_canvas_focus(self, painter)

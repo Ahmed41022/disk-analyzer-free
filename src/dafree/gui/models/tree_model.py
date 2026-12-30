@@ -109,6 +109,11 @@ class TreeTableModel(QAbstractTableModel):
             )
         return self._display(row, self.columns[column])
 
+    @property
+    def widest_percent(self) -> str:
+        """Return the longest percentage, for which cells reserve space."""
+        return self._percent(1.0)
+
     @staticmethod
     def _percent(value: float) -> str:
         return QLocale().toString(value * 100, "f", 1) + QLocale().percent()

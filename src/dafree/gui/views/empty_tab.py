@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
 )
 
 from dafree import api
-from dafree.gui import _display_text
+from dafree.gui import _display_text, _same_node
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.models.list_models import NodeListModel
 from dafree.gui.widgets.breadcrumb import Breadcrumb
@@ -98,7 +98,18 @@ class EmptyTab(QWidget):
 
     def set_tree(self, tree: api.Tree) -> None:
         """Start from the single scan target or the combined synthetic root."""
-        if tree is not self.tree:
+        if tree is self.tree:
+            return
+        if (
+            self.tree is not None
+            and self.scope is not None
+            and _same_node(self.tree, tree, self.scope)
+        ):
+            # Keep the folder and the old rows while a running scan sends newer trees.
+            self.tree = tree
+            self.breadcrumb.set_node(tree, self.scope)
+            self._schedule(keep=True)
+        else:
             self.clear()
             self.tree = tree
             roots = tree.roots()
@@ -120,13 +131,15 @@ class EmptyTab(QWidget):
         """Refresh formatted sizes without traversing the tree again."""
         self.model.refresh_settings()
 
-    def _schedule(self) -> None:
-        self._generation += 1
+    def _schedule(self, *, keep: bool = False) -> None:
         self._pending = self.tree is not None
-        self.model.set_nodes(self.tree, [])
-        if self._pending:
-            self.message.setText(_("Checking for empty entries…"))
-            self._submit()
+        if not keep:
+            # A job for the previous tree of the same scan stays valid, so that slow jobs finish.
+            self._generation += 1
+            self.model.set_nodes(self.tree, [])
+            if self._pending:
+                self.message.setText(_("Checking for empty entries…"))
+        self._submit()
 
     def _submit(self) -> None:
         tree, scope = self.tree, self.scope
@@ -164,6 +177,7 @@ class EmptyTab(QWidget):
             return
         self._running = False
         if job.generation == self._generation:
+            self.model.set_nodes(self.tree, [])
             self.message.setText(
                 _("Could not check empty entries: {error}").format(error=_display_text(error))
             )

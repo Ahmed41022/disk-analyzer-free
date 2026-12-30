@@ -16,6 +16,7 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 ChangesEnvironment=yes
+SetupIconFile=..\dafree.ico
 UninstallDisplayIcon={app}\DiskAnalyzerFree.exe
 VersionInfoVersion={#FileVersion}
 VersionInfoDescription=Disk Analyzer Free Setup

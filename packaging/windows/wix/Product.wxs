@@ -4,6 +4,8 @@
            Scope="perUserOrMachine" InstallerVersion="500">
     <MajorUpgrade DowngradeErrorMessage="A newer version of Disk Analyzer Free is already installed." />
     <MediaTemplate EmbedCab="yes" />
+    <Icon Id="Application.ico" SourceFile="$(sys.SOURCEFILEDIR)..\dafree.ico" />
+    <Property Id="ARPPRODUCTICON" Value="Application.ico" />
 
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="Disk Analyzer Free" />

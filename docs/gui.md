@@ -9,7 +9,7 @@ defaults. Settings are staged in the dialog and saved atomically on **OK**;
 **Cancel** leaves both the saved and live preferences unchanged. The system
 theme follows operating-system color-scheme changes while selected. Language
 changes take effect after restarting the application. Use the [Shortcuts page](guide/shortcuts.md) to customize keys and resolve conflicts.
-The Duplicates tab uses the saved defaults for its analysis options.
+The Duplicates view uses the saved defaults for its analysis options.
 
 English, Arabic, and German translations are included. The selected locale configures
 gettext, Qt standard-dialog buttons, localized dates and counts, and layout direction.
@@ -82,9 +82,10 @@ Clicking a chevron also toggles expansion, with mirrored controls
 and hit regions in RTL. Accessible row descriptions include type, size, and
 percentage without exposing internal numeric IDs.
 
-The main window includes a Locations sidebar, the planned tab positions, and a
-status bar with mode, file/folder counts, total size, elapsed time, and a clickable
-issue count. Tree, Treemap, Charts, Top, Types, Age and Issues contents are created only when activated. The sidebar discovers
+The main window has a sidebar with the views, volumes, recent scans and snapshots.
+Cards above the open view show the total size, file and folder counts, and the
+largest folder directly inside the scanned locations. The counts update during a
+scan. The status bar shows the mode, elapsed time, and a clickable issue count. Tree, Treemap, Charts, Top, Types, Age and Issues contents are created only when activated. The sidebar discovers
 native volumes in a worker, shows used/free capacity and network icons, and retains
 recent targets and saved snapshots.
 
@@ -133,34 +134,34 @@ while it writes the file and offers **Open file** when it finishes.
 
 After a live scan finishes, use **File → Save snapshot** to save it as a new
 `.dafsnap` file. **File → Open snapshot** opens a saved scan in a separate Tree
-tab and keeps the live result available. Opening another snapshot replaces that
-tab. The sidebar lists files in the app's snapshot directory and those opened
+view and keeps the live result available. Opening another snapshot replaces that
+view. The sidebar lists files in the app's snapshot directory and those opened
 or saved during the current session. Save and selector actions have the
 [standard keyboard shortcuts](guide/shortcuts.md).
 
 You can filter a snapshot and inspect its recorded properties. Disk actions
-such as Delete and Refresh stay disabled. The tab explains that a fresh scan
+such as Delete and Refresh stay disabled. The view explains that a fresh scan
 is required to act on files. Saving requires a new destination file. Cancelled
 scans keep their partial results visible, with snapshot saving disabled.
 
-`TreeTableView` uses compact 24-pixel rows by default. Settings can switch to
-comfortable 32-pixel rows and change shared unit preferences.
+`TreeTableView` uses comfortable 32-pixel rows by default. Settings can switch to
+compact 26-pixel rows and change shared unit preferences.
 
-The tree tab's search field waits 250 ms after typing, then applies a
+The search field waits 250 ms after typing, then applies a
 [structured query](reference/query-language.md). A single word still matches
 a literal name substring. An invalid query leaves the last valid filter active
 and marks the problem with a red wavy underline and a localized tooltip. The units
 selector (Automatic, Bytes, and kilo through exa) changes displayed size formatting
 for the cached rows, selection details, and scan total; it does not fetch rows again or
 rescan the filesystem.
-The [Treemap tab](reference/treemap.md) renders in the background. It also works with
+The [Treemap view](reference/treemap.md) renders in the background. It also works with
 [the keyboard](guide/shortcuts.md#move-around-with-the-keyboard). Click a rectangle
-to select its node in the Tree tab, double-click a directory to zoom, and use **Up**
+to select its node in the Tree view, double-click a directory to zoom, and use **Up**
 to return to the parent. Hover for size and percentage of the zoom root; right-click
 for **Properties**. Monitor scaling is applied to rendering and mouse hit testing.
 Screen readers receive the names and sizes of up to 50 of the largest rectangles.
 
-The **Charts** tab shows matching pie and bar charts. Choose **Chart metric** for
+The **Charts** view shows matching pie and bar charts. Choose **Chart metric** for
 direct children by size, allocated space or file count; extensions by size or count;
 or categories by size. Each report shows the largest 15 groups plus **Other**.
 Legends include the value and percentage of the displayed report. Counts use count
@@ -170,12 +171,12 @@ charts its parent. Click a folder slice to select and chart that folder, then us
 slices, and **Enter/Space** to activate a folder. Full labels remain available to
 screen readers and on hover when a narrow window elides visible legend text.
 
-The Tree tab prepares native views off-thread and pairs its table with a breadcrumb
+The Tree view prepares native views off-thread and pairs its table with a breadcrumb
 and selection metadata. Issues retain the native
 summary's first 1,000 entries and show its complete count; kind filtering applies
 to copying and CSV export. Windows displays an administrator badge only when elevation is known.
 
-The **Empty** tab lists empty folders and zero-byte files within its breadcrumb
+The **Empty** view lists empty folders and zero-byte files within its breadcrumb
 scope. It shows the topmost empty folders by default. Enable **Include nested
 empty folders** to see every level, or turn off either kind of result. The
 [CLI guide](cli.md#empty) describes the ignored names and how incomplete scans
@@ -209,8 +210,9 @@ without saving. A failed preference write keeps the dialog open with its error.
 Windows offers MFT mode for elevated local NTFS scans. **Restart as administrator** requests consent and opens the current targets in an elevated instance. Declining consent keeps the current dialog open. Auto can fall back to Walk when fast scanning is unavailable.
 
 
-During a scan, the progress panel shows files, folders, logical bytes, elapsed
-time, current path, and files/second smoothed with an EMA (alpha 0.3). Long paths
+During a scan, the progress panel shows the elapsed time, current path, and
+files/second smoothed with an EMA (alpha 0.3). It closes after a complete scan and
+stays open after a cancelled or failed one. Long paths
 are middle-elided; their complete diagnostic text remains in the tooltip and
 accessible name. Pause/Resume and Cancel share the toolbar actions, so either
 location controls the same scan. Cancel is immediate and needs no confirmation
@@ -230,7 +232,7 @@ resolves its owner in the background; unavailable owner data does not hide the
 other properties. **Copy path** copies readable text, escaping undecodable
 characters and retaining an additional native-string clipboard payload.
 
-The Issues tab's **Issue kind** filter applies to **Copy all** and **Export CSV**.
+The Issues view's **Issue kind** filter applies to **Copy all** and **Export CSV**.
 Both use all matching retained rows; diagnostics beyond the scan's first-1,000
 limit are counted but cannot be exported from this view. Clipboard text and
 UTF-8 CSV include Kind, Path, and Message with normal comma/newline quoting;

@@ -7,7 +7,7 @@ from PySide6.QtGui import QAccessible, QAccessibleEvent, QAction
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QProgressBar, QToolButton, QVBoxLayout, QWidget
 
 from dafree import api
-from dafree.gui import _display_text, _format_size
+from dafree.gui import _display_text
 from dafree.gui.controllers.scan_controller import ScanController
 from dafree.gui.widgets.breadcrumb import ElidedPathLabel
 from dafree.i18n import _
@@ -43,18 +43,6 @@ class ProgressPanel(QWidget):
         self._cancelled = False
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        metrics = QHBoxLayout()
-        self.files = QLabel(self)
-        self.dirs = QLabel(self)
-        self.bytes = QLabel(self)
-        self.rate_label = QLabel(self)
-        self.elapsed = QLabel(self)
-        for label in (self.files, self.dirs, self.bytes, self.rate_label, self.elapsed):
-            label.setTextFormat(Qt.TextFormat.PlainText)
-            metrics.addWidget(label)
-        layout.addLayout(metrics)
-        self.current_path = ElidedPathLabel(self)
-        layout.addWidget(self.current_path)
         controls = QHBoxLayout()
         self.status = QLabel(_("Ready"), self)
         self.status.setTextFormat(Qt.TextFormat.PlainText)
@@ -65,6 +53,12 @@ class ProgressPanel(QWidget):
         self.bar = QProgressBar(self)
         self.bar.setAccessibleName(_("Scan progress"))
         controls.addWidget(self.bar, 1)
+        self.rate_label = QLabel(self)
+        self.elapsed = QLabel(self)
+        for label in (self.rate_label, self.elapsed):
+            label.setTextFormat(Qt.TextFormat.PlainText)
+            label.setObjectName("muted")
+            controls.addWidget(label)
         self.pause_action = pause_action if pause_action is not None else QAction(_("Pause"), self)
         self.pause_action.setCheckable(True)
         self.cancel_action = (
@@ -80,13 +74,16 @@ class ProgressPanel(QWidget):
             button.setAccessibleName(action.text())
             controls.addWidget(button)
         layout.addLayout(controls)
+        self.current_path = ElidedPathLabel(self)
+        self.current_path.setObjectName("muted")
+        layout.addWidget(self.current_path)
         self.pause_action.triggered.connect(self._pause)
         self.cancel_action.triggered.connect(self._cancel)
         controller.started.connect(self._started)
         controller.progressChanged.connect(self._progress)
         controller.finished.connect(self._finished)
         controller.failed.connect(self._failed)
-        self._set_totals(0, 0, 0, 0)
+        self._set_elapsed(0)
         self.rate_label.setText(_("Rate: —"))
         self.partial_badge.hide()
         self.pause_action.setEnabled(False)
@@ -98,16 +95,14 @@ class ProgressPanel(QWidget):
         """Current files/second EMA, absent until the first positive-duration sample."""
         return self._rate
 
-    def _set_totals(self, files: int, dirs: int, size: int, elapsed: int) -> None:
-        locale = QLocale()
-        self.files.setText(_("Files: {count}").format(count=locale.toString(files)))
-        self.dirs.setText(_("Folders: {count}").format(count=locale.toString(dirs)))
-        self.bytes.setText(
-            _("Total: {size}").format(
-                size=_format_size(size, self._settings.units, self._settings.unit_style)
-            )
-        )
-        self.elapsed.setText(_("Elapsed: {time}").format(time=elapsed_text(elapsed)))
+    @staticmethod
+    def _set_metric(label: QLabel, text: str) -> None:
+        """Let a label only grow, because the bar beside it would change its width otherwise."""
+        label.setText(text)
+        label.setMinimumWidth(max(label.minimumWidth(), label.sizeHint().width()))
+
+    def _set_elapsed(self, elapsed: int) -> None:
+        self._set_metric(self.elapsed, _("Elapsed: {time}").format(time=elapsed_text(elapsed)))
 
     def _set_status(self, message: str) -> None:
         self.status.setText(message)
@@ -121,7 +116,7 @@ class ProgressPanel(QWidget):
         self._rate = None
         self._last_files = self._last_ms = 0
         self._cancelled = False
-        self._set_totals(0, 0, 0, 0)
+        self._set_elapsed(0)
         self.rate_label.setText(_("Rate: —"))
         self.current_path.set_path("")
         self.partial_badge.hide()
@@ -135,7 +130,7 @@ class ProgressPanel(QWidget):
         self._announce(_("Scan started."))
 
     def _progress(self, progress: api.ScanProgress) -> None:
-        self._set_totals(progress.files, progress.dirs, progress.bytes, progress.elapsed_ms)
+        self._set_elapsed(progress.elapsed_ms)
         self.current_path.set_path(progress.current)
         if progress.mode == api.ScanModeUsed.MFT:
             # The fast mode reports the files of a whole volume at once, which is not a speed.
@@ -176,10 +171,11 @@ class ProgressPanel(QWidget):
             self._set_status(_("Finishing scan…"))
 
     def _show_rate(self) -> None:
-        self.rate_label.setText(
+        self._set_metric(
+            self.rate_label,
             _("Rate: —")
             if self._rate is None
-            else _("{rate} files/s").format(rate=QLocale().toString(self._rate, "f", 1))
+            else _("{rate} files/s").format(rate=QLocale().toString(self._rate, "f", 1)),
         )
 
     def _pause_text(self) -> None:
@@ -208,7 +204,7 @@ class ProgressPanel(QWidget):
 
     def _finished(self, result: api.ScanResult) -> None:
         summary = result.summary
-        self._set_totals(summary.files, summary.dirs, summary.bytes, summary.elapsed_ms)
+        self._set_elapsed(summary.elapsed_ms)
         # Leave the average of the whole scan instead of the speed of its last moment.
         self._rate = summary.files * 1000 / summary.elapsed_ms if summary.elapsed_ms else None
         self._show_rate()

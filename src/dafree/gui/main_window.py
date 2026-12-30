@@ -10,8 +10,25 @@ from functools import partial
 from pathlib import Path
 from typing import Literal, cast
 
-from PySide6.QtCore import QLocale, QPoint, QSignalBlocker, Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QAccessible, QAccessibleEvent, QAction, QCloseEvent, QDesktopServices
+from PySide6.QtCore import (
+    QEvent,
+    QLocale,
+    QPoint,
+    QSignalBlocker,
+    QSize,
+    Qt,
+    QTimer,
+    QUrl,
+    Signal,
+)
+from PySide6.QtGui import (
+    QAccessible,
+    QAccessibleEvent,
+    QAction,
+    QCloseEvent,
+    QDesktopServices,
+    QPalette,
+)
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -25,7 +42,7 @@ from PySide6.QtWidgets import (
     QMenu,
     QMessageBox,
     QPushButton,
-    QTabWidget,
+    QScrollArea,
     QToolBar,
     QToolButton,
     QVBoxLayout,
@@ -35,7 +52,7 @@ from PySide6.QtWidgets import (
 from dafree import actions, api
 from dafree.actions import shell
 from dafree.api.types import ScanIssue
-from dafree.gui import _display_text, _format_size
+from dafree.gui import _display_text
 from dafree.gui.controllers.scan_controller import ScanController
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.dialogs.about import AboutDialog
@@ -50,7 +67,8 @@ from dafree.gui.dialogs.settings_dialog import SettingsDialog
 from dafree.gui.geometry import resize_to_screen
 from dafree.gui.macos import bundled_cli, install_command_line_tool
 from dafree.gui.shortcuts import ShortcutRegistry, shortcut_specs
-from dafree.gui.theme.palette import ThemeController
+from dafree.gui.theme.icons import line_icon
+from dafree.gui.theme.palette import ThemeController, on_accent_colour
 from dafree.gui.views.age_tab import AgeTab
 from dafree.gui.views.charts_tab import ChartsTab
 from dafree.gui.views.compare_tab import CompareTab
@@ -62,10 +80,11 @@ from dafree.gui.views.top_tab import TopTab
 from dafree.gui.views.tree_tab import TreeTab, TreeViewState
 from dafree.gui.views.treemap_tab import TreemapTab
 from dafree.gui.views.types_tab import TypesTab
-from dafree.gui.widgets.breadcrumb import ElidedPathLabel
 from dafree.gui.widgets.context_menu import ContextMenu, NodeSelection, RowAction
 from dafree.gui.widgets.progress_panel import ProgressPanel, elapsed_text
 from dafree.gui.widgets.query_edit import QueryEdit
+from dafree.gui.widgets.summary_cards import SummaryCards
+from dafree.gui.widgets.view_list import ViewList, ViewStack, fit_to_rows
 from dafree.gui.widgets.volume_list import SnapshotList, VolumeList
 from dafree.i18n import _
 from dafree.paths import AppPaths
@@ -75,6 +94,8 @@ _WINDOWS = sys.platform == "win32"
 _GUIDE_URL = "https://github.com/Ahmed41022/disk-analyzer-free/blob/main/docs/"
 _MAX_ISSUES = 1000
 _MAX_RECENT = 10
+_SIDEBAR_WIDTH = 256
+_TOOL_ICON = 18
 
 type ResultTab = (
     TreeTab
@@ -142,11 +163,9 @@ class MainWindow(QMainWindow):
         self._properties_dialogs: list[PropertiesDialog] = []
         self._pending_launch_arguments: list[str] = []
         self._latest_tree: api.Tree | None = None
-        self._total_bytes = 0
         self._issues: list[ScanIssue] = []
         self._issue_total = 0
         self._pages: dict[str, ResultTab] = {}
-        self._tab_keys: list[str] = []
         self._row_shortcuts: list[QAction] = []
         self._action_focus: QWidget | None = None
         self._closing = False
@@ -181,6 +200,7 @@ class MainWindow(QMainWindow):
         self.runner.failed.connect(self._file_action_failed)
         self._connect_snapshots()
         self.volumes.refresh()
+        self.views.setFocus()
 
     def _connect_scan(self) -> None:
         self.controller.started.connect(self._started)
@@ -207,6 +227,9 @@ class MainWindow(QMainWindow):
         self._snapshot_job: _SnapshotJob | None = None
         self._export_dialog: ExportDialog | None = None
         self._query_filter: api.FilterSpec | None = None
+        # Qt lays the bar out before the window has its size. If the menus do not fit then, it
+        # keeps an overflow menu without a name.
+        self.menuBar().resize(self.size())
         file_menu = self.menuBar().addMenu(_("File"))
         self.save_snapshot_action = file_menu.addAction(_("Save snapshot…"))
         self.save_snapshot_action.triggered.connect(self.save_snapshot_dialog)
@@ -235,6 +258,8 @@ class MainWindow(QMainWindow):
     def _build_toolbar(self) -> None:
         toolbar = QToolBar(_("Scan controls"), self)
         toolbar.setObjectName("scan.controls")
+        toolbar.setMovable(False)
+        toolbar.setIconSize(QSize(_TOOL_ICON, _TOOL_ICON))
         self.addToolBar(toolbar)
         self.new_scan = QAction(_("New scan"), self)
         self.new_scan.triggered.connect(lambda checked=False: self.scanRequested.emit([]))
@@ -242,6 +267,7 @@ class MainWindow(QMainWindow):
         self._recent_menu = QMenu(_("Recent scans"), self)
         button = toolbar.widgetForAction(self.new_scan)
         if isinstance(button, QToolButton):
+            button.setObjectName("primary")
             button.setMenu(self._recent_menu)
             button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         self.pause = QAction(_("Pause"), self)
@@ -286,6 +312,34 @@ class MainWindow(QMainWindow):
             if isinstance(widget, QToolButton):
                 # Qt leaves toolbar buttons out of the Tab order; clicks still keep the focus.
                 widget.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+                widget.setToolButtonStyle(
+                    Qt.ToolButtonStyle.ToolButtonTextBesideIcon
+                    if action in (self.new_scan, self.settings_action)
+                    else Qt.ToolButtonStyle.ToolButtonIconOnly
+                )
+        self._sync_icons()
+
+    def _sync_icons(self) -> None:
+        """Draw the toolbar icons in the colours of the active theme."""
+        palette = self.palette()
+        on_accent = QPalette(palette)
+        for group in (QPalette.ColorGroup.Active, QPalette.ColorGroup.Inactive):
+            on_accent.setColor(group, QPalette.ColorRole.WindowText, on_accent_colour(palette))
+        for action, name in (
+            (self.pause, "pause"),
+            (self.cancel, "cancel"),
+            (self.refresh_selection, "refresh"),
+            (self.settings_action, "settings"),
+        ):
+            checked = "resume" if action is self.pause else None
+            action.setIcon(line_icon(name, palette, size=_TOOL_ICON, checked=checked))
+        self.new_scan.setIcon(line_icon("add", on_accent, size=_TOOL_ICON))
+
+    def changeEvent(self, event: QEvent) -> None:
+        """Follow a new theme."""
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.PaletteChange and hasattr(self, "settings_action"):
+            self._sync_icons()
 
     def _filter_changed(self, spec: api.FilterSpec | None) -> None:
         self._query_filter = spec
@@ -457,45 +511,65 @@ class MainWindow(QMainWindow):
         compare = self._pages.get("compare")
         if isinstance(compare, CompareTab):
             compare.model.refresh_settings()
-        self.total_label.setText(
-            _("Total: {size}").format(
-                size=_format_size(
-                    self._total_bytes, self._settings.units, self._settings.unit_style
-                )
-            )
-        )
+        self.summary.refresh_units()
 
     def _build_sidebar(self, provider: Callable[[], list[api.VolumeInfo]] | None) -> None:
         dock = QDockWidget(_("Locations"), self)
         dock.setObjectName("locations")
+        # The sidebar opens the views, so it must not be closed or detached.
+        dock.setFeatures(QDockWidget.DockWidgetFeature.NoDockWidgetFeatures)
+        dock.setTitleBarWidget(QWidget(dock))
         self.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, dock)
-        body = QWidget(dock)
+        scroll = QScrollArea(dock)
+        scroll.setObjectName("sidebar")
+        scroll.setWidgetResizable(True)
+        scroll.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        body = QWidget(scroll)
+        body.setObjectName("sidebar-body")
         layout = QVBoxLayout(body)
-        layout.addWidget(QLabel(_("Volumes"), body))
+        layout.setContentsMargins(12, 4, 8, 8)
+
+        def heading(text: str) -> QLabel:
+            label = QLabel(text, body)
+            label.setObjectName("heading")
+            layout.addWidget(label)
+            return label
+
+        heading(_("Views"))
+        self.tabs = ViewStack(self)
+        self._tab_keys: list[str] = []
+        self.views = ViewList(self.tabs, self._view_key, body)
+        layout.addWidget(self.views)
+        heading(_("Volumes"))
         self.volumes = VolumeList(self._settings, self.runner, body, provider=provider)
         self.volumes.targetRequested.connect(lambda path: self.scanRequested.emit([path]))
-        layout.addWidget(self.volumes, 2)
-        layout.addWidget(QLabel(_("Recent scans"), body))
+        layout.addWidget(self.volumes)
+        self._recent_heading = heading(_("Recent scans"))
         self.recent = QListWidget(body)
+        self.recent.setObjectName("places")
         self.recent.setAccessibleName(_("Recent scans"))
         self.recent.itemActivated.connect(self._recent_activated)
-        layout.addWidget(self.recent, 1)
-        layout.addWidget(QLabel(_("Snapshots"), body))
+        layout.addWidget(self.recent)
+        heading(_("Snapshots"))
         directory = self._paths.snapshots if self._paths is not None else None
         self.snapshot_list = SnapshotList(directory, self.runner, body)
         self.snapshot_list.snapshotRequested.connect(self.open_snapshot)
-        layout.addWidget(self.snapshot_list, 1)
+        layout.addWidget(self.snapshot_list)
         self.snapshots = QPushButton(_("Open snapshot…"), body)
         self.snapshots.clicked.connect(self.open_snapshot_dialog)
         if self._paths is not None:
             self.snapshots.setToolTip(_display_text(str(self._paths.snapshots)))
         layout.addWidget(self.snapshots)
-        self.snapshots_path = ElidedPathLabel(body)
-        if self._paths is not None:
-            self.snapshots_path.set_path(str(self._paths.snapshots))
-        layout.addWidget(self.snapshots_path)
-        dock.setWidget(body)
+        layout.addStretch()
+        scroll.setWidget(body)
+        dock.setWidget(scroll)
+        self.resizeDocks([dock], [_SIDEBAR_WIDTH], Qt.Orientation.Horizontal)
         self._update_recent()
+
+    def _view_key(self, index: int) -> str:
+        """Name a view for its icon; a page being added has no key yet."""
+        return self._tab_keys[index] if index < len(self._tab_keys) else "snapshot"
 
     def _update_recent(self) -> None:
         self.recent.clear()
@@ -508,6 +582,9 @@ class MainWindow(QMainWindow):
                 lambda checked=False, target=target: self.scanRequested.emit([target])
             )
         self._recent_menu.setEnabled(bool(self._settings.recent_targets))
+        for widget in (self.recent, self._recent_heading):
+            widget.setVisible(bool(self._settings.recent_targets))
+        fit_to_rows(self.recent)
 
     def _recent_activated(self, item: QListWidgetItem) -> None:
         target = item.data(Qt.ItemDataRole.UserRole)
@@ -515,7 +592,6 @@ class MainWindow(QMainWindow):
             self.scanRequested.emit([target.path])
 
     def _build_tabs(self) -> None:
-        self.tabs = QTabWidget(self)
         # Hidden tabs that have not yet followed the latest selection in the tree.
         self._stale_scopes: set[str] = set()
         for key, title in (
@@ -556,6 +632,7 @@ class MainWindow(QMainWindow):
     def _build_progress(self) -> None:
         body = QWidget(self)
         layout = QVBoxLayout(body)
+        self.summary = SummaryCards(self._settings, self.runner, body)
         self.progress_panel = ProgressPanel(
             self.controller,
             self._settings,
@@ -563,6 +640,8 @@ class MainWindow(QMainWindow):
             pause_action=self.pause,
             cancel_action=self.cancel,
         )
+        layout.setContentsMargins(6, 4, 12, 4)
+        layout.addWidget(self.summary)
         layout.addWidget(self.progress_panel)
         layout.addWidget(self.tabs, 1)
         self.setCentralWidget(body)
@@ -740,22 +819,8 @@ class MainWindow(QMainWindow):
     def _build_status(self, provider: Callable[[], bool] | None) -> None:
         bar = self.statusBar()
         self.mode_label = QLabel(_("Ready"), self)
-        self.files_label = QLabel(_("Files: {count}").format(count=QLocale().toString(0)), self)
-        self.dirs_label = QLabel(_("Folders: {count}").format(count=QLocale().toString(0)), self)
-        self.total_label = QLabel(
-            _("Total: {size}").format(
-                size=_format_size(0, self._settings.units, self._settings.unit_style)
-            ),
-            self,
-        )
         self.elapsed_label = QLabel(elapsed_text(0), self)
-        for label in (
-            self.mode_label,
-            self.files_label,
-            self.dirs_label,
-            self.total_label,
-            self.elapsed_label,
-        ):
+        for label in (self.mode_label, self.elapsed_label):
             label.setTextFormat(Qt.TextFormat.PlainText)
             bar.addWidget(label)
         self.issues_button = QPushButton(
@@ -978,15 +1043,8 @@ class MainWindow(QMainWindow):
                 page.clear()
         self._tree_ready(tree)
         total = tree.node(0)
-        self._total_bytes = total.size
-        locale = QLocale()
-        self.files_label.setText(_("Files: {count}").format(count=locale.toString(total.files)))
-        self.dirs_label.setText(_("Folders: {count}").format(count=locale.toString(total.dirs)))
-        self.total_label.setText(
-            _("Total: {size}").format(
-                size=_format_size(total.size, self._settings.units, self._settings.unit_style)
-            )
-        )
+        self.summary.set_totals(total.files, total.dirs, total.size)
+        self.summary.set_tree(tree)
         self._sync_compare_source()
 
     def _refresh_target(self) -> tuple[TreeTab, api.Tree, int] | None:
@@ -1352,18 +1410,11 @@ class MainWindow(QMainWindow):
         self.shortcuts.actions[f"switch_tab_{duplicates_index + 1}"].setEnabled(False)
         self._sync_snapshot_actions()
         self._sync_compare_source()
-        self._total_bytes = 0
         self._issues.clear()
         self._issue_total = 0
         self.new_scan.setEnabled(False)
         self.mode_label.setText(_("Preparing scan…"))
-        self.files_label.setText(_("Files: {count}").format(count=QLocale().toString(0)))
-        self.dirs_label.setText(_("Folders: {count}").format(count=QLocale().toString(0)))
-        self.total_label.setText(
-            _("Total: {size}").format(
-                size=_format_size(0, self._settings.units, self._settings.unit_style)
-            )
-        )
+        self.summary.reset()
         self.elapsed_label.setText(elapsed_text(0))
         self.notice_label.hide()
         self.issues_button.setText(_("Issues: 0"))
@@ -1397,16 +1448,9 @@ class MainWindow(QMainWindow):
             issues_page.set_issues([], 0)
 
     def _progress(self, progress: api.ScanProgress) -> None:
-        self._total_bytes = progress.bytes
         locale = QLocale()
         self.mode_label.setText(_("MFT") if progress.mode == api.ScanModeUsed.MFT else _("Walk"))
-        self.files_label.setText(_("Files: {count}").format(count=locale.toString(progress.files)))
-        self.dirs_label.setText(_("Folders: {count}").format(count=locale.toString(progress.dirs)))
-        self.total_label.setText(
-            _("Total: {size}").format(
-                size=_format_size(progress.bytes, self._settings.units, self._settings.unit_style)
-            )
-        )
+        self.summary.set_totals(progress.files, progress.dirs, progress.bytes)
         self.elapsed_label.setText(elapsed_text(progress.elapsed_ms))
         self._issue_total = progress.issues
         self.issues_button.setText(
@@ -1431,7 +1475,12 @@ class MainWindow(QMainWindow):
         if isinstance(duplicates, DuplicatesTab):
             duplicates.set_tree(tree if usable_for_duplicates else None)
         find = self._pages.get("find")
-        if isinstance(find, FindTab) and find.tree is not None and find.tree is not tree:
+        if (
+            isinstance(find, FindTab)
+            and find is not self.tabs.currentWidget()
+            and find.tree is not None
+            and find.tree is not tree
+        ):
             find.clear()
         if not self._closing:
             self._set_find_available(True)
@@ -1449,6 +1498,10 @@ class MainWindow(QMainWindow):
         self._issues = list(metadata.issues.first)
         self._issue_total = metadata.issues.total
         self._tree_ready(result.tree)
+        self.summary.set_totals(result.summary.files, result.summary.dirs, result.summary.bytes)
+        self.summary.set_tree(result.tree)
+        # The totals stay in the cards; only an incomplete result needs its status here.
+        self.progress_panel.setVisible(result.summary.cancelled)
         self.new_scan.setEnabled(True)
         targets = [str(path) for path in metadata.options.targets]
         self._settings.recent_targets = list(

@@ -13,7 +13,7 @@ Disk Analyzer Free provides keyboard shortcuts for common window actions. The **
 | Save snapshot | `Ctrl+S` / `Cmd+S` |
 | Open snapshot | `Ctrl+O` / `Cmd+O` |
 | Export | `Ctrl+E` / `Cmd+E` |
-| Switch to tab 1–9 | `Ctrl+1` through `Ctrl+9` / `Cmd+1` through `Cmd+9` |
+| Switch to view 1–9 | `Ctrl+1` through `Ctrl+9` / `Cmd+1` through `Cmd+9` |
 | Settings | Platform Preferences shortcut (usually `Ctrl+,` or `Cmd+,`) |
 | Cancel scan | `Esc` while the scan progress panel has focus |
 | Help | `F1` |
@@ -26,7 +26,7 @@ Copy path, Delete to Trash and Delete permanently apply to the rows selected in 
 
 ## Move around with the keyboard
 
-Press `Tab` and `Shift+Tab` to move between the toolbar, lists, tabs, tables and buttons. The control with the focus has a visible outline. `Tab` also leaves tables and multi-line text boxes.
+Press `Tab` and `Shift+Tab` to move between the toolbar, lists, tables and buttons. The control with the focus has a visible outline. `Tab` also leaves tables and multi-line text boxes.
 
 | Where | Keys |
 | --- | --- |
@@ -34,4 +34,5 @@ Press `Tab` and `Shift+Tab` to move between the toolbar, lists, tabs, tables and
 | Tree | `Right` and `Left` open and close folders; `*` opens every folder directly inside the current one |
 | Treemap | Arrow keys, `Home` and `End` move between the largest items; `Enter` opens a folder; `Backspace` goes up |
 | Charts | Arrow keys, `Home` and `End` move between slices; `Enter` selects the folder |
-| Tabs | `Left` and `Right` change the tab while the tab bar has the focus |
+| Views | `Up` and `Down` change the view while the **Views** list has the focus |
+| Tabs in a dialog | `Left` and `Right` change the tab while the tab bar has the focus |

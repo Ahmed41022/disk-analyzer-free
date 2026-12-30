@@ -23,7 +23,7 @@ The app and the `dafree` command share one file. `dafree config path` shows wher
 | `locale` | `en_US`, `de`, `ar` or `null` for the system language | `null` |
 | `units` | `auto`, `bytes`, `kilo`, `mega`, `giga`, `tera`, `peta`, `exa` | `auto` |
 | `unit_style.system` | `traditional`, `iec`, `si` | `traditional` |
-| `row_density` | `compact`, `comfortable` | `compact` |
+| `row_density` | `compact`, `comfortable` | `comfortable` |
 | `default_scan.mode` | `auto`, `walk`, `mft` | `auto` |
 | `default_scan.threads` | A number, or `0` for automatic | `0` |
 | `default_scan.follow_symlinks` | `true`, `false` | `false` |

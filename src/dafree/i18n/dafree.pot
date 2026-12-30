@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 20:44+0200\n"
+"POT-Creation-Date: 2026-12-30 17:48+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -701,10 +701,6 @@ msgstr ""
 msgid "Files by age"
 msgstr ""
 
-#, python-brace-format
-msgid "Files: {count}"
-msgstr ""
-
 msgid "Filter expression exceeds 32 levels."
 msgstr ""
 
@@ -749,10 +745,6 @@ msgid "Folder refreshed."
 msgstr ""
 
 msgid "Folders"
-msgstr ""
-
-#, python-brace-format
-msgid "Folders: {count}"
 msgstr ""
 
 msgid "Follow symbolic links"
@@ -948,6 +940,9 @@ msgid "Largest files"
 msgstr ""
 
 msgid "Largest files and folders"
+msgstr ""
+
+msgid "Largest folder"
 msgstr ""
 
 msgid "Largest folders"
@@ -1676,8 +1671,7 @@ msgstr ""
 msgid "Top"
 msgstr ""
 
-#, python-brace-format
-msgid "Total: {size}"
+msgid "Total size"
 msgstr ""
 
 msgid "Trash unavailable"
@@ -1789,6 +1783,9 @@ msgstr ""
 msgid "Videos"
 msgstr ""
 
+msgid "Views"
+msgstr ""
+
 msgid "Volume"
 msgstr ""
 
@@ -1883,6 +1880,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "{age} and older"
+msgstr ""
+
+#, python-brace-format
+msgid "{caption}: {value}"
 msgstr ""
 
 #, python-brace-format

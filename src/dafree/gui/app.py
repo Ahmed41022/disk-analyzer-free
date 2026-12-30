@@ -32,6 +32,7 @@ from PySide6.QtCore import (
     Signal,
     Slot,
 )
+from PySide6.QtGui import QIcon
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import QApplication, QMessageBox
 
@@ -432,6 +433,7 @@ def build_app(argv: list[str], paths: AppPaths, settings: Settings) -> QApplicat
     app.setOrganizationDomain("io.github.Ahmed41022")
     app.setDesktopFileName("io.github.Ahmed41022.diskanalyzerfree")
     app.setApplicationVersion(__version__)
+    app.setWindowIcon(QIcon(str(Path(__file__).parent / "theme" / "app.svg")))
     app.setStyle("Fusion")
     app.setLayoutDirection(
         Qt.LayoutDirection.RightToLeft if is_rtl() else Qt.LayoutDirection.LeftToRight

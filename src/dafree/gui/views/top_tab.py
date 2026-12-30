@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
 
 from dafree import api
 from dafree.api.analysis import TopKind, top_n
-from dafree.gui import _display_text
+from dafree.gui import _display_text, _same_node
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.models.list_models import NodeListModel
 from dafree.gui.widgets.breadcrumb import Breadcrumb
@@ -133,6 +133,17 @@ class TopTab(QWidget):
         """Begin a new scan at its single target or combined synthetic root."""
         if tree is self.tree:
             return
+        if (
+            self.tree is not None
+            and self.scope is not None
+            and _same_node(self.tree, tree, self.scope)
+        ):
+            # A running scan sends a new tree every second. Keep the folder and the old values
+            # until the new ones are ready, so that nothing flickers or moves.
+            self.tree = tree
+            self.breadcrumb.set_node(tree, self.scope)
+            self._schedule(keep=True)
+            return
         self.clear()
         self.tree = tree
         roots = tree.roots()
@@ -157,11 +168,16 @@ class TopTab(QWidget):
         self.leaf_only.setEnabled(self.kind.currentData() == TopKind.DIRS)
         self._schedule()
 
-    def _schedule(self) -> None:
-        self._generation += 1
-        self._pending = self.tree is not None
+    def _blank(self) -> None:
         self.model.set_nodes(self.tree, [])
-        if self._pending:
+
+    def _schedule(self, *, keep: bool = False) -> None:
+        self._pending = self.tree is not None
+        if not keep:
+            # A job for the previous tree of the same scan stays valid, so that slow jobs finish.
+            self._generation += 1
+            self._blank()
+        if self._pending and not keep:
             self.message.setText(_("Preparing largest items…"))
             self.message.show()
         self._submit_pending()
@@ -196,6 +212,7 @@ class TopTab(QWidget):
         if isinstance(job, _TopJob) and job.owner is self._owner:
             self._building = False
             if job.generation == self._generation:
+                self._blank()
                 self.message.setText(
                     _("Could not prepare largest items: {error}").format(
                         error=_display_text(message)

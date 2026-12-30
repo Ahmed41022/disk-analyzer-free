@@ -138,7 +138,7 @@ class Settings:
     shortcuts: dict[str, str] = field(default_factory=dict)
     treemap: TreemapSettings = field(default_factory=TreemapSettings)
     show_ntfs_metafiles: bool = True
-    row_density: Literal["compact", "comfortable"] = "compact"
+    row_density: Literal["compact", "comfortable"] = "comfortable"
 
 
 class UnsupportedSettingsVersion(ValueError):

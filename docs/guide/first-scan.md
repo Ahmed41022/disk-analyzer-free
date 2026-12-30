@@ -13,10 +13,10 @@ The largest folders appear while the scan is still running. **Pause** and **Canc
 
 To scan from a terminal, run `dafree scan PATH`. See the [command line guide](../cli.md).
 
-## Read the Tree tab
+## Read the Tree view
 
-![Tree tab with folders sorted by size](../images/tab-tree-light.png#only-light)
-![Tree tab with folders sorted by size](../images/tab-tree-dark.png#only-dark)
+![Tree view with folders sorted by size](../images/tab-tree-light.png#only-light)
+![Tree view with folders sorted by size](../images/tab-tree-dark.png#only-dark)
 
 | Column | Meaning |
 | --- | --- |
@@ -36,11 +36,11 @@ Click a column header to sort. Right-click a header to show the hidden **Owner**
 - **Links and junctions** are listed but not followed.
 - **Other volumes** mounted inside a folder are not entered.
 
-You can change these rules in the **New scan** dialog. The **Issues** tab lists folders that could not be read.
+You can change these rules in the **New scan** dialog. The **Issues** view lists folders that could not be read.
 
-![Issues tab without any problems](../images/tab-issues-light.png#only-light)
-![Issues tab without any problems](../images/tab-issues-dark.png#only-dark)
+![Issues view without any problems](../images/tab-issues-light.png#only-light)
+![Issues view without any problems](../images/tab-issues-dark.png#only-dark)
 
 ## Refresh a folder
 
-Select a folder in the Tree tab and press `F5` to read only that folder again. Its parents' totals update too. Run a full scan if files outside the folder share hard links with it.
+Select a folder in the Tree view and press `F5` to read only that folder again. Its parents' totals update too. Run a full scan if files outside the folder share hard links with it.

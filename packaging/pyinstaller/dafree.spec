@@ -56,6 +56,12 @@ def keep_qt_entry(entry):
     return category in {"platformthemes", "styles"}
 
 
+def application_icon():
+    if sys.platform == "win32":
+        return str(repo / "packaging" / "windows" / "dafree.ico")
+    return None
+
+
 def version_resource(name):
     if sys.platform != "win32":
         return None
@@ -116,10 +122,12 @@ cli_scripts = [entry for entry in a.scripts if entry[0] != "gui_entry"]
 gui = EXE(
     pyz, gui_scripts, [], exclude_binaries=True, name="DiskAnalyzerFree",
     console=False, upx=False, append_pkg=not is_linux, version=version_resource("DiskAnalyzerFree"),
+    icon=application_icon(),
 )
 cli = EXE(
     pyz, cli_scripts, [], exclude_binaries=True, name="dafree",
     console=True, upx=False, append_pkg=not is_linux, version=version_resource("dafree"),
+    icon=application_icon(),
 )
 app = COLLECT(
     gui, cli, list(filter(keep_qt_entry, a.binaries)), list(filter(keep_qt_entry, a.datas)),
@@ -138,4 +146,7 @@ if is_linux:
 if sys.platform == "darwin":
     template = (repo / "packaging" / "macos" / "Info.plist.in").read_text(encoding="utf-8")
     info = plistlib.loads(template.replace("@VERSION@", version).encode("utf-8"))
-    bundle = BUNDLE(app, name="DiskAnalyzerFree.app", bundle_identifier=info["CFBundleIdentifier"], info_plist=info)
+    bundle = BUNDLE(
+        app, name="DiskAnalyzerFree.app", bundle_identifier=info["CFBundleIdentifier"], info_plist=info,
+        icon=str(repo / "packaging" / "macos" / "dafree.icns"),
+    )

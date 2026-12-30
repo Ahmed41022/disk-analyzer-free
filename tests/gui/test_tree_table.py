@@ -16,16 +16,17 @@ if find_spec("PySide6") is None:
         pytest.fail("PySide6 is required when DAFREE_REQUIRE_GUI=1", pytrace=False)
     pytest.skip("PySide6 is not installed", allow_module_level=True)
 
-from PySide6.QtCore import QCoreApplication, QEvent, QRect, Qt
-from PySide6.QtGui import QImage, QPainter, QPalette
+from PySide6.QtCore import QCoreApplication, QEvent, QModelIndex, QRect, Qt
+from PySide6.QtGui import QIcon, QImage, QPainter, QPalette
 from PySide6.QtWidgets import QApplication, QProxyStyle, QStyle, QStyleOptionViewItem
 
 from dafree import api
 from dafree.api.testing import MockEntry, MockSpec, TreeBuilder, make_mock_backend
-from dafree.gui.delegates import TextCache
+from dafree.gui.delegates import TextCache, name_delegate
 from dafree.gui.delegates.name_delegate import NameDelegate, NameIcons
 from dafree.gui.delegates.size_delegate import SizeDelegate
 from dafree.gui.models.tree_model import TreeTableModel
+from dafree.gui.theme.icons import svg_icon
 from dafree.gui.widgets.tree_table import TreeTableView, _PaintOption
 from dafree.paths import AppPaths
 from dafree.settings import ColumnId, Settings, load_settings
@@ -130,37 +131,53 @@ class ArrowStyle(QProxyStyle):
         super().drawPrimitive(element, option, painter, widget)
 
 
-class FolderIconStyle(QProxyStyle):
-    """Count requests for the folder icon, which Windows answers slowly from the shell."""
+def test_repainting_folders_draws_their_icon_once(
+    make_table: TableFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Drawing an icon on every paint would slow scrolling; tables of one scan share icons."""
+    drawn: list[str] = []
 
-    def __init__(self) -> None:
-        super().__init__("Fusion")
-        self.requests = 0
+    def draw(body: str, size: int) -> QIcon:
+        drawn.append(body)
+        return svg_icon(body, size)
 
-    def standardIcon(self, standard_icon, option=None, widget=None):
-        if standard_icon == QStyle.StandardPixmap.SP_DirIcon:
-            self.requests += 1
-        return super().standardIcon(standard_icon, option, widget)
-
-
-def test_repainting_folders_requests_their_icon_once(make_table: TableFactory) -> None:
-    """The simulated test display answers instantly, so count requests instead of timing them."""
-    table, replacement = make_table(), make_table()
-    style = FolderIconStyle()
-    style.setParent(table)
-    table.setStyle(style)
-    model = table.tree_model
-    model.toggle(next(row for row in range(model.rowCount()) if model.row_data(row)[2]))
-    for _frame in range(3):
-        table.viewport().grab()
-    assert style.requests == 1
-
+    monkeypatch.setattr(name_delegate, "svg_icon", draw)
     icons = NameIcons()
-    for shared in (table, replacement):
-        shared.setStyle(style)
-        shared.setItemDelegateForColumn(0, NameDelegate(shared.tree_model, icons=icons))
-        shared.viewport().grab()
-    assert style.requests == 2
+    for table in (make_table(), make_table()):
+        table.setItemDelegateForColumn(0, NameDelegate(table.tree_model, icons=icons))
+        for _frame in range(3):
+            table.viewport().grab()
+    assert drawn and len(drawn) == len(set(drawn))
+
+
+@pytest.mark.parametrize(
+    "direction", [Qt.LayoutDirection.LeftToRight, Qt.LayoutDirection.RightToLeft]
+)
+def test_percentage_bar_starts_at_the_leading_edge(
+    make_table: TableFactory, direction: Qt.LayoutDirection
+) -> None:
+    """The bar mirrors with the layout, and a narrow column keeps only the number."""
+    table = make_table()
+    table.setLayoutDirection(direction)
+    table.setCurrentIndex(QModelIndex())
+    model = table.tree_model
+    row = next(row for row in range(model.rowCount()) if 0.01 < model.row_data(row)[7] < 0.5)
+    accent = table.palette().color(QPalette.ColorRole.Accent)
+
+    def filled(width: int) -> list[int]:
+        table.setColumnWidth(2, width)
+        cell = table.visualRect(model.index(row, 2))
+        image = table.viewport().grab(cell).toImage()
+        middle = image.height() // 2
+        return [x for x in range(image.width()) if image.pixelColor(x, middle) == accent]
+
+    columns = filled(200)
+    assert columns
+    if direction == Qt.LayoutDirection.LeftToRight:
+        assert min(columns) < 200 - max(columns)
+    else:
+        assert max(columns) > 200 - min(columns)
+    assert not filled(50)
 
 
 def test_rtl_chevron_mirrors(make_table: TableFactory, tmp_path: Path) -> None:

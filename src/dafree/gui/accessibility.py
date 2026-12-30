@@ -27,7 +27,7 @@ def paint_canvas_focus(widget: QWidget, painter: QPainter) -> None:
     """Outline a painted widget while it owns the keyboard focus."""
     if widget.hasFocus():
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.setPen(QPen(widget.palette().highlight().color(), 2))
+        painter.setPen(QPen(widget.palette().accent().color(), 2))
         painter.drawRect(widget.rect().adjusted(1, 1, -1, -1))
 
 

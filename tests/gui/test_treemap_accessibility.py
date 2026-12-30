@@ -181,7 +181,7 @@ def test_window_closes_cleanly_while_accessibility_is_active(tmp_path: Path) -> 
     for name in ("one.bin", "two.bin"):
         (tmp_path / name).write_bytes(b"x" * 1000)
     script = """
-import os, sys
+import os, sys, time
 from pathlib import Path
 from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtGui import QAccessible
@@ -202,6 +202,10 @@ for tab in ("treemap", "charts", "tree"):
     window.show_tab(tab)
     settle()
 canvas = window._pages["treemap"].widget
+# With large fonts the window still grows a little, and the treemap draws after such a change.
+end = time.monotonic() + 20
+while not canvas.accessibility.entries and time.monotonic() < end:
+    app.processEvents()
 interface = QAccessible.queryAccessibleInterface(canvas)
 assert interface.childCount() > 1
 assert interface.child(0).parent().object() is canvas

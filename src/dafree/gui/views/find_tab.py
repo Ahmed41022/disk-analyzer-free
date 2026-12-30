@@ -7,7 +7,7 @@ from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QAbstractItemView, QLabel, QTableView, QVBoxLayout, QWidget
 
 from dafree import api
-from dafree.gui import _display_text
+from dafree.gui import _display_text, _same_node
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.models.list_models import NodeListModel
 from dafree.gui.widgets.breadcrumb import Breadcrumb
@@ -91,6 +91,17 @@ class FindTab(QWidget):
     def set_tree(self, tree: api.Tree) -> None:
         """Start with a blank query at the single scan target or all targets."""
         if tree is self.tree:
+            return
+        if (
+            self.tree is not None
+            and self.scope is not None
+            and _same_node(self.tree, tree, self.scope)
+        ):
+            # A running scan sends a new tree every second. Keep what the user is typing.
+            self.tree = tree
+            self.breadcrumb.set_node(tree, self.scope)
+            self._pending = self._spec is not None
+            self._submit()
             return
         self.clear()
         self.tree = tree

@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
 )
 
 from dafree import api
-from dafree.gui import _display_text
+from dafree.gui import _display_text, _same_node
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.widgets.bar_chart import BarChart
 from dafree.gui.widgets.breadcrumb import Breadcrumb
@@ -270,6 +270,17 @@ class AgeTab(QWidget):
         """Start a new scan at its single target or combined synthetic root."""
         if tree is self.tree:
             return
+        if (
+            self.tree is not None
+            and self.scope is not None
+            and _same_node(self.tree, tree, self.scope)
+        ):
+            # A running scan sends a new tree every second. Keep the folder and the old values
+            # until the new ones are ready, so that nothing flickers or moves.
+            self.tree = tree
+            self.breadcrumb.set_node(tree, self.scope)
+            self._schedule(keep=True)
+            return
         self.clear()
         self.tree = tree
         roots = tree.roots()
@@ -321,12 +332,17 @@ class AgeTab(QWidget):
         self.access_note.setVisible(self.field.currentData() == api.TimeField.ACCESSED)
         self._schedule()
 
-    def _schedule(self) -> None:
-        self._generation += 1
-        self._pending = self.tree is not None
+    def _blank(self) -> None:
         self.size_chart.set_stats((), count_values=False, known_buckets=0)
         self.count_chart.set_stats((), count_values=True, known_buckets=0)
-        if self._pending:
+
+    def _schedule(self, *, keep: bool = False) -> None:
+        self._pending = self.tree is not None
+        if not keep:
+            # A job for the previous tree of the same scan stays valid, so that slow jobs finish.
+            self._generation += 1
+            self._blank()
+        if self._pending and not keep:
             self.message.setText(_("Preparing age analysis…"))
             self.message.show()
         self._submit_pending()
@@ -374,6 +390,7 @@ class AgeTab(QWidget):
         if isinstance(job, _AgeJob) and job.owner is self._owner:
             self._building = False
             if job.generation == self._generation:
+                self._blank()
                 self.message.setText(
                     _("Could not prepare age analysis: {error}").format(
                         error=_display_text(message)

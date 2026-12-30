@@ -63,6 +63,6 @@ class BarChart(_ChartWidget):
                 text,
             )
             if index == self.selected_index:
-                painter.setPen(QPen(self.palette().highlight().color(), 2))
+                painter.setPen(QPen(self.palette().accent().color(), 2))
                 painter.drawRect(row.adjusted(1, 1, -1, -1))
         paint_canvas_focus(self, painter)

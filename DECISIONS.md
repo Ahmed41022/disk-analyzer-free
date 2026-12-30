@@ -2,6 +2,38 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0136 — 2026-12-30 — Open the views from a sidebar and show totals in cards
+
+**Question**
+
+How should the main window look for the 1.0 release?
+
+**Choice**
+
+The product owner chose the "Mosaic" icon and the "Dashboard" layout from the proposed designs.
+
+- A list in the sidebar opens the views instead of a row of tabs. The sidebar cannot be closed,
+  because it is the only visible way to change the view. `Ctrl+1` to `Ctrl+9` still work.
+- Four cards show the total size, files, folders and largest folder. They replace the counts in the
+  status bar and the progress panel, which closes after a complete scan.
+- Both themes come from one table of named colours. Tests check text at 4.5:1 and outlines, bars and
+  selection markers at 3:1.
+- The app draws its own folder, file, view and toolbar icons from SVG paths.
+- New installations use 32-pixel rows. Saved settings keep their row height.
+
+**Reasoning**
+
+A list keeps all eleven titles readable in a narrow window and in every language. A row of tabs
+hides some of them behind scroll buttons there. Drawn icons follow the theme and stay sharp on scaled displays. They also avoid the Windows
+shell, which took a noticeable time to answer for the folder icon. The categories in the treemap and
+charts keep their colours, which are safe for colour-blind users.
+
+**Alternatives**
+
+- Keep the tabs and change only the colours. A narrow window would still hide some titles.
+- Fluent or compact navigator styles. The product owner preferred the dashboard.
+- Icon fonts or a Qt theme package. Both would add a dependency and a licence for few drawings.
+
 ## D-0135 — 2026-12-30 — Scan cloud folders that are on this computer
 
 **Question**

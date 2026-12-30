@@ -222,7 +222,7 @@ def test_unit_switch_does_not_refetch(qtbot: QtBot, tmp_path: Path, monkeypatch)
     assert not resets
     assert model.node_at(table.currentIndex().row()) == selection
     assert api.format_size(6144, api.UnitMode.BYTES) in page.details.text()
-    assert window.total_label.text() == "Total: " + api.format_size(6144, api.UnitMode.BYTES)
+    assert window.summary.total.text() == api.format_size(6144, api.UnitMode.BYTES)
     assert window._settings.units == api.UnitMode.BYTES
     assert window.units.accessibleName() == "Units"
     assert window.query_edit.accessibleName() == "Search"

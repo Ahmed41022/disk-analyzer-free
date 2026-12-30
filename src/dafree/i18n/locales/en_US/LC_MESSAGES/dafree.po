@@ -386,8 +386,8 @@ msgid "Files"
 msgstr "Files"
 
 #, python-brace-format
-msgid "Files: {count}"
-msgstr "Files: {count}"
+msgid "Views"
+msgstr "Views"
 
 msgid "Find"
 msgstr "Find"
@@ -412,8 +412,8 @@ msgid "Folders"
 msgstr "Folders"
 
 #, python-brace-format
-msgid "Folders: {count}"
-msgstr "Folders: {count}"
+msgid "Total size"
+msgstr "Total size"
 
 msgid "Follow symbolic links"
 msgstr "Follow symbolic links"
@@ -816,8 +816,8 @@ msgid "Top"
 msgstr "Top"
 
 #, python-brace-format
-msgid "Total: {size}"
-msgstr "Total: {size}"
+msgid "Largest folder"
+msgstr "Largest folder"
 
 msgid "Tree"
 msgstr "Tree"
@@ -1939,3 +1939,6 @@ msgstr "Licenses"
 #, python-brace-format
 msgid "Free and open source software under the MIT License.\n\nThe app uses Qt {version} under the LGPL-3.0 and other open source software."
 msgstr "Free and open source software under the MIT License.\n\nThe app uses Qt {version} under the LGPL-3.0 and other open source software."
+
+msgid "{caption}: {value}"
+msgstr "{caption}: {value}"
