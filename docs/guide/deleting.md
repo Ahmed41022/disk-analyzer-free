@@ -11,7 +11,7 @@ Right-click an item in any result view, or press `Delete` for the selected rows.
 - **A fresh check.** The app looks at every item again right before acting. It skips anything that changed since the scan.
 - **Links stay links.** Deleting a link removes only the link, never the files it points to.
 - **Protected places.** Volume roots, your home folder itself, system folders and everything outside the scanned folders cannot be deleted.
-- **Dry run.** Runs every check and shows the result without changing anything.
+- **Preview only, change nothing.** Runs every check and shows the result without changing anything.
 
 Some network shares and removable disks have no Trash. The dialog then lists those items as blocked, and permanent deletion stays a separate choice. The same applies to items that are already in the Trash or Recycle Bin: delete them permanently, or empty the Trash, to free their space.
 

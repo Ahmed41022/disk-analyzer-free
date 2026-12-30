@@ -10,7 +10,6 @@ from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
     QComboBox,
-    QFormLayout,
     QHeaderView,
     QLabel,
     QTableView,
@@ -25,6 +24,8 @@ from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.models.list_models import NodeListModel
 from dafree.gui.widgets.breadcrumb import Breadcrumb
 from dafree.gui.widgets.context_menu import focused_nodes, selected_nodes
+from dafree.gui.widgets.controls import controls_row
+from dafree.gui.widgets.table_style import NAME_WIDTH, prepare_table
 from dafree.i18n import _
 from dafree.settings import Settings
 
@@ -60,7 +61,7 @@ class TopTab(QWidget):
     nodeSelected = Signal(object, object)
     contextMenuRequested = Signal(object, object, object)
 
-    def __init__(  # noqa: PLR0915 -- assemble one tab's fixed controls and signal wiring.
+    def __init__(
         self, settings: Settings, runner: TaskRunner, parent: QWidget | None = None
     ) -> None:
         super().__init__(parent)
@@ -82,15 +83,17 @@ class TopTab(QWidget):
         self.leaf_only.setToolTip(
             _("Include folders with no child folder using at least one percent of their size.")
         )
-        self.leaf_only.setEnabled(False)
-        form = QFormLayout()
-        form.addRow(_("Ranked items"), self.kind)
-        form.addRow(_("Result limit"), self.limit)
-        form.addRow(self.leaf_only)
-        layout.addLayout(form)
+        self.leaf_only.hide()
         self.breadcrumb = Breadcrumb(self, allow_synthetic_root=True)
         self.breadcrumb.nodeActivated.connect(self.select_node)
         layout.addWidget(self.breadcrumb)
+        layout.addLayout(
+            controls_row(
+                (_("Ranked items"), self.kind),
+                (_("Result limit"), self.limit),
+                (self.leaf_only,),
+            )
+        )
         self.message = QLabel(_("Choose a target to scan."), self)
         self.message.setTextFormat(Qt.TextFormat.PlainText)
         self.message.setWordWrap(True)
@@ -105,7 +108,7 @@ class TopTab(QWidget):
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setAlternatingRowColors(True)
         self.table.setWordWrap(False)
-        self.table.verticalHeader().hide()
+        prepare_table(self.table, settings.row_density, first_column=NAME_WIDTH)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
         self.table.horizontalHeader().setStretchLastSection(True)
         self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
@@ -165,7 +168,7 @@ class TopTab(QWidget):
         self.model.refresh_settings()
 
     def _kind_changed(self) -> None:
-        self.leaf_only.setEnabled(self.kind.currentData() == TopKind.DIRS)
+        self.leaf_only.setVisible(self.kind.currentData() == TopKind.DIRS)
         self._schedule()
 
     def _blank(self) -> None:

@@ -48,8 +48,8 @@ class ColumnSetting:
 
 
 def _columns() -> list[ColumnSetting]:
-    widths = (320, 120, 160, 120, 90, 90, 180, 160, 90)
-    hidden = {ColumnId.OWNER, ColumnId.EXT}
+    widths = (240, 105, 170, 115, 80, 90, 180, 160, 90)
+    hidden = {ColumnId.DIRS, ColumnId.MTIME, ColumnId.OWNER, ColumnId.EXT}
     return [
         ColumnSetting(column, column not in hidden, width, order)
         for order, (column, width) in enumerate(zip(ColumnId, widths, strict=True))
@@ -117,7 +117,7 @@ class TreemapSettings:
     padding: float = 1.0
     header_px: float = 0.0
     max_rects: int = 50_000
-    flat_colours: bool = False
+    flat_colours: bool = True
 
 
 @dataclass

@@ -13,6 +13,7 @@ from dafree.gui.models.list_models import NodeListModel
 from dafree.gui.widgets.breadcrumb import Breadcrumb
 from dafree.gui.widgets.context_menu import focused_nodes, selected_nodes
 from dafree.gui.widgets.query_edit import QueryEdit
+from dafree.gui.widgets.table_style import NAME_WIDTH, prepare_table
 from dafree.i18n import _
 from dafree.settings import Settings
 
@@ -75,13 +76,13 @@ class FindTab(QWidget):
         self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.table.setAlternatingRowColors(True)
         self.table.setWordWrap(False)
-        self.table.verticalHeader().hide()
+        prepare_table(self.table, settings.row_density, first_column=NAME_WIDTH)
         self.table.horizontalHeader().setStretchLastSection(True)
         self.table.customContextMenuRequested.connect(self._context_menu)
         self.table.activated.connect(self._activate)
         layout = QVBoxLayout(self)
-        layout.addWidget(self.query)
         layout.addWidget(self.breadcrumb)
+        layout.addWidget(self.query)
         layout.addWidget(self.message)
         layout.addWidget(self.table, 1)
 

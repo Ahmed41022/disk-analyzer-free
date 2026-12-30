@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 22:39+0200\n"
+"POT-Creation-Date: 2026-12-30 23:57+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -70,6 +70,9 @@ msgid ""
 msgstr ""
 
 msgid "Accessed"
+msgstr ""
+
+msgid "Add a volume or folder to start."
 msgstr ""
 
 msgid "Add folder…"
@@ -154,6 +157,9 @@ msgid "Audio"
 msgstr ""
 
 msgid "Auto"
+msgstr ""
+
+msgid "Auto units"
 msgstr ""
 
 msgid "Automatic"
@@ -245,9 +251,6 @@ msgid "Choose a completed live scan."
 msgstr ""
 
 msgid "Choose a target to scan."
-msgstr ""
-
-msgid "Choose a target to start a scan."
 msgstr ""
 
 msgid "Choose an existing destination folder"
@@ -480,6 +483,12 @@ msgstr ""
 msgid "Delete to Trash"
 msgstr ""
 
+#, python-brace-format
+msgid "Delete {count} item, {size}?"
+msgid_plural "Delete {count} items, {size}?"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "Depth"
 msgstr ""
 
@@ -511,9 +520,6 @@ msgstr ""
 msgid "Documents"
 msgstr ""
 
-msgid "Dry run"
-msgstr ""
-
 #, python-brace-format
 msgid "Dry run checked {count} items."
 msgstr ""
@@ -528,6 +534,10 @@ msgid "Duplicate group and file"
 msgstr ""
 
 msgid "Duplicate groups"
+msgstr ""
+
+#, python-brace-format
+msgid "Duplicate groups: {groups}. You can free {wasted}."
 msgstr ""
 
 msgid "Duplicate hash algorithm"
@@ -685,6 +695,12 @@ msgstr ""
 msgid "Extensions by size"
 msgstr ""
 
+msgid "Fast scan"
+msgstr ""
+
+msgid "Fast scan (Windows only)"
+msgstr ""
+
 msgid "File"
 msgstr ""
 
@@ -704,7 +720,7 @@ msgstr ""
 msgid "Filter expression exceeds 32 levels."
 msgstr ""
 
-msgid "Filter files and folders, for example size>1GB"
+msgid "Filter the tree, for example size>1GB"
 msgstr ""
 
 msgid "Find"
@@ -750,14 +766,19 @@ msgstr ""
 msgid "Folders"
 msgstr ""
 
+msgid "Folders appear here as they are found."
+msgstr ""
+
+msgid "Folders to scan"
+msgstr ""
+
 msgid "Follow symbolic links"
 msgstr ""
 
-msgid "Format"
+msgid "For example size>1GB ext:iso"
 msgstr ""
 
-#, python-brace-format
-msgid "Found {groups} duplicate groups. Reclaimable space is {wasted} bytes."
+msgid "Format"
 msgstr ""
 
 #, python-brace-format
@@ -960,6 +981,9 @@ msgstr ""
 msgid "Leaf folders only"
 msgstr ""
 
+msgid "Leave out"
+msgstr ""
+
 msgid "Licenses"
 msgstr ""
 
@@ -973,12 +997,6 @@ msgid "Loading volumes…"
 msgstr ""
 
 msgid "Locations"
-msgstr ""
-
-msgid "MFT"
-msgstr ""
-
-msgid "MFT (Windows only)"
 msgstr ""
 
 #, python-brace-format
@@ -1044,6 +1062,12 @@ msgstr ""
 
 msgid "Move to…"
 msgstr ""
+
+#, python-brace-format
+msgid "Move {count} item, {size}?"
+msgid_plural "Move {count} items, {size}?"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-brace-format
 msgid ""
@@ -1122,6 +1146,12 @@ msgstr ""
 msgid "Not found"
 msgstr ""
 
+msgid "Nothing can be deleted"
+msgstr ""
+
+msgid "Nothing can be moved"
+msgstr ""
+
 msgid "Notification mode"
 msgstr ""
 
@@ -1132,6 +1162,9 @@ msgid "Off"
 msgstr ""
 
 msgid "Old size"
+msgstr ""
+
+msgid "Only files matching"
 msgstr ""
 
 msgid "Open"
@@ -1150,6 +1183,13 @@ msgid "Open snapshot"
 msgstr ""
 
 msgid "Open snapshot…"
+msgstr ""
+
+#, python-brace-format
+msgid "Open {view}"
+msgstr ""
+
+msgid "Options"
 msgstr ""
 
 msgid "Options changed. Find duplicates again."
@@ -1174,6 +1214,9 @@ msgid "Owner lookup"
 msgstr ""
 
 msgid "Parent folder"
+msgstr ""
+
+msgid "Parent share"
 msgstr ""
 
 msgid "Parent share (%)"
@@ -1250,6 +1293,9 @@ msgid "Preparing treemap…"
 msgstr ""
 
 msgid "Preview"
+msgstr ""
+
+msgid "Preview only, change nothing"
 msgstr ""
 
 msgid "Print a setting as JSON."
@@ -1492,10 +1538,10 @@ msgstr ""
 msgid "Searching…"
 msgstr ""
 
-msgid "Select a complete, ordinary folder to refresh."
+msgid "See what uses your disk space"
 msgstr ""
 
-msgid "Select a row to inspect it."
+msgid "Select a complete, ordinary folder to refresh."
 msgstr ""
 
 msgid "Selected row"
@@ -1586,6 +1632,12 @@ msgstr ""
 msgid "Sparse"
 msgstr ""
 
+msgid "Standard scan"
+msgstr ""
+
+msgid "Start a scan, or double-click a volume in the sidebar."
+msgstr ""
+
 msgid "Start scan"
 msgstr ""
 
@@ -1593,10 +1645,6 @@ msgid "Status"
 msgstr ""
 
 msgid "Summary"
-msgstr ""
-
-#, python-brace-format
-msgid "Switch to view {number}"
 msgstr ""
 
 msgid "Symbolic link"
@@ -1612,6 +1660,9 @@ msgid "System files"
 msgstr ""
 
 msgid "System language"
+msgstr ""
+
+msgid "Targets"
 msgstr ""
 
 msgid "Targets, one per line"
@@ -1660,9 +1711,6 @@ msgid "The selected path is no longer an ordinary folder."
 msgstr ""
 
 msgid "Theme"
-msgstr ""
-
-msgid "These defaults will be used when duplicate analysis is available."
 msgstr ""
 
 msgid "This field supports only ':' or '='."
@@ -1804,9 +1852,6 @@ msgstr ""
 msgid "Volumes"
 msgstr ""
 
-msgid "Walk"
-msgstr ""
-
 msgid "Wasted bytes"
 msgstr ""
 
@@ -1817,6 +1862,9 @@ msgid "Webhook URL"
 msgstr ""
 
 msgid "Whole scan"
+msgstr ""
+
+msgid "Works in the Tree view. Use Find to search everywhere."
 msgstr ""
 
 #, python-brace-format
@@ -1900,7 +1948,7 @@ msgid "{chart}: {slice}"
 msgstr ""
 
 #, python-brace-format
-msgid "{count} files · {wasted} bytes wasted"
+msgid "{count} files · {wasted} wasted"
 msgstr ""
 
 #, python-brace-format
@@ -1909,10 +1957,6 @@ msgstr ""
 
 #, python-brace-format
 msgid "{free} free of {total}"
-msgstr ""
-
-#, python-brace-format
-msgid "{items} items, {bytes} ({files} files)"
 msgstr ""
 
 #, python-brace-format
@@ -1952,15 +1996,6 @@ msgstr ""
 
 #, python-brace-format
 msgid "{mount}: {capacity}"
-msgstr ""
-
-#, python-brace-format
-msgid ""
-"{name}\n"
-"Size: {size}\n"
-"Allocated: {allocated}\n"
-"Files: {files}\n"
-"Folders: {folders}"
 msgstr ""
 
 #, python-brace-format

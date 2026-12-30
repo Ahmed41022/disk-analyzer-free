@@ -20,6 +20,7 @@ from PySide6.QtCore import (
 
 from dafree import api
 from dafree.gui import _display_text, _format_size
+from dafree.gui.widgets.table_style import NUMBER
 from dafree.i18n import _
 from dafree.settings import ColumnId
 
@@ -44,6 +45,9 @@ _ACCESSIBLE_ROLE = int(Qt.ItemDataRole.AccessibleTextRole)
 _ROW_ROLE = int(Qt.ItemDataRole.UserRole) + 1
 _SUPPORTED_ROLES = frozenset((_DISPLAY_ROLE, _TOOLTIP_ROLE, _ACCESSIBLE_ROLE, _ROW_ROLE))
 type Index = QModelIndex | QPersistentModelIndex
+
+
+_NUMBER_COLUMNS = frozenset((ColumnId.SIZE, ColumnId.ALLOC, ColumnId.FILES, ColumnId.DIRS))
 
 
 class TreeTableModel(QAbstractTableModel):
@@ -146,8 +150,15 @@ class TreeTableModel(QAbstractTableModel):
 
     def headerData(
         self, section: int, orientation: Qt.Orientation, role: int = Qt.ItemDataRole.DisplayRole
-    ) -> str | None:
+    ) -> str | int | None:
         """Translate headers on demand so they follow the active application locale."""
+        if (
+            orientation == Qt.Orientation.Horizontal
+            and role == Qt.ItemDataRole.TextAlignmentRole
+            and 0 <= section < len(self.columns)
+            and self.columns[section] in _NUMBER_COLUMNS
+        ):
+            return NUMBER
         if (
             orientation != Qt.Orientation.Horizontal
             or role != Qt.ItemDataRole.DisplayRole

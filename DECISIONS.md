@@ -2,6 +2,35 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0139 — 2026-12-31 — Follow the design review before 1.0
+
+**Question**
+
+Which findings of the design review should the 1.0 release contain?
+
+**Choice**
+
+All findings about colours, alignment, tables, fields, views and dialogs, except these:
+
+- The filter keeps the free width of the bar instead of a limit of 720 pixels. A limit leaves an
+  empty gap in wide windows and takes space from the field in narrow ones.
+- File icons in the tree stay grey. Their colours need a change in the native tree view, which runs
+  for every visible row.
+
+Title bars on Windows 11 use the window colour of the app, because Windows tints its own with the
+wallpaper. The treemap uses flat colours by default, since names cannot be read on shaded ones.
+Saved settings keep their choice.
+
+**Reasoning**
+
+The product owner asked for an independent critique and for its findings to be followed. The accent
+is now the blue of the icon, and surfaces differ enough to separate cards from the background.
+Contrast limits did not change; the tests now include the warning colour.
+
+**Alternatives**
+
+- Release first and polish later. The first impression of 1.0 would suffer.
+
 ## D-0138 — 2026-12-30 — Put all window controls into one bar
 
 **Question**

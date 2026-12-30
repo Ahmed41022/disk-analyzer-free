@@ -32,6 +32,7 @@ from dafree.gui import _display_text, _format_size, _number_translation, _same_n
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.widgets.bar_chart import BarChart
 from dafree.gui.widgets.breadcrumb import Breadcrumb
+from dafree.gui.widgets.table_style import NUMBER, prepare_table
 from dafree.i18n import N_, _
 from dafree.settings import Settings
 
@@ -181,8 +182,14 @@ class _TypesModel(QAbstractTableModel):
 
     def headerData(
         self, section: int, orientation: Qt.Orientation, role: int = Qt.ItemDataRole.DisplayRole
-    ) -> str | None:
+    ) -> str | int | None:
         """Translate table headers when Qt asks for them."""
+        if (
+            orientation == Qt.Orientation.Horizontal
+            and role == Qt.ItemDataRole.TextAlignmentRole
+            and section >= self.FILES_COLUMN
+        ):
+            return NUMBER
         if orientation != Qt.Orientation.Horizontal or role != Qt.ItemDataRole.DisplayRole:
             return None
         labels = (
@@ -252,15 +259,16 @@ class TypesTab(QWidget):
         self.table.setAlternatingRowColors(True)
         self.table.setWordWrap(False)
         self.table.setShowGrid(False)
-        self.table.verticalHeader().hide()
+        prepare_table(self.table, settings.row_density, first_column=120)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
         self.table.horizontalHeader().setStretchLastSection(True)
         self.table.activated.connect(self._activate)
         scroll = QScrollArea(splitter)
+        scroll.setObjectName("chart")
         scroll.setWidgetResizable(True)
         scroll.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         scroll.setMinimumWidth(240)
-        self.bar = BarChart(settings, scroll)
+        self.bar = BarChart(settings, scroll, categories=False)
         scroll.setWidget(self.bar)
         splitter.setStretchFactor(0, 2)
         splitter.setStretchFactor(1, 1)

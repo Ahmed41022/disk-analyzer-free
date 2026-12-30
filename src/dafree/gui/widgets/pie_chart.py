@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QScrollArea, QWidget
 from dafree.api.analysis import ChartSlice
 from dafree.gui import _display_text, _format_size, _number_translation
 from dafree.gui.accessibility import AccessibleRect, TreemapAccessibility, paint_canvas_focus
+from dafree.gui.theme.palette import colours_of
 from dafree.i18n import _
 from dafree.settings import Settings
 
@@ -296,7 +297,7 @@ class PieChart(_ChartWidget):
                 QPen(
                     self.palette().accent().color()
                     if index == self.selected_index
-                    else self.palette().base().color(),
+                    else QColor(colours_of(self.palette()).outline),
                     3 if index == self.selected_index else 1,
                 )
             )
@@ -305,7 +306,8 @@ class PieChart(_ChartWidget):
             )
             start += angle
             rect = self._legend_rect(index)
-            painter.fillRect(QRectF(rect.left(), rect.top() + 6, 12, 12), self._color(index))
+            painter.setPen(QPen(QColor(colours_of(self.palette()).outline), 1))
+            painter.drawRect(QRectF(rect.left() + 0.5, rect.top() + 6.5, 11, 11))
             text_rect = rect.adjusted(18, 0, 0, 0)
             painter.setPen(self.palette().text().color())
             text = self.fontMetrics().elidedText(

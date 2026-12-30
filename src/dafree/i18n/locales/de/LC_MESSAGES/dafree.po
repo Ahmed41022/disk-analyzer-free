@@ -1,4 +1,3 @@
-
 msgid ""
 msgstr ""
 "Project-Id-Version: disk-analyzer-free 0.1.0\n"
@@ -34,7 +33,6 @@ msgstr "Verschachtelte leere Ordner einbeziehen"
 
 msgid "Zero-byte files"
 msgstr "Dateien mit null Byte"
-
 
 msgid "Expected a closing parenthesis."
 msgstr "Eine schließende Klammer wird erwartet."
@@ -101,6 +99,7 @@ msgstr "Unbekanntes Abfragefeld: {field}."
 
 msgid "Unterminated quoted value."
 msgstr "Das abschließende Anführungszeichen fehlt."
+
 msgid "180d–1y"
 msgstr "180 T–1 J"
 
@@ -213,9 +212,6 @@ msgstr "Diagramme"
 
 msgid "Checking folder…"
 msgstr "Ordner wird überprüft…"
-
-msgid "Choose a target to start a scan."
-msgstr "Wählen Sie ein Ziel aus, um einen Scan zu starten."
 
 msgid "Choose scan folder"
 msgstr "Scan-Ordner auswählen"
@@ -511,12 +507,6 @@ msgstr "Volumes werden geladen…"
 msgid "Locations"
 msgstr "Speicherorte"
 
-msgid "MFT"
-msgstr "MFT"
-
-msgid "MFT (Windows only)"
-msgstr "MFT (nur Windows)"
-
 msgid "Maximum size (blank for no limit)"
 msgstr "Maximale Größe (leer lassen für unbegrenzt)"
 
@@ -578,7 +568,7 @@ msgid "Parent folder"
 msgstr "Übergeordneter Ordner"
 
 msgid "Parent share (%)"
-msgstr "Anteil am übergeordneten Ordner (%)"
+msgstr "Anteil am Ordner (%)"
 
 msgid "Partial results"
 msgstr "Teilergebnisse"
@@ -744,9 +734,6 @@ msgstr "Suchergebnisse"
 msgid "Search text cannot contain a NUL character."
 msgstr "Der Suchtext darf kein NUL-Zeichen enthalten."
 
-msgid "Select a row to inspect it."
-msgstr "Wählen Sie eine Zeile aus, um sie zu untersuchen."
-
 msgid "Settings"
 msgstr "Einstellungen"
 
@@ -801,9 +788,6 @@ msgstr "Der neue Bericht ist möglicherweise unvollständig: {error}"
 
 msgid "Theme"
 msgstr "Design"
-
-msgid "These defaults will be used when duplicate analysis is available."
-msgstr "Diese Standardeinstellungen werden verwendet, sobald die Duplikatanalyse verfügbar ist."
 
 msgid "Threads"
 msgstr "Threads"
@@ -868,9 +852,6 @@ msgstr "Volume"
 
 msgid "Volumes"
 msgstr "Volumes"
-
-msgid "Walk"
-msgstr "Durchlaufen"
 
 msgid "XXH3 128"
 msgstr "XXH3 128"
@@ -956,20 +937,6 @@ msgstr "{label} ({mount})"
 #, python-brace-format
 msgid "{mount}: {capacity}"
 msgstr "{mount}: {capacity}"
-
-#, python-brace-format
-msgid ""
-"{name}\n"
-"Size: {size}\n"
-"Allocated: {allocated}\n"
-"Files: {files}\n"
-"Folders: {folders}"
-msgstr ""
-"{name}\n"
-"Größe: {size}\n"
-"Belegt: {allocated}\n"
-"Dateien: {files}\n"
-"Ordner: {folders}"
 
 #, python-brace-format
 msgid "{name}, {kind}, {size}, {percent} of parent"
@@ -1354,136 +1321,186 @@ msgstr "Aktuellen Scan verwenden"
 
 msgid "Apply keep rule"
 msgstr "Behalten-Regel anwenden"
+
 msgid "Cancelling duplicate operation…"
 msgstr "Duplikatsuche wird abgebrochen…"
+
 msgid "Choose a completed live scan."
 msgstr "Wählen Sie einen abgeschlossenen Live-Scan aus."
+
 msgid "Choose folder to keep files from"
 msgstr "Wählen Sie den Ordner aus, dessen Dateien behalten werden sollen"
+
 msgid "Choose folder…"
 msgstr "Ordner auswählen…"
+
 msgid "Collecting candidates"
 msgstr "Kandidaten werden erfasst"
+
 msgid "Comparing samples"
 msgstr "Stichproben werden verglichen"
+
 msgid "Cancelled before moving files to Trash."
 msgstr "Das Verschieben in den Papierkorb wurde abgebrochen."
+
 msgid "Delete selected to Trash…"
 msgstr "Ausgewählte Dateien in den Papierkorb verschieben…"
+
 msgid "Duplicate group and file"
 msgstr "Duplikatgruppe und Datei"
+
 msgid "Duplicate groups"
 msgstr "Duplikatgruppen"
+
 msgid "Duplicate hash algorithm"
 msgstr "Hash-Algorithmus für Duplikate"
+
 msgid "Duplicate operation cancelled."
 msgstr "Duplikatsuche abgebrochen."
+
 #, python-brace-format
 msgid "Duplicate operation failed: {error}"
 msgstr "Duplikatvorgang fehlgeschlagen: {error}"
+
 msgid "Duplicate search cancelled."
 msgstr "Duplikatsuche abgebrochen."
+
 msgid "Duplicate search query"
 msgstr "Suchanfrage für Duplikate"
+
 msgid "Find duplicates"
 msgstr "Duplikate suchen"
+
 msgid "Finishing"
 msgstr "Wird abgeschlossen"
-#, python-brace-format
-msgid "Found {groups} duplicate groups. Reclaimable space is {wasted} bytes."
-msgstr "{groups} Duplikatgruppen gefunden. {wasted} Byte können freigegeben werden."
+
 msgid "Hashing files"
 msgstr "Dateien werden gehasht"
+
 #, python-brace-format
 msgid "Invalid duplicate search options: {error}"
 msgstr "Ungültige Optionen für die Duplikatsuche: {error}"
+
 msgid "Keep at least one file in every duplicate group."
 msgstr "In jeder Duplikatgruppe muss mindestens eine Datei erhalten bleiben."
+
 msgid "Keep files in folder"
 msgstr "Dateien im Ordner behalten"
+
 msgid "Keep files outside folder"
 msgstr "Dateien außerhalb des Ordners behalten"
+
 msgid "Keep longest path"
 msgstr "Längsten Pfad behalten"
+
 msgid "Keep newest"
 msgstr "Neueste Datei behalten"
+
 msgid "Keep oldest"
 msgstr "Älteste Datei behalten"
+
 msgid "Keep rule"
 msgstr "Behalten-Regel"
+
 msgid "Keep rule applied. Review selected files before deleting."
 msgstr "Behalten-Regel angewendet. Ausgewählte Dateien vor dem Löschen prüfen."
+
 #, python-brace-format
 msgid "Keep rule could not be applied: {error}"
 msgstr "Behalten-Regel konnte nicht angewendet werden: {error}"
+
 msgid "Keep shortest path"
 msgstr "Kürzesten Pfad behalten"
+
 msgid "Minimum duplicate size"
 msgstr "Mindestgröße für Duplikate"
+
 msgid "Minimum size in bytes"
 msgstr "Mindestgröße in Byte"
+
 msgid "Minimum size:"
 msgstr "Mindestgröße:"
+
 msgid "Move duplicates to Trash?"
 msgstr "Duplikate in den Papierkorb verschieben?"
+
 msgid "Move to Trash"
 msgstr "In den Papierkorb verschieben"
+
 #, python-brace-format
 msgid "Moved {count} files. Some paths were blocked or skipped.\n{details}"
 msgstr "{count} Dateien verschoben. Einige Pfade wurden blockiert oder übersprungen.\n{details}"
+
 #, python-brace-format
 msgid "Moved {count} selected files to Trash. Find duplicates again to refresh."
 msgstr "{count} ausgewählte Dateien in den Papierkorb verschoben. Duplikatsuche zum Aktualisieren erneut ausführen."
+
 msgid "Moving verified files to Trash… This step cannot be cancelled."
 msgstr "Verifizierte Dateien werden in den Papierkorb verschoben… Dieser Schritt kann nicht abgebrochen werden."
+
 msgid "No"
 msgstr "Nein"
+
 msgid "Options changed. Find duplicates again."
 msgstr "Optionen geändert. Duplikatsuche erneut ausführen."
+
 msgid "Preparing protected delete plan and verifying selected groups…"
 msgstr "Geschützter Löschplan wird erstellt und ausgewählte Gruppen werden überprüft…"
+
 #, python-brace-format
 msgid "Protected delete plan blocked selected paths: {reasons}"
 msgstr "Geschützter Löschplan blockiert ausgewählte Pfade: {reasons}"
+
 msgid "Ready to find duplicates in this completed scan."
 msgstr "Bereit, Duplikate in diesem abgeschlossenen Scan zu suchen."
+
 msgid "Ready to find duplicates in this scope."
 msgstr "Bereit, Duplikate in diesem Bereich zu suchen."
+
 msgid "Rechecking verified groups before moving files to Trash…"
 msgstr "Überprüfte Gruppen werden vor dem Verschieben in den Papierkorb erneut geprüft…"
+
 msgid "Search options expired. The Trash action was cancelled."
 msgstr "Die Suchoptionen sind nicht mehr verfügbar. Der Papierkorbvorgang wurde abgebrochen."
+
 msgid "The protected plan no longer matches the selected files."
 msgstr "Der geschützte Plan entspricht nicht mehr den ausgewählten Dateien."
+
 msgid "The scan changed. The Trash action was cancelled."
 msgstr "Das Scanergebnis hat sich geändert. Der Papierkorbvorgang wurde abgebrochen."
+
 msgid "The selected files changed. The Trash action was cancelled."
 msgstr "Die Auswahl wurde geändert. Der Papierkorbvorgang wurde abgebrochen."
+
 msgid "Verification changed after confirmation. The Trash action was cancelled."
 msgstr "Das Prüfergebnis hat sich nach der Bestätigung geändert. Der Papierkorbvorgang wurde abgebrochen."
+
 msgid "Verification found a changed group or keeper. Nothing was deleted."
 msgstr "Die Überprüfung hat eine geänderte Gruppe oder behaltene Datei gefunden. Es wurde nichts gelöscht."
+
 msgid "Verified duplicates will be moved to Trash. Review the protected plan paths below."
 msgstr "Verifizierte Duplikate werden in den Papierkorb verschoben. Prüfen Sie unten die geschützten Planpfade."
+
 msgid "Verifying matching bytes"
 msgstr "Übereinstimmende Dateiinhalte überprüfen"
+
 msgid "Wasted bytes"
 msgstr "Verschwendete Bytes"
+
 msgid "plan did not include every selected path"
 msgstr "Der Plan enthält nicht alle ausgewählten Pfade"
-#, python-brace-format
-msgid "{count} files · {wasted} bytes wasted"
-msgstr "{count} Dateien · {wasted} Byte verschwendet"
+
 #, python-brace-format
 msgid "{processed} of {total}"
 msgstr "{processed} von {total}"
+
 #, python-brace-format
 msgid "{stage}: {counts}"
 msgstr "{stage}: {counts}"
+
 #, python-brace-format
 msgid "…and {count} more paths"
 msgstr "…und {count} weitere Pfade"
-
 
 msgid "Ancestor selected"
 msgstr "Übergeordnetes Element ausgewählt"
@@ -1521,9 +1538,6 @@ msgstr "Dauerhaft löschen…"
 
 msgid "Destination exists"
 msgstr "Ziel ist bereits vorhanden"
-
-msgid "Dry run"
-msgstr "Probelauf"
 
 #, python-brace-format
 msgid "Dry run checked {count} items."
@@ -1607,10 +1621,6 @@ msgstr "Geschrieben: {path}"
 #, python-brace-format
 msgid "and {count} more"
 msgstr "und {count} weitere"
-
-#, python-brace-format
-msgid "{items} items, {bytes} ({files} files)"
-msgstr "{items} Elemente, {bytes} ({files} Dateien)"
 
 msgid "An incomplete scan cannot be refreshed."
 msgstr "Ein unvollständiger Scan kann nicht aktualisiert werden."
@@ -1948,14 +1958,87 @@ msgstr "Freie und quelloffene Software unter der MIT-Lizenz.\n\nDie App verwende
 msgid "{caption}: {value}"
 msgstr "{caption}: {value}"
 
-msgid "Filter files and folders, for example size>1GB"
-msgstr "Dateien und Ordner filtern, zum Beispiel size>1GB"
-
 msgid "Menu"
 msgstr "Menü"
 
 msgid "Open menu"
 msgstr "Menü öffnen"
 
-msgid "Switch to view {number}"
-msgstr "Zu Ansicht {number} wechseln"
+msgid "Delete {count} item, {size}?"
+msgid_plural "Delete {count} items, {size}?"
+msgstr[0] "{count} Element löschen, {size}?"
+msgstr[1] "{count} Elemente löschen, {size}?"
+
+msgid "Move {count} item, {size}?"
+msgid_plural "Move {count} items, {size}?"
+msgstr[0] "{count} Element verschieben, {size}?"
+msgstr[1] "{count} Elemente verschieben, {size}?"
+
+msgid "Add a volume or folder to start."
+msgstr "Laufwerk oder Ordner hinzufügen, um zu beginnen."
+
+msgid "Auto units"
+msgstr "Einheiten: automatisch"
+
+msgid "Duplicate groups: {groups}. You can free {wasted}."
+msgstr "Duplikatgruppen: {groups}. Sie können {wasted} freigeben."
+
+msgid "Fast scan"
+msgstr "Schneller Scan"
+
+msgid "Fast scan (Windows only)"
+msgstr "Schneller Scan (nur Windows)"
+
+msgid "Filter the tree, for example size>1GB"
+msgstr "Baum filtern, zum Beispiel size>1GB"
+
+msgid "Folders appear here as they are found."
+msgstr "Ordner erscheinen hier, sobald sie gefunden werden."
+
+msgid "Folders to scan"
+msgstr "Zu scannende Ordner"
+
+msgid "For example size>1GB ext:iso"
+msgstr "Zum Beispiel size>1GB ext:iso"
+
+msgid "Leave out"
+msgstr "Auslassen"
+
+msgid "Nothing can be deleted"
+msgstr "Nichts kann gelöscht werden"
+
+msgid "Nothing can be moved"
+msgstr "Nichts kann verschoben werden"
+
+msgid "Only files matching"
+msgstr "Nur passende Dateien"
+
+msgid "Open {view}"
+msgstr "{view} öffnen"
+
+msgid "Options"
+msgstr "Optionen"
+
+msgid "Parent share"
+msgstr "Anteil am Ordner"
+
+msgid "Preview only, change nothing"
+msgstr "Nur Vorschau, nichts ändern"
+
+msgid "See what uses your disk space"
+msgstr "Sehen Sie, was Ihren Speicherplatz belegt"
+
+msgid "Standard scan"
+msgstr "Normaler Scan"
+
+msgid "Start a scan, or double-click a volume in the sidebar."
+msgstr "Starten Sie einen Scan oder doppelklicken Sie links auf ein Laufwerk."
+
+msgid "Targets"
+msgstr "Ziele"
+
+msgid "Works in the Tree view. Use Find to search everywhere."
+msgstr "Funktioniert in der Baumansicht. Mit „Suchen“ durchsuchen Sie alles."
+
+msgid "{count} files · {wasted} wasted"
+msgstr "{count} Dateien · {wasted} verschwendet"

@@ -105,7 +105,7 @@ def test_top_files_sorted_desc_n_rows(
     assert [tree.node(tab.model.node_at(row)).size for row in range(limit)] == list(
         range(count, count - limit, -1)
     )
-    assert not tab.leaf_only.isEnabled()
+    assert tab.leaf_only.isHidden()
 
 
 def test_folder_toggle_and_leaf_filter_preserve_native_ranking(
@@ -117,7 +117,7 @@ def test_folder_toggle_and_leaf_filter_preserve_native_ranking(
     _set_tree(tab, qtbot, tree)
     with qtbot.waitSignal(tab.ready, timeout=5000):
         tab.kind.setCurrentIndex(tab.kind.findData(api.TopKind.DIRS))
-    assert tab.leaf_only.isEnabled()
+    assert not tab.leaf_only.isHidden()
     assert _paths(tab) == [
         str(root),
         str(root / "branch"),
@@ -129,7 +129,7 @@ def test_folder_toggle_and_leaf_filter_preserve_native_ranking(
     assert _paths(tab) == [str(root / "branch/leaf"), str(root / "other")]
     with qtbot.waitSignal(tab.ready, timeout=5000):
         tab.kind.setCurrentIndex(tab.kind.findData(api.TopKind.FILES))
-    assert not tab.leaf_only.isEnabled()
+    assert tab.leaf_only.isHidden()
     assert _paths(tab) == [
         str(root / "branch/leaf/huge.bin"),
         str(root / "branch/direct.bin"),

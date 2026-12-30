@@ -96,7 +96,7 @@ def test_blocked_items_listed_with_reason(tmp_path: Path, qtbot: QtBot) -> None:
     assert dialog.plan.blocked
     # Read the plain-text preview label rather than relying on rich-text interpretation of paths.
     labels = [label.text() for label in dialog.findChildren(QLabel)]
-    assert any(str(child) in text and "Ancestor selected" in text for text in labels)
+    assert labels[labels.index(str(child)) + 1] == "Ancestor selected"
     assert child.exists()
 
 

@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QLabel,
     QPushButton,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -113,16 +114,20 @@ class PropertiesDialog(QDialog):
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle(_("Properties"))
-        resize_to_screen(self, 560, 480)
+        resize_to_screen(self, 500, 420)
         self._tree, self._node, self._settings = tree, node, settings
         self._path = tree.path(node)
         self._job = _OwnerJob(object())
         self.values: dict[str, QLabel] = {}
         layout = QVBoxLayout(self)
         self.form = QFormLayout()
+        self.form.setHorizontalSpacing(16)
+        self.form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
         layout.addLayout(self.form)
         self._field("path", _("Full path"), _display_text(self._path))
         self.copy = QPushButton(_("Copy path"), self)
+        self.copy.setAutoDefault(False)
+        self.copy.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self.copy.clicked.connect(self.copy_path)
         self.form.addRow("", self.copy)
         info = tree.node(node)
@@ -143,6 +148,8 @@ class PropertiesDialog(QDialog):
         )
         self._field("files", _("Files"), QLocale().toString(info.files))
         self._field("dirs", _("Folders"), QLocale().toString(info.dirs))
+        for key in ("files", "dirs"):
+            self.form.setRowVisible(self.values[key], bool(info.flags & api.NodeFlags.DIR))
         for key, title, value in (
             ("mtime", _("Modified"), info.mtime),
             ("btime", _("Created"), info.btime),
@@ -165,6 +172,7 @@ class PropertiesDialog(QDialog):
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
+        buttons.button(QDialogButtonBox.StandardButton.Close).setFocus()
         runner.finished.connect(self._owner_ready)
         runner.failed.connect(self._owner_failed)
 
@@ -181,7 +189,9 @@ class PropertiesDialog(QDialog):
         label.setWordWrap(True)
         label.setAccessibleName(title)
         self.values[key] = label
-        self.form.addRow(title, label)
+        caption = QLabel(title, self)
+        caption.setObjectName("muted")
+        self.form.addRow(caption, label)
 
     def _size(self, value: int) -> str:
         return _format_size(value, self._settings.units, self._settings.unit_style)

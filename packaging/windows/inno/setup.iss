@@ -16,6 +16,8 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 ChangesEnvironment=yes
+; Windows keeps showing the old icon after an update until it is told to refresh.
+ChangesAssociations=yes
 SetupIconFile=..\dafree.ico
 UninstallDisplayIcon={app}\DiskAnalyzerFree.exe
 VersionInfoVersion={#FileVersion}
@@ -29,6 +31,9 @@ Source: "{#Bundle}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs cre
 
 [Icons]
 Name: "{userprograms}\Disk Analyzer Free"; Filename: "{app}\DiskAnalyzerFree.exe"
+
+[Run]
+Filename: "{app}\DiskAnalyzerFree.exe"; Description: "{cm:LaunchProgram,Disk Analyzer Free}"; Flags: nowait postinstall skipifsilent
 
 [Code]
 const

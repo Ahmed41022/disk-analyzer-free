@@ -5,16 +5,18 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
-from PySide6.QtCore import QItemSelection, QItemSelectionModel, QLocale, QModelIndex, Qt, Signal
+from PySide6.QtCore import QItemSelection, QItemSelectionModel, QModelIndex, Signal
 from PySide6.QtWidgets import QLabel, QSplitter, QVBoxLayout, QWidget
 
 from dafree import api
-from dafree.gui import _display_text, _format_size, _same_node
+from dafree.gui import _display_text, _same_node
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.delegates.name_delegate import NameIcons
 from dafree.gui.models.tree_model import TreeTableModel
 from dafree.gui.widgets.breadcrumb import Breadcrumb
 from dafree.gui.widgets.context_menu import focused_nodes
+from dafree.gui.widgets.details_panel import DetailsPanel
+from dafree.gui.widgets.empty_state import EmptyState
 from dafree.gui.widgets.tree_table import TreeTableView
 from dafree.i18n import _
 from dafree.paths import AppPaths
@@ -67,6 +69,7 @@ class TreeTab(QWidget):
     propertiesRequested = Signal(object, object)
     contextMenuRequested = Signal(object, object, object)
     nodeSelected = Signal(object, object)
+    newScanRequested = Signal()
 
     def __init__(
         self,
@@ -103,35 +106,40 @@ class TreeTab(QWidget):
         self.breadcrumb = Breadcrumb(self)
         self.breadcrumb.nodeActivated.connect(self.select_node)
         self._layout.addWidget(self.breadcrumb)
-        self.message = QLabel(_("Choose a target to start a scan."), self)
+        self.message = QLabel(self)
         self.message.setWordWrap(True)
+        self.message.hide()
         self._layout.addWidget(self.message)
+        self.empty = EmptyState(self)
+        self.empty.newScanRequested.connect(self.newScanRequested)
+        self._layout.addWidget(self.empty, 1)
         self.splitter = QSplitter(self)
-        self.details = QLabel(_("Select a row to inspect it."), self.splitter)
-        self.details.setObjectName("details")
-        self.details.setTextFormat(Qt.TextFormat.PlainText)
-        self.details.setWordWrap(True)
-        self.details.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeading)
-        self.details.setMinimumWidth(180)
+        self.details = DetailsPanel(self.splitter)
         self.splitter.addWidget(self.details)
         self._layout.addWidget(self.splitter, 1)
+        self._show_table(False)
         runner.finished.connect(self._prepared)
         runner.failed.connect(self._failed)
 
-    def clear(self) -> None:
+    def _show_table(self, visible: bool) -> None:
+        for widget in (self.breadcrumb, self.splitter):
+            widget.setVisible(visible)
+        self.empty.setVisible(not visible)
+
+    def clear(self, *, scanning: bool = False) -> None:
         """Invalidate in-flight results when a new scan changes the node-ID namespace."""
         self._generation += 1
         self._pending = None
         self.tree = self.requested_tree = None
         self.breadcrumb.clear()
-        self.details.setText(_("Select a row to inspect it."))
         if self.table is not None:
             self.table.save_preferences()
             self.table.setParent(None)
             self.table.deleteLater()
             self.table = None
-        self.message.setText(_("Choose a target to start a scan."))
-        self.message.show()
+        self.message.hide()
+        self.empty.set_scanning(scanning)
+        self._show_table(False)
 
     def set_tree(self, tree: api.Tree, *, selected_node: int | None = None) -> None:
         """Coalesce incoming snapshots, retaining sort policy and the focused native path."""
@@ -246,6 +254,7 @@ class TreeTab(QWidget):
             self.splitter.setStretchFactor(0, 4)
             self.splitter.setStretchFactor(1, 1)
             self.splitter.setSizes(sizes)
+            self._show_table(True)
             self.tree = result.view.tree
             self.table.selectionModel().currentChanged.connect(self._selected)
             self.table.propertiesRequested.connect(
@@ -353,16 +362,20 @@ class TreeTab(QWidget):
             if state is not None:
                 self.restore_tree(self.tree, state)
         self.breadcrumb.set_node(self.tree, row[0])
-        self.details.setText(
-            _(
-                "{name}\nSize: {size}\nAllocated: {allocated}\nFiles: {files}\nFolders: {folders}"
-            ).format(
-                name=_display_text(row[4]),
-                size=_format_size(row[5], self._settings.units, self._settings.unit_style),
-                allocated=_format_size(row[6], self._settings.units, self._settings.unit_style),
-                files=QLocale().toString(row[8]),
-                folders=QLocale().toString(row[9]),
-            )
-        )
+        model = self.table.tree_model
+        facts = [
+            (_("Size"), model.display_value(row, ColumnId.SIZE)),
+            (_("Allocated"), model.display_value(row, ColumnId.ALLOC)),
+            (_("Parent share"), model.display_value(row, ColumnId.PCT_PARENT)),
+        ]
+        folder = bool(row[13] & api.NodeFlags.DIR)
+        if folder:
+            facts += [
+                (_("Files"), model.display_value(row, ColumnId.FILES)),
+                (_("Folders"), model.display_value(row, ColumnId.DIRS)),
+            ]
+        facts.append((_("Modified"), model.display_value(row, ColumnId.MTIME)))
+        icon = self._icons.folder(self.palette()) if folder else self._icons.category(row[14])
+        self.details.show_item(_display_text(row[4]), icon, facts)
         if notify:
             self.nodeSelected.emit(self.tree, row[0])

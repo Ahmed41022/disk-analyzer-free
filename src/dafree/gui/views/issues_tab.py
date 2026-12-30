@@ -30,6 +30,8 @@ from PySide6.QtWidgets import (
 from dafree.api.types import IssueKind, ScanIssue
 from dafree.gui import _copy_text, _display_text
 from dafree.gui.controllers.task_runner import TaskRunner
+from dafree.gui.widgets.controls import MessageLabel
+from dafree.gui.widgets.table_style import prepare_table
 from dafree.i18n import _
 
 _EMPTY = QModelIndex()
@@ -179,15 +181,12 @@ class IssuesTab(QWidget):
         self.table.setTabKeyNavigation(False)
         self.table.setAccessibleName(_("Scan issues"))
         self.table.setWordWrap(False)
-        self.table.verticalHeader().hide()
-        self.table.setColumnWidth(0, 140)
+        prepare_table(self.table, "comfortable", first_column=160)
         self.table.setColumnWidth(1, 320)
         self.table.horizontalHeader().setStretchLastSection(True)
         layout.addWidget(self.summary)
         layout.addWidget(self.table, 1)
-        self.message = QLabel("", self)
-        self.message.setTextFormat(Qt.TextFormat.PlainText)
-        self.message.setWordWrap(True)
+        self.message = MessageLabel("", self)
         layout.addWidget(self.message)
         self._runner.finished.connect(self._exported)
         self._runner.failed.connect(self._export_failed)

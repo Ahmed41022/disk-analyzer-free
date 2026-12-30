@@ -190,7 +190,7 @@ class _Studio:
         elif isinstance(page, FindTab):
             self.wait(lambda: page.model.rowCount() > 0)
         elif isinstance(page, DuplicatesTab):
-            page.min_size.setText(str(MEGABYTE))
+            page.min_size.setText("1 MB")
             # Only the photo has real contents; the sparse files would match by size class.
             page.query.setText("ext:jpg")
             self.settle()

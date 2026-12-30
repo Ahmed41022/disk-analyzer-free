@@ -18,13 +18,13 @@ if find_spec("PySide6") is None:
 
 from PySide6.QtCore import QCoreApplication, QEvent, Qt, QTimer
 from PySide6.QtGui import QColor, QIcon, QPalette
-from PySide6.QtWidgets import QApplication, QDockWidget, QMenuBar, QToolBar, QWidget
+from PySide6.QtWidgets import QApplication, QDialog, QDockWidget, QMenuBar, QToolBar, QWidget
 
 from dafree import api
 from dafree.api.testing import MockEntry, MockSpec, make_mock_backend
 from dafree.gui import main_window
 from dafree.gui.main_window import MainWindow
-from dafree.gui.theme import icons, palette
+from dafree.gui.theme import icons, palette, title_bar
 from dafree.gui.theme.palette import DARK, LIGHT, Theme, apply_palette
 from dafree.gui.widgets.view_list import ViewList, ViewStack
 from dafree.settings import Settings
@@ -248,6 +248,43 @@ def test_new_scan_icon_contrasts_with_its_button(
     assert strongest.alpha() > 200
     wanted = QColor(colours.on_accent)
     assert abs(strongest.lightness() - wanted.lightness()) < 12
+
+
+def test_title_bars_use_the_colours_of_the_app(
+    qtbot: QtBot,
+    qapp: QApplication,
+    make_window: WindowFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The main window and dialogs match the bar below, also after a theme change."""
+    values: dict[int, dict[int, int]] = {}
+
+    def record(handle: int, attribute: int, value: int) -> None:
+        values.setdefault(handle, {})[attribute] = value
+
+    def expected(colours: palette.ThemeColours) -> dict[int, int]:
+        bytes_of = [bytes.fromhex(name[1:]) for name in (colours.window, colours.text)]
+        caption, text = (int.from_bytes(value, "little") for value in bytes_of)
+        return {20: int(colours is DARK), 35: caption, 36: text}
+
+    monkeypatch.setattr(title_bar, "_set_attribute", record)
+    apply_palette(qapp, "dark")
+    window = make_window()
+    window._title_bars._enabled = True
+    dialog = QDialog(window)
+    qtbot.addWidget(dialog)
+    dialog.show()
+    with qtbot.waitActive(dialog):
+        dialog.activateWindow()
+    window._title_bars.refresh()
+    handles = {int(widget.winId()) for widget in (window, dialog)}
+    assert set(values) == handles
+    for handle in handles:
+        assert expected(DARK).items() <= values[handle].items()
+    apply_palette(qapp, "light")
+    qapp.processEvents()
+    for handle in handles:
+        assert expected(LIGHT).items() <= values[handle].items()
 
 
 def test_packages_share_the_application_icon() -> None:

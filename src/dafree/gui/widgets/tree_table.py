@@ -25,12 +25,11 @@ from dafree.gui.delegates.percent_delegate import PercentDelegate
 from dafree.gui.delegates.size_delegate import SizeDelegate
 from dafree.gui.models.tree_model import TreeTableModel
 from dafree.gui.widgets.context_menu import selected_nodes
+from dafree.gui.widgets.table_style import align_header, set_density
 from dafree.i18n import _
 from dafree.paths import AppPaths
 from dafree.settings import ColumnId, ColumnSetting, Settings, save_settings
 
-_ROW_HEIGHT = 26
-_COMFORTABLE_HEIGHT = 32
 _MARKER_WIDTH = 3
 _SAVE_DELAY_MS = 250
 _SELECTED = QStyle.StateFlag.State_Selected.value
@@ -95,6 +94,7 @@ class TreeTableView(QTableView):
         vertical.setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
         self.set_row_density(settings.row_density)
         vertical.hide()
+        align_header(self)
         header = self.horizontalHeader()
         header.setSectionsMovable(True)
         header.setStretchLastSection(False)
@@ -187,9 +187,7 @@ class TreeTableView(QTableView):
 
     def set_row_density(self, density: Literal["compact", "comfortable"]) -> None:
         """Change one default section height without allocating per-row header state."""
-        self.verticalHeader().setDefaultSectionSize(
-            _ROW_HEIGHT if density == "compact" else _COMFORTABLE_HEIGHT
-        )
+        set_density(self, density)
 
     def save_preferences(self) -> None:
         """Flush a pending application-settings save, including when the table closes."""

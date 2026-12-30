@@ -8,9 +8,16 @@ installing it.
 
 ## Windows
 
-Use the MSI for a per-user installation or the setup executable for the
-interactive installer. The setup executable offers an optional task to add
-`dafree` to PATH. Open a new terminal after enabling that task.
+Most people should use the setup executable (`-setup.exe`). Its last page can start
+the app. It also offers an optional task to add `dafree` to PATH. Open a new terminal
+after enabling that task.
+
+The MSI is for managed computers and unattended installations. It has no pages of its
+own, so its progress window closes without a message. Then open **Disk Analyzer Free**
+from the Start menu.
+
+Use one of the two. They install into separate folders, so using both leaves two copies
+of the app and two entries in **Installed apps**.
 
 The portable ZIP contains both launchers and `portable.txt`. Extract the
 complete ZIP into a writable folder. See [Portable mode](portable.md) for

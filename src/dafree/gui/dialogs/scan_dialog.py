@@ -40,6 +40,7 @@ from dafree import api
 from dafree.gui import _display_text
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.geometry import resize_to_screen
+from dafree.gui.widgets.controls import MessageLabel, indent_number
 from dafree.gui.widgets.volume_list import VolumeList
 from dafree.i18n import _
 from dafree.paths import AppPaths, active_paths
@@ -84,6 +85,12 @@ def _relaunch_elevated(targets: list[str]) -> None:
     api.platform.relaunch_elevated(["-c", _GUI_RELAUNCH, sys.executable, *targets])
 
 
+def _heading(text: str, parent: QWidget) -> QLabel:
+    label = QLabel(text, parent)
+    label.setObjectName("heading")
+    return label
+
+
 class ScanDialog(QDialog):
     """Build a scan request; metadata validation and volume discovery use a shared runner."""
 
@@ -101,7 +108,7 @@ class ScanDialog(QDialog):
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle(_("New scan"))
-        resize_to_screen(self, 650, 700)
+        resize_to_screen(self, 620, 540)
         self._settings, self._runner, self._paths = settings, runner, paths
         self._owner = object()
         self._pending: set[str] = set()
@@ -109,22 +116,24 @@ class ScanDialog(QDialog):
         self.request: api.ScanRequest | None = None
         self._defaults = deepcopy(settings.default_scan)
         outer = QVBoxLayout(self)
-        body = QWidget(self)
-        layout = QVBoxLayout(body)
-        layout.setContentsMargins(0, 0, 0, 0)
-        scroll = QScrollArea(self)
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.Shape.NoFrame)
-        scroll.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        scroll.setWidget(body)
-        outer.addWidget(scroll, 1)
+        self.pages = QTabWidget(self)
+        self.pages.setAccessibleName(_("New scan"))
+        outer.addWidget(self.pages, 1)
+        layout = self._page(_("Targets"))
+        layout.addWidget(_heading(_("Volumes"), self))
         self.volumes = VolumeList(settings, runner, self, provider=volume_provider)
         self.volumes.list.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.volumes.targetRequested.connect(self.add_target)
         layout.addWidget(self.volumes, 1)
         self.add_volumes = QPushButton(_("Add selected volumes"), self)
         self.add_volumes.clicked.connect(self._add_volumes)
-        layout.addWidget(self.add_volumes)
+        layout.addWidget(self.add_volumes, 0, Qt.AlignmentFlag.AlignLeading)
+        layout.addSpacing(8)
+        layout.addWidget(_heading(_("Folders to scan"), self))
+        self._build_target_controls(layout)
+        self.hint = MessageLabel(_("Add a volume or folder to start."), self)
+        self.hint.setObjectName("muted")
+        layout.addWidget(self.hint)
         self.targets = QListWidget(self)
         self.targets.setAccessibleName(_("Scan targets"))
         self.targets.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
@@ -135,8 +144,8 @@ class ScanDialog(QDialog):
             # Some platform styles need more room for their scroll bars.
             view.ensurePolished()
             view.setMinimumHeight(max(_LIST_HEIGHT, view.minimumSizeHint().height()))
-        self._build_target_controls(layout)
-        self._build_options(layout, elevation_provider)
+        layout.addWidget(self.remove, 0, Qt.AlignmentFlag.AlignLeading)
+        self._build_options(self._page(_("Options")), elevation_provider)
         self.error = QLabel("", self)
         self.error.setTextFormat(Qt.TextFormat.PlainText)
         self.error.setWordWrap(True)
@@ -147,6 +156,8 @@ class ScanDialog(QDialog):
         self.start = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
         self.start.setText(_("Start scan"))
         self.start.setDefault(True)
+        self.buttons.addButton(self.restart, QDialogButtonBox.ButtonRole.ResetRole)
+        self.restart.setVisible(self._offer_restart)
         self.buttons.accepted.connect(self.accept)
         self.buttons.rejected.connect(self.reject)
         outer.addWidget(self.buttons)
@@ -159,6 +170,18 @@ class ScanDialog(QDialog):
             self.add_target(target)
         self._update_start()
         self.volumes.refresh()
+
+    def _page(self, title: str) -> QVBoxLayout:
+        body = QWidget(self.pages)
+        layout = QVBoxLayout(body)
+        layout.setContentsMargins(0, 10, 0, 0)
+        scroll = QScrollArea(self.pages)
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        scroll.setWidget(body)
+        self.pages.addTab(scroll, title)
+        return layout
 
     def _build_target_controls(self, layout: QVBoxLayout) -> None:
         row = QHBoxLayout()
@@ -176,7 +199,6 @@ class ScanDialog(QDialog):
         row.addWidget(self.add_folder)
         self.remove = QPushButton(_("Remove targets"), self)
         self.remove.clicked.connect(self._remove_targets)
-        row.addWidget(self.remove)
         layout.addLayout(row)
         for button in (self.add_path, self.add_folder, self.remove):
             button.setAutoDefault(False)
@@ -186,7 +208,10 @@ class ScanDialog(QDialog):
     ) -> None:
         options = self._defaults
         form = QFormLayout()
+        form.setHorizontalSpacing(16)
+        form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.FieldsStayAtSizeHint)
         self.threads = QDoubleSpinBox(self)
+        indent_number(self.threads)
         self.threads.setDecimals(0)
         self.threads.setRange(0, _MAX_THREADS)
         self.threads.setSpecialValueText(_("Auto"))
@@ -194,9 +219,9 @@ class ScanDialog(QDialog):
         form.addRow(_("Threads"), self.threads)
         self.mode = QComboBox(self)
         self.mode.addItem(_("Auto"), api.ScanMode.AUTO)
-        self.mode.addItem(_("Walk"), api.ScanMode.WALK)
+        self.mode.addItem(_("Standard scan"), api.ScanMode.WALK)
         if _WINDOWS:
-            self.mode.addItem(_("MFT"), api.ScanMode.MFT)
+            self.mode.addItem(_("Fast scan"), api.ScanMode.MFT)
         self.mode.setCurrentIndex(max(0, self.mode.findData(options.mode)))
         form.addRow(_("Mode"), self.mode)
         self.follow_symlinks = QCheckBox(_("Follow symbolic links"), self)
@@ -208,8 +233,22 @@ class ScanDialog(QDialog):
         self.system = QCheckBox(_("Exclude system entries"), self)
         self.system.setChecked(options.exclude.system)
         for checkbox in (self.follow_symlinks, self.cross_filesystems, self.hidden, self.system):
-            form.addRow(checkbox)
+            form.addRow("", checkbox)
         layout.addLayout(form)
+        self._build_exclusions(layout, options)
+        self.restart = QPushButton(_("Restart as administrator"), self)
+        known_elevated: bool | None = None
+        if _WINDOWS:
+            with suppress(api.Unsupported):
+                known_elevated = (elevation_provider or api.platform.is_elevated)()
+        self._offer_restart = _WINDOWS and known_elevated is not True
+        self._can_restart = known_elevated is False
+        self.restart.setEnabled(self._can_restart)
+        if known_elevated is None:
+            self.restart.setToolTip(_("Administrator status is unavailable."))
+        self.restart.clicked.connect(self._restart)
+
+    def _build_exclusions(self, layout: QVBoxLayout, options: ScanOptionsModel) -> None:
         self.exclusions = QTabWidget(self)
         self.globs = QPlainTextEdit(self)
         self.exclude_paths = QPlainTextEdit(self)
@@ -223,20 +262,10 @@ class ScanDialog(QDialog):
             editor.setTabChangesFocus(True)
         self.exclusions.addTab(self.globs, _("Globs"))
         self.exclusions.addTab(self.exclude_paths, _("Paths"))
-        self.exclusions.setMaximumHeight(130)
-        layout.addWidget(self.exclusions)
-        self.restart = QPushButton(_("Restart as administrator"), self)
-        known_elevated: bool | None = None
-        if _WINDOWS:
-            with suppress(api.Unsupported):
-                known_elevated = (elevation_provider or api.platform.is_elevated)()
-        self.restart.setVisible(_WINDOWS and known_elevated is not True)
-        self._can_restart = known_elevated is False
-        self.restart.setEnabled(self._can_restart)
-        if known_elevated is None:
-            self.restart.setToolTip(_("Administrator status is unavailable."))
-        self.restart.clicked.connect(self._restart)
-        layout.addWidget(self.restart)
+        self.exclusions.setMinimumHeight(120)
+        layout.addSpacing(8)
+        layout.addWidget(_heading(_("Leave out"), self))
+        layout.addWidget(self.exclusions, 1)
 
     def target_paths(self) -> list[str]:
         """Return raw paths from opaque metadata, never from displayed QString text."""
@@ -285,6 +314,7 @@ class ScanDialog(QDialog):
             self._update_start()
 
     def _update_start(self) -> None:
+        self.hint.setText("" if self.targets.count() else _("Add a volume or folder to start."))
         self.start.setEnabled(self.targets.count() > 0 and not self._pending)
         self.restart.setEnabled(self._can_restart and not self._pending)
 

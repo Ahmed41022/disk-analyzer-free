@@ -56,11 +56,9 @@ class ProgressPanel(QWidget):
         self.bar.setTextVisible(False)
         controls.addWidget(self.bar, 1)
         self.percent = QLabel(self)
-        self.percent.setTextFormat(Qt.TextFormat.PlainText)
-        controls.addWidget(self.percent)
         self.rate_label = QLabel(self)
         self.elapsed = QLabel(self)
-        for label in (self.rate_label, self.elapsed):
+        for label in (self.percent, self.rate_label, self.elapsed):
             label.setTextFormat(Qt.TextFormat.PlainText)
             label.setObjectName("muted")
             controls.addWidget(label)
@@ -74,6 +72,7 @@ class ProgressPanel(QWidget):
             (self.pause_button, self.pause_action),
             (self.cancel_button, self.cancel_action),
         ):
+            button.setObjectName("outlined")
             button.setDefaultAction(action)
             button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
             button.setAccessibleName(action.text())
@@ -183,6 +182,7 @@ class ProgressPanel(QWidget):
             self._set_metric(self.percent, text + locale.percent())
 
     def _show_rate(self) -> None:
+        self.rate_label.setVisible(self._rate is not None)
         self._set_metric(
             self.rate_label,
             _("Rate: —")

@@ -28,9 +28,10 @@ from PySide6.QtWidgets import (
 from dafree import actions, api
 from dafree import query as query_parser
 from dafree.api.types import ScanIssue
-from dafree.gui import _display_text
+from dafree.gui import _display_text, _editable_size, _format_size
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.widgets.breadcrumb import Breadcrumb
+from dafree.gui.widgets.controls import controls_row
 from dafree.gui.widgets.query_edit import QueryEdit
 from dafree.i18n import _
 from dafree.settings import Settings
@@ -61,6 +62,9 @@ class _DeleteResult:
     skipped_mounts: tuple[str, ...]
 
 
+_SIZE_WIDTH = 110
+
+
 class DuplicatesTab(QWidget):
     """Run staged duplicate searches and delete only freshly verified selections."""
 
@@ -88,7 +92,9 @@ class DuplicatesTab(QWidget):
         self._last_options: api.DupOptions | None = None
         self._pending_plan: _DeletePreflight | None = None
 
-        self.min_size = QLineEdit(str(settings.dupes.min_size), self)
+        self.min_size = QLineEdit(
+            _editable_size(settings.dupes.min_size, settings.unit_style), self
+        )
         self.min_size.setAccessibleName(_("Minimum duplicate size"))
         self.min_size.setPlaceholderText(_("Minimum size in bytes"))
         self.algorithm = QComboBox(self)
@@ -154,13 +160,19 @@ class DuplicatesTab(QWidget):
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
 
-        controls = QHBoxLayout()
-        controls.addWidget(QLabel(_("Minimum size:"), self))
-        controls.addWidget(self.min_size)
-        controls.addWidget(self.algorithm)
-        controls.addWidget(self.verify)
-        controls.addWidget(self.run_button)
-        controls.addWidget(self.cancel_button)
+        self.min_size.setFixedWidth(_SIZE_WIDTH)
+        controls = controls_row(
+            (_("Minimum size:"), self.min_size), (self.algorithm,), (self.verify,)
+        )
+        self.run_button.setObjectName("primary")
+        self.delete_button.setObjectName("danger")
+        search = QHBoxLayout()
+        caption = QLabel(_("Only files matching"), self)
+        caption.setObjectName("muted")
+        search.addWidget(caption)
+        search.addWidget(self.query, 1)
+        search.addWidget(self.run_button)
+        search.addWidget(self.cancel_button)
         selection = QHBoxLayout()
         selection.addWidget(self.rule)
         selection.addWidget(self.folder)
@@ -168,9 +180,9 @@ class DuplicatesTab(QWidget):
         selection.addStretch()
         selection.addWidget(self.delete_button)
         layout = QVBoxLayout(self)
-        layout.addLayout(controls)
-        layout.addWidget(self.query)
         layout.addWidget(self.breadcrumb)
+        layout.addLayout(controls)
+        layout.addLayout(search)
         layout.addWidget(self.message)
         layout.addLayout(selection)
         layout.addWidget(self.results, 1)
@@ -192,6 +204,9 @@ class DuplicatesTab(QWidget):
         self._runner.finished.connect(self._finished)
         self._runner.failed.connect(self._failed)
         self._sync_selection_controls()
+
+    def _size(self, value: int) -> str:
+        return _format_size(value, self._settings.units, self._settings.unit_style)
 
     @property
     def tree(self) -> api.Tree | None:
@@ -411,11 +426,9 @@ class DuplicatesTab(QWidget):
                 )
                 self._render_results()
                 self.message.setText(
-                    _(
-                        "Found {groups} duplicate groups. Reclaimable space is {wasted} bytes."
-                    ).format(
+                    _("Duplicate groups: {groups}. You can free {wasted}.").format(
                         groups=QLocale().toString(len(self._groups)),
-                        wasted=QLocale().toString(result.wasted_bytes),
+                        wasted=self._size(result.wasted_bytes),
                     )
                 )
                 self._sync_selection_controls()
@@ -517,9 +530,9 @@ class DuplicatesTab(QWidget):
                 wasted = group.size * max(0, len(group.files) - 1)
                 parent = QTreeWidgetItem(
                     [
-                        _("{count} files · {wasted} bytes wasted").format(
+                        _("{count} files · {wasted} wasted").format(
                             count=QLocale().toString(len(group.files)),
-                            wasted=QLocale().toString(wasted),
+                            wasted=self._size(wasted),
                         ),
                         _display_text(
                             api.format_size(

@@ -21,6 +21,21 @@ class ShortcutSpec:
     default: QKeySequence
 
 
+def _views() -> tuple[str, ...]:
+    """Name the views that have a number key, in the order of the sidebar."""
+    return (
+        _("Tree"),
+        _("Treemap"),
+        _("Charts"),
+        _("Top"),
+        _("Types"),
+        _("Age"),
+        _("Find"),
+        _("Duplicates"),
+        _("Empty"),
+    )
+
+
 def shortcut_specs() -> tuple[ShortcutSpec, ...]:
     """Build platform-aware defaults after QApplication and gettext initialization."""
     # Qt PortableText's Ctrl maps to Command on Apple platforms, including custom keys.
@@ -43,10 +58,10 @@ def shortcut_specs() -> tuple[ShortcutSpec, ...]:
         *(
             ShortcutSpec(
                 f"switch_tab_{i}",
-                _("Switch to view {number}").format(number=i),
+                _("Open {view}").format(view=view),
                 QKeySequence(f"Ctrl+{i}"),
             )
-            for i in range(1, 10)
+            for i, view in enumerate(_views(), start=1)
         ),
         ShortcutSpec(
             "settings",

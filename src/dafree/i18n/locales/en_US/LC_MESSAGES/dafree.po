@@ -1,4 +1,3 @@
-
 msgid ""
 msgstr ""
 "Project-Id-Version: disk-analyzer-free 0.1.0\n"
@@ -34,7 +33,6 @@ msgstr "Include nested empty folders"
 
 msgid "Zero-byte files"
 msgstr "Zero-byte files"
-
 
 msgid "Expected a closing parenthesis."
 msgstr "Expected a closing parenthesis."
@@ -101,6 +99,7 @@ msgstr "Unknown query field: {field}."
 
 msgid "Unterminated quoted value."
 msgstr "Unterminated quoted value."
+
 msgid "180d–1y"
 msgstr "180d–1y"
 
@@ -213,9 +212,6 @@ msgstr "Charts"
 
 msgid "Checking folder…"
 msgstr "Checking folder…"
-
-msgid "Choose a target to start a scan."
-msgstr "Choose a target to start a scan."
 
 msgid "Choose scan folder"
 msgstr "Choose scan folder"
@@ -509,12 +505,6 @@ msgstr "Loading volumes…"
 msgid "Locations"
 msgstr "Locations"
 
-msgid "MFT"
-msgstr "MFT"
-
-msgid "MFT (Windows only)"
-msgstr "MFT (Windows only)"
-
 msgid "Maximum size (blank for no limit)"
 msgstr "Maximum size (blank for no limit)"
 
@@ -742,9 +732,6 @@ msgstr "Search results"
 msgid "Search text cannot contain a NUL character."
 msgstr "Search text cannot contain a NUL character."
 
-msgid "Select a row to inspect it."
-msgstr "Select a row to inspect it."
-
 msgid "Settings"
 msgstr "Settings"
 
@@ -799,9 +786,6 @@ msgstr "The new report may be incomplete: {error}"
 
 msgid "Theme"
 msgstr "Theme"
-
-msgid "These defaults will be used when duplicate analysis is available."
-msgstr "These defaults will be used when duplicate analysis is available."
 
 msgid "Threads"
 msgstr "Threads"
@@ -864,9 +848,6 @@ msgstr "Volume"
 
 msgid "Volumes"
 msgstr "Volumes"
-
-msgid "Walk"
-msgstr "Walk"
 
 msgid "XXH3 128"
 msgstr "XXH3 128"
@@ -952,20 +933,6 @@ msgstr "{label} ({mount})"
 #, python-brace-format
 msgid "{mount}: {capacity}"
 msgstr "{mount}: {capacity}"
-
-#, python-brace-format
-msgid ""
-"{name}\n"
-"Size: {size}\n"
-"Allocated: {allocated}\n"
-"Files: {files}\n"
-"Folders: {folders}"
-msgstr ""
-"{name}\n"
-"Size: {size}\n"
-"Allocated: {allocated}\n"
-"Files: {files}\n"
-"Folders: {folders}"
 
 #, python-brace-format
 msgid "{name}, {kind}, {size}, {percent} of parent"
@@ -1348,136 +1315,186 @@ msgstr "Use current scan"
 
 msgid "Apply keep rule"
 msgstr "Apply keep rule"
+
 msgid "Cancelling duplicate operation…"
 msgstr "Cancelling duplicate operation…"
+
 msgid "Choose a completed live scan."
 msgstr "Choose a completed live scan."
+
 msgid "Choose folder to keep files from"
 msgstr "Choose folder to keep files from"
+
 msgid "Choose folder…"
 msgstr "Choose folder…"
+
 msgid "Collecting candidates"
 msgstr "Collecting candidates"
+
 msgid "Comparing samples"
 msgstr "Comparing samples"
+
 msgid "Cancelled before moving files to Trash."
 msgstr "Cancelled before moving files to Trash."
+
 msgid "Delete selected to Trash…"
 msgstr "Delete selected to Trash…"
+
 msgid "Duplicate group and file"
 msgstr "Duplicate group and file"
+
 msgid "Duplicate groups"
 msgstr "Duplicate groups"
+
 msgid "Duplicate hash algorithm"
 msgstr "Duplicate hash algorithm"
+
 msgid "Duplicate operation cancelled."
 msgstr "Duplicate operation cancelled."
+
 #, python-brace-format
 msgid "Duplicate operation failed: {error}"
 msgstr "Duplicate operation failed: {error}"
+
 msgid "Duplicate search cancelled."
 msgstr "Duplicate search cancelled."
+
 msgid "Duplicate search query"
 msgstr "Duplicate search query"
+
 msgid "Find duplicates"
 msgstr "Find duplicates"
+
 msgid "Finishing"
 msgstr "Finishing"
-#, python-brace-format
-msgid "Found {groups} duplicate groups. Reclaimable space is {wasted} bytes."
-msgstr "Found {groups} duplicate groups. Reclaimable space is {wasted} bytes."
+
 msgid "Hashing files"
 msgstr "Hashing files"
+
 #, python-brace-format
 msgid "Invalid duplicate search options: {error}"
 msgstr "Invalid duplicate search options: {error}"
+
 msgid "Keep at least one file in every duplicate group."
 msgstr "Keep at least one file in every duplicate group."
+
 msgid "Keep files in folder"
 msgstr "Keep files in folder"
+
 msgid "Keep files outside folder"
 msgstr "Keep files outside folder"
+
 msgid "Keep longest path"
 msgstr "Keep longest path"
+
 msgid "Keep newest"
 msgstr "Keep newest"
+
 msgid "Keep oldest"
 msgstr "Keep oldest"
+
 msgid "Keep rule"
 msgstr "Keep rule"
+
 msgid "Keep rule applied. Review selected files before deleting."
 msgstr "Keep rule applied. Review selected files before deleting."
+
 #, python-brace-format
 msgid "Keep rule could not be applied: {error}"
 msgstr "Keep rule could not be applied: {error}"
+
 msgid "Keep shortest path"
 msgstr "Keep shortest path"
+
 msgid "Minimum duplicate size"
 msgstr "Minimum duplicate size"
+
 msgid "Minimum size in bytes"
 msgstr "Minimum size in bytes"
+
 msgid "Minimum size:"
 msgstr "Minimum size:"
+
 msgid "Move duplicates to Trash?"
 msgstr "Move duplicates to Trash?"
+
 msgid "Move to Trash"
 msgstr "Move to Trash"
+
 #, python-brace-format
 msgid "Moved {count} files. Some paths were blocked or skipped.\n{details}"
 msgstr "Moved {count} files. Some paths were blocked or skipped.\n{details}"
+
 #, python-brace-format
 msgid "Moved {count} selected files to Trash. Find duplicates again to refresh."
 msgstr "Moved {count} selected files to Trash. Find duplicates again to refresh."
+
 msgid "Moving verified files to Trash… This step cannot be cancelled."
 msgstr "Moving verified files to Trash… This step cannot be cancelled."
+
 msgid "No"
 msgstr "No"
+
 msgid "Options changed. Find duplicates again."
 msgstr "Options changed. Find duplicates again."
+
 msgid "Preparing protected delete plan and verifying selected groups…"
 msgstr "Preparing protected delete plan and verifying selected groups…"
+
 #, python-brace-format
 msgid "Protected delete plan blocked selected paths: {reasons}"
 msgstr "Protected delete plan blocked selected paths: {reasons}"
+
 msgid "Ready to find duplicates in this completed scan."
 msgstr "Ready to find duplicates in this completed scan."
+
 msgid "Ready to find duplicates in this scope."
 msgstr "Ready to find duplicates in this scope."
+
 msgid "Rechecking verified groups before moving files to Trash…"
 msgstr "Rechecking verified groups before moving files to Trash…"
+
 msgid "Search options expired. The Trash action was cancelled."
 msgstr "Search options expired. The Trash action was cancelled."
+
 msgid "The protected plan no longer matches the selected files."
 msgstr "The protected plan no longer matches the selected files."
+
 msgid "The scan changed. The Trash action was cancelled."
 msgstr "The scan changed. The Trash action was cancelled."
+
 msgid "The selected files changed. The Trash action was cancelled."
 msgstr "The selected files changed. The Trash action was cancelled."
+
 msgid "Verification changed after confirmation. The Trash action was cancelled."
 msgstr "Verification changed after confirmation. The Trash action was cancelled."
+
 msgid "Verification found a changed group or keeper. Nothing was deleted."
 msgstr "Verification found a changed group or keeper. Nothing was deleted."
+
 msgid "Verified duplicates will be moved to Trash. Review the protected plan paths below."
 msgstr "Verified duplicates will be moved to Trash. Review the protected plan paths below."
+
 msgid "Verifying matching bytes"
 msgstr "Verifying matching bytes"
+
 msgid "Wasted bytes"
 msgstr "Wasted bytes"
+
 msgid "plan did not include every selected path"
 msgstr "plan did not include every selected path"
-#, python-brace-format
-msgid "{count} files · {wasted} bytes wasted"
-msgstr "{count} files · {wasted} bytes wasted"
+
 #, python-brace-format
 msgid "{processed} of {total}"
 msgstr "{processed} of {total}"
+
 #, python-brace-format
 msgid "{stage}: {counts}"
 msgstr "{stage}: {counts}"
+
 #, python-brace-format
 msgid "…and {count} more paths"
 msgstr "…and {count} more paths"
-
 
 msgid "Ancestor selected"
 msgstr "Ancestor selected"
@@ -1515,9 +1532,6 @@ msgstr "Delete permanently…"
 
 msgid "Destination exists"
 msgstr "Destination exists"
-
-msgid "Dry run"
-msgstr "Dry run"
 
 #, python-brace-format
 msgid "Dry run checked {count} items."
@@ -1601,10 +1615,6 @@ msgstr "Wrote {path}"
 #, python-brace-format
 msgid "and {count} more"
 msgstr "and {count} more"
-
-#, python-brace-format
-msgid "{items} items, {bytes} ({files} files)"
-msgstr "{items} items, {bytes} ({files} files)"
 
 msgid "An incomplete scan cannot be refreshed."
 msgstr "An incomplete scan cannot be refreshed."
@@ -1940,14 +1950,87 @@ msgstr "Free and open source software under the MIT License.\n\nThe app uses Qt 
 msgid "{caption}: {value}"
 msgstr "{caption}: {value}"
 
-msgid "Filter files and folders, for example size>1GB"
-msgstr "Filter files and folders, for example size>1GB"
-
 msgid "Menu"
 msgstr "Menu"
 
 msgid "Open menu"
 msgstr "Open menu"
 
-msgid "Switch to view {number}"
-msgstr "Switch to view {number}"
+msgid "Delete {count} item, {size}?"
+msgid_plural "Delete {count} items, {size}?"
+msgstr[0] "Delete {count} item, {size}?"
+msgstr[1] "Delete {count} items, {size}?"
+
+msgid "Move {count} item, {size}?"
+msgid_plural "Move {count} items, {size}?"
+msgstr[0] "Move {count} item, {size}?"
+msgstr[1] "Move {count} items, {size}?"
+
+msgid "Add a volume or folder to start."
+msgstr "Add a volume or folder to start."
+
+msgid "Auto units"
+msgstr "Auto units"
+
+msgid "Duplicate groups: {groups}. You can free {wasted}."
+msgstr "Duplicate groups: {groups}. You can free {wasted}."
+
+msgid "Fast scan"
+msgstr "Fast scan"
+
+msgid "Fast scan (Windows only)"
+msgstr "Fast scan (Windows only)"
+
+msgid "Filter the tree, for example size>1GB"
+msgstr "Filter the tree, for example size>1GB"
+
+msgid "Folders appear here as they are found."
+msgstr "Folders appear here as they are found."
+
+msgid "Folders to scan"
+msgstr "Folders to scan"
+
+msgid "For example size>1GB ext:iso"
+msgstr "For example size>1GB ext:iso"
+
+msgid "Leave out"
+msgstr "Leave out"
+
+msgid "Nothing can be deleted"
+msgstr "Nothing can be deleted"
+
+msgid "Nothing can be moved"
+msgstr "Nothing can be moved"
+
+msgid "Only files matching"
+msgstr "Only files matching"
+
+msgid "Open {view}"
+msgstr "Open {view}"
+
+msgid "Options"
+msgstr "Options"
+
+msgid "Parent share"
+msgstr "Parent share"
+
+msgid "Preview only, change nothing"
+msgstr "Preview only, change nothing"
+
+msgid "See what uses your disk space"
+msgstr "See what uses your disk space"
+
+msgid "Standard scan"
+msgstr "Standard scan"
+
+msgid "Start a scan, or double-click a volume in the sidebar."
+msgstr "Start a scan, or double-click a volume in the sidebar."
+
+msgid "Targets"
+msgstr "Targets"
+
+msgid "Works in the Tree view. Use Find to search everywhere."
+msgstr "Works in the Tree view. Use Find to search everywhere."
+
+msgid "{count} files · {wasted} wasted"
+msgstr "{count} files · {wasted} wasted"

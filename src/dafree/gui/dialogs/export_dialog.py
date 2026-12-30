@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 
 from dafree import api
 from dafree.gui.controllers.task_runner import TaskRunner
+from dafree.gui.widgets.controls import indent_number
 from dafree.i18n import _
 from dafree.report.export import ExportFormat, ExportOptions, write_export
 
@@ -97,6 +98,7 @@ class ExportDialog(QDialog):
         form.addRow(_("Scope"), self.scope_combo)
 
         self.depth_spin = QSpinBox(self)
+        indent_number(self.depth_spin)
         self.depth_spin.setObjectName("export.depth")
         self.depth_spin.setRange(-1, 65535)
         self.depth_spin.setSpecialValueText(_("Default"))

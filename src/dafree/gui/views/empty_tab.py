@@ -6,7 +6,6 @@ from PySide6.QtCore import QLocale, QModelIndex, QPoint, Qt, Signal
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
-    QHBoxLayout,
     QLabel,
     QTableView,
     QVBoxLayout,
@@ -19,6 +18,8 @@ from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.models.list_models import NodeListModel
 from dafree.gui.widgets.breadcrumb import Breadcrumb
 from dafree.gui.widgets.context_menu import focused_nodes, selected_nodes
+from dafree.gui.widgets.controls import controls_row
+from dafree.gui.widgets.table_style import NAME_WIDTH, prepare_table
 from dafree.i18n import _
 from dafree.settings import Settings
 
@@ -64,19 +65,15 @@ class EmptyTab(QWidget):
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setAlternatingRowColors(True)
         self.table.setWordWrap(False)
-        self.table.verticalHeader().hide()
+        prepare_table(self.table, settings.row_density, first_column=NAME_WIDTH)
         self.table.horizontalHeader().setStretchLastSection(True)
         self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self._context_menu)
         self.table.activated.connect(self._activate)
-        controls = QHBoxLayout()
-        controls.addWidget(self.dirs)
-        controls.addWidget(self.zero_files)
-        controls.addWidget(self.all_levels)
-        controls.addStretch()
+        controls = controls_row((self.dirs,), (self.zero_files,), (self.all_levels,))
         layout = QVBoxLayout(self)
-        layout.addLayout(controls)
         layout.addWidget(self.breadcrumb)
+        layout.addLayout(controls)
         layout.addWidget(self.message)
         layout.addWidget(self.table, 1)
         self.dirs.toggled.connect(self.all_levels.setEnabled)

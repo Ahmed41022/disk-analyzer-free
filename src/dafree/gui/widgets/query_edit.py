@@ -13,6 +13,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QLineEdit, QStyle, QStyleOptionFrame, QWidget
 
 from dafree import query
+from dafree.gui.theme.palette import colours_of
 from dafree.i18n import _
 
 
@@ -46,10 +47,14 @@ class QueryEdit(QLineEdit):
         self._timer.setInterval(250)
         self._timer.timeout.connect(self._parse)
         self.textChanged.connect(self._changed)
-        self.setPlaceholderText(_("Filter files and folders, for example size>1GB"))
+        self.setPlaceholderText(_("For example size>1GB ext:iso"))
         self.setAccessibleName(_("Search"))
         self.setToolTip(_search_hint())
         self.cursorPositionChanged.connect(lambda old, new: self.update())
+
+    def explain(self, reason: str | None) -> None:
+        """Say why the field is disabled, or show how to write a query again."""
+        self.setToolTip(reason or _search_hint())
 
     @property
     def error_span(self) -> tuple[int, int] | None:
@@ -122,6 +127,6 @@ class QueryEdit(QLineEdit):
             step += 1
         painter = QPainter(self)
         painter.setClipRect(rectangle)
-        painter.setPen(QPen(QColor("#d32f2f"), 1.2))
+        painter.setPen(QPen(QColor(colours_of(self.palette()).danger), 1.2))
         painter.drawPath(path)
         painter.end()

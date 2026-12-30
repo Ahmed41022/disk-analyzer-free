@@ -10,6 +10,7 @@ from PySide6.QtCore import QAbstractTableModel, QModelIndex, QObject, QPersisten
 
 from dafree import api
 from dafree.gui import _display_text, _format_size
+from dafree.gui.widgets.table_style import NUMBER
 from dafree.i18n import _
 from dafree.settings import Settings
 
@@ -140,8 +141,10 @@ class NodeListModel(QAbstractTableModel):
 
     def headerData(
         self, section: int, orientation: Qt.Orientation, role: int = Qt.ItemDataRole.DisplayRole
-    ) -> str | None:
+    ) -> str | int | None:
         """Translate logical column headers using the current application locale."""
+        if orientation == Qt.Orientation.Horizontal and role == _ALIGNMENT and section in (1, 2):
+            return NUMBER
         if orientation != Qt.Orientation.Horizontal or role != _DISPLAY:
             return None
         labels = (_("Name"), _("Size"), _("Allocated"), _("Path"))

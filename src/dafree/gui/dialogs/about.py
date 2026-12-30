@@ -5,7 +5,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt, QUrl, qVersion
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import QMessageBox, QWidget
+from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
 
 from dafree import api
 from dafree.i18n import _
@@ -34,6 +34,7 @@ class AboutDialog(QMessageBox):
         self.setObjectName("dialog.about")
         self.setWindowTitle(_("About Disk Analyzer Free"))
         self.setTextFormat(Qt.TextFormat.PlainText)
+        self.setIconPixmap(QApplication.windowIcon().pixmap(64, 64))
         self.setText(_("Disk Analyzer Free {version}").format(version=api.__version__))
         self.setInformativeText(
             _(

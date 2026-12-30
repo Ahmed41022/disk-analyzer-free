@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QComboBox,
-    QFormLayout,
     QLabel,
     QScrollArea,
     QSplitter,
@@ -21,6 +20,7 @@ from dafree.gui import _display_text, _same_node
 from dafree.gui.controllers.task_runner import TaskRunner
 from dafree.gui.widgets.bar_chart import BarChart
 from dafree.gui.widgets.breadcrumb import Breadcrumb
+from dafree.gui.widgets.controls import controls_row
 from dafree.gui.widgets.pie_chart import PieChart
 from dafree.i18n import _
 from dafree.settings import Settings
@@ -64,17 +64,16 @@ class ChartsTab(QWidget):
             (_("Categories by size"), ChartKind.CATEGORY_BY_SIZE),
         ):
             self.kind.addItem(label, kind)
-        form = QFormLayout()
-        form.addRow(_("Chart metric"), self.kind)
-        layout.addLayout(form)
         self.breadcrumb = Breadcrumb(self, allow_synthetic_root=True)
         self.breadcrumb.nodeActivated.connect(self._activate)
         layout.addWidget(self.breadcrumb)
+        layout.addLayout(controls_row((_("Chart metric"), self.kind)))
         self.message = QLabel(_("Choose a target to scan."), self)
         self.message.setTextFormat(Qt.TextFormat.PlainText)
         self.message.setWordWrap(True)
         layout.addWidget(self.message)
         scroll = QScrollArea(self)
+        scroll.setObjectName("chart")
         scroll.setWidgetResizable(True)
         scroll.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         splitter = QSplitter(Qt.Orientation.Horizontal, scroll)
