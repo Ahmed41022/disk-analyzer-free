@@ -4,9 +4,9 @@ Save a scan now and compare it with a later one to find out where your space wen
 
 ## Save a snapshot
 
-After a scan, choose **File → Save snapshot…**. A `.dafsnap` file holds the names, sizes and dates from the scan, but no file contents. Anyone who can open the file can read your file names, so share it with care.
+After a scan, choose **Menu → Save snapshot…**. A `.dafsnap` file holds the names, sizes and dates from the scan, but no file contents. Anyone who can open the file can read your file names, so share it with care.
 
-**File → Open snapshot…** opens a saved scan in its own view. You can browse and filter it, but not delete anything through it, because it describes the past.
+**Menu → Open snapshot…** opens a saved scan in its own view. You can browse and filter it, but not delete anything through it, because it describes the past.
 
 ## Compare
 

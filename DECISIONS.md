@@ -2,6 +2,29 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0138 — 2026-12-30 — Put all window controls into one bar
+
+**Question**
+
+Do the menu row, the toolbar and the separate Settings button belong together?
+
+**Choice**
+
+One bar holds New scan, Refresh, the search field, the size units, Settings and a menu button. The
+menu contains the commands of the File and Help menus and opens with `F10`. Pause and Cancel are only
+beside the progress bar. macOS keeps its menu bar and has no menu button.
+
+**Reasoning**
+
+A whole row held two small menus. Settings was the only small button with text. Pause and Cancel
+were there twice, and one pair was always disabled without a scan. The product owner found the bar
+inconsistent and chose this layout from a drawing in the real window.
+
+**Alternatives**
+
+- Keep both rows and move Settings into the File menu. The empty row would remain.
+- Use the menu button on macOS too. It would break the conventions of the system.
+
 ## D-0137 — 2026-12-30 — Use neutral greys, a blue accent and the "Drive bars" icon
 
 **Question**

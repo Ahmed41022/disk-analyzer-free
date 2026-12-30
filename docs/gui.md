@@ -82,6 +82,9 @@ Clicking a chevron also toggles expansion, with mirrored controls
 and hit regions in RTL. Accessible row descriptions include type, size, and
 percentage without exposing internal numeric IDs.
 
+One bar at the top holds **New scan**, **Refresh**, the search field, the size units,
+**Settings** and the menu. The guides write **Menu** for the button with three lines.
+macOS shows the same commands as **File** and **Help** at the top of the screen.
 The main window has a sidebar with the views, volumes, recent scans and snapshots.
 Cards above the open view show the total size, file and folder counts, and the
 largest folder directly inside the scanned locations. The counts update during a
@@ -123,7 +126,7 @@ hard links that also have names outside the refreshed folder.
 
 ## Export reports
 
-Open **File → Export** on a completed scan or a saved scan. Choose CSV, JSON,
+Open **Menu → Export** on a completed scan or a saved scan. Choose CSV, JSON,
 HTML, or PDF and export the whole scan or one selected row. Use the depth
 field for CSV or JSON traversal or the HTML treemap. Clear **Include files**
 to omit individual file entries while retaining scan totals. The Excel option
@@ -132,8 +135,8 @@ while it writes the file and offers **Open file** when it finishes.
 
 ## Saved scans
 
-After a live scan finishes, use **File → Save snapshot** to save it as a new
-`.dafsnap` file. **File → Open snapshot** opens a saved scan in a separate Tree
+After a live scan finishes, use **Menu → Save snapshot** to save it as a new
+`.dafsnap` file. **Menu → Open snapshot** opens a saved scan in a separate Tree
 view and keeps the live result available. Opening another snapshot replaces that
 view. The sidebar lists files in the app's snapshot directory and those opened
 or saved during the current session. Save and selector actions have the
@@ -214,8 +217,7 @@ During a scan, the progress panel shows the elapsed time, current path, and
 files/second smoothed with an EMA (alpha 0.3). It closes after a complete scan and
 stays open after a cancelled or failed one. Long paths
 are middle-elided; their complete diagnostic text remains in the tooltip and
-accessible name. Pause/Resume and Cancel share the toolbar actions, so either
-location controls the same scan. Cancel is immediate and needs no confirmation
+accessible name. Pause/Resume and Cancel stand beside the progress bar and are visible only during a scan. Cancel is immediate and needs no confirmation
 because scanning is read-only; partial results remain available on completion.
 
 Walk scans show an indeterminate bar. A supplied native total enables bounded

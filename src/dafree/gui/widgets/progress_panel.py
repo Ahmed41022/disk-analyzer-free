@@ -75,7 +75,7 @@ class ProgressPanel(QWidget):
             (self.cancel_button, self.cancel_action),
         ):
             button.setDefaultAction(action)
-            button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+            button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
             button.setAccessibleName(action.text())
             controls.addWidget(button)
         layout.addLayout(controls)

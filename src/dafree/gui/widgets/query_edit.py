@@ -46,7 +46,7 @@ class QueryEdit(QLineEdit):
         self._timer.setInterval(250)
         self._timer.timeout.connect(self._parse)
         self.textChanged.connect(self._changed)
-        self.setPlaceholderText(_("Search"))
+        self.setPlaceholderText(_("Filter files and folders, for example size>1GB"))
         self.setAccessibleName(_("Search"))
         self.setToolTip(_search_hint())
         self.cursorPositionChanged.connect(lambda old, new: self.update())

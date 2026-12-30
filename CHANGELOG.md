@@ -6,11 +6,11 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Changed
 
-- Gave the desktop app a new look: neutral light and dark colours with a blue accent, a sidebar that opens the views, cards with the totals and the largest folder, drawn icons, slimmer percentage bars and taller rows. **Settings** still offers compact rows.
+- Gave the desktop app a new look: neutral light and dark colours with a blue accent, a sidebar that opens the views, cards with the totals and the largest folder, one bar at the top with a single menu, drawn icons, slimmer percentage bars and taller rows. **Settings** still offers compact rows.
 
 - Replaced the application icon. Windows and macOS packages, which used a generic icon, now have it too.
 
-- Added an About window with the version and licenses, and a link to the user guide in the new Help menu.
+- Added an About window with the version and licenses, and a link to the user guide in the menu.
 
 - Added a user guide with screenshots, an architecture overview and a Python API reference, and brought the README up to date.
 

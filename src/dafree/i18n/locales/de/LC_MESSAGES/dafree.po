@@ -780,9 +780,6 @@ msgid "Start scan"
 msgstr "Scan starten"
 
 #, python-brace-format
-msgid "Switch to tab {number}"
-msgstr "Zu Tab {number} wechseln"
-
 msgid "Symbolic link"
 msgstr "Symbolischer Link"
 
@@ -1950,3 +1947,15 @@ msgstr "Freie und quelloffene Software unter der MIT-Lizenz.\n\nDie App verwende
 
 msgid "{caption}: {value}"
 msgstr "{caption}: {value}"
+
+msgid "Filter files and folders, for example size>1GB"
+msgstr "Dateien und Ordner filtern, zum Beispiel size>1GB"
+
+msgid "Menu"
+msgstr "Menü"
+
+msgid "Open menu"
+msgstr "Menü öffnen"
+
+msgid "Switch to view {number}"
+msgstr "Zu Ansicht {number} wechseln"

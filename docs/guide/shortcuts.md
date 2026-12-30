@@ -17,6 +17,7 @@ Disk Analyzer Free provides keyboard shortcuts for common window actions. The **
 | Settings | Platform Preferences shortcut (usually `Ctrl+,` or `Cmd+,`) |
 | Cancel scan | `Esc` while the scan progress panel has focus |
 | Help | `F1` |
+| Open menu | `F10` (not on macOS) |
 
 To change a shortcut, open **Settings**, select **Shortcuts**, and edit its key sequence. Changes are staged with the other preferences and take effect only after selecting **OK**. **Cancel** discards them. Use **Restore default shortcuts** to restore the defaults.
 
@@ -26,7 +27,7 @@ Copy path, Delete to Trash and Delete permanently apply to the rows selected in 
 
 ## Move around with the keyboard
 
-Press `Tab` and `Shift+Tab` to move between the toolbar, lists, tables and buttons. The control with the focus has a visible outline. `Tab` also leaves tables and multi-line text boxes.
+Press `Tab` and `Shift+Tab` to move between the bar at the top, lists, tables and buttons. The control with the focus has a visible outline. `Tab` also leaves tables and multi-line text boxes.
 
 | Where | Keys |
 | --- | --- |

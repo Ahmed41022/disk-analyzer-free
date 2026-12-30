@@ -779,9 +779,6 @@ msgid "Start scan"
 msgstr "بدء الفحص"
 
 #, python-brace-format
-msgid "Switch to tab {number}"
-msgstr "الانتقال إلى علامة التبويب {number}"
-
 msgid "Symbolic link"
 msgstr "رابط رمزي"
 
@@ -1947,3 +1944,15 @@ msgstr "برنامج حر ومفتوح المصدر بموجب ترخيص MIT.\n
 
 msgid "{caption}: {value}"
 msgstr "{caption}: {value}"
+
+msgid "Filter files and folders, for example size>1GB"
+msgstr "تصفية الملفات والمجلدات، مثل size>1GB"
+
+msgid "Menu"
+msgstr "القائمة"
+
+msgid "Open menu"
+msgstr "فتح القائمة"
+
+msgid "Switch to view {number}"
+msgstr "التبديل إلى طريقة العرض {number}"

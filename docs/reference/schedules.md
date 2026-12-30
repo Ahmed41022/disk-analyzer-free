@@ -29,7 +29,7 @@ configuration requires an HTTP or HTTPS URL.
 
 ## Manage schedules on the desktop
 
-Open **File → Scheduled scans** or the **Scheduled scans** page in Settings.
+Open **Menu → Scheduled scans** or the **Scheduled scans** page in Settings.
 Create or edit a definition to preview the next three matching local times.
 The list shows whether each saved scan is registered with the operating system.
 
