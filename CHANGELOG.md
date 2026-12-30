@@ -4,6 +4,12 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-31
+
+The first public release.
+
+The packages are not signed, so Windows and macOS may warn before the first start. Automated tests cover Windows, macOS and Linux. The app has been used by hand only on Windows, and not yet with a screen reader.
+
 ### Changed
 
 - Reworked every view and dialog after a design review: a start screen that explains the first step, names in the treemap, one style for all tables, facts instead of plain text beside the tree, calmer charts, and a clearer **Delete** window with a red button for permanent deletion.
@@ -71,6 +77,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 - Refreshed CI actions and the locked development/documentation dependencies after reviewing the pending automated update PRs.
 
 ### Fixed
+
+- Starting the app while it is already open no longer shows a false error message now and then on Windows.
 
 - The percentage of a fast scan stands beside the progress bar instead of being cut off inside it. The bar keeps moving until the first drive has been read, instead of staying at 0%.
 

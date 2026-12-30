@@ -7,13 +7,10 @@ Find out what's using your disk space — fast, free and open source.
 [![CI](https://github.com/Ahmed41022/disk-analyzer-free/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ahmed41022/disk-analyzer-free/actions/workflows/ci.yml)
 [![Coverage](https://codecov.io/gh/Ahmed41022/disk-analyzer-free/branch/main/graph/badge.svg)](https://codecov.io/gh/Ahmed41022/disk-analyzer-free)
 [![Release](https://img.shields.io/github/v/release/Ahmed41022/disk-analyzer-free)](https://github.com/Ahmed41022/disk-analyzer-free/releases)
-[![PyPI](https://img.shields.io/pypi/v/disk-analyzer-free)](https://pypi.org/project/disk-analyzer-free/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-blue)
 
 Disk Analyzer Free scans your drives and folders, shows what takes up the space, and helps you clean up safely. It has a desktop window, a command line and a Python API, and it runs on Windows, macOS and Linux.
-
-> **Status:** version 1.0 is being prepared. There are no published downloads yet. Until the first release, [build the app from source](#build-from-source).
 
 ## Screenshots
 
@@ -34,7 +31,7 @@ Disk Analyzer Free scans your drives and folders, shows what takes up the space,
 
 ## Install
 
-The first release will provide these downloads for x86_64 and ARM64:
+Download the app for x86_64 or ARM64 from the [latest release](https://github.com/Ahmed41022/disk-analyzer-free/releases/latest):
 
 | System | Packages |
 | --- | --- |
@@ -42,7 +39,7 @@ The first release will provide these downloads for x86_64 and ARM64:
 | macOS 13 or newer | DMG or zipped app |
 | Linux with glibc 2.35 or newer (ARM64: 2.39) | AppImage, deb, rpm or tar.gz |
 
-macOS may warn about packages that are not signed. See [Installing the desktop application](docs/guide/installers.md).
+On Windows, most people should use the setup program. Windows and macOS may warn about the packages, because they are not signed. See [Installing the desktop application](docs/guide/installers.md).
 
 ### Build from source
 

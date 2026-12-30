@@ -202,7 +202,7 @@ It measures the unpacked installed bundle, including both launchers and
 runtime files, rather than the compressed installer. The workflow handles
 platform-specific installer tools and extracted-package checks. Unsigned
 packages can be built with
-`python -m tools.dist.package --label linux-x86_64 --version 0.1.0 --frozen dist/frozen --out dist/release`.
+`python -m tools.dist.package --label linux-x86_64 --version 1.0.0 --frozen dist/frozen --out dist/release`.
 Use the version from `pyproject.toml` for the package being built. Windows
 packaging uses WiX 5.0.2 and Inno Setup 6.7.4. macOS packaging requires the
 native `ditto`, `hdiutil` and signing tools. Keep the `.app` intact when
