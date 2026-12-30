@@ -6,6 +6,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Changed
 
+- The Windows setup can start the app on its last page, and the title bar on Windows 11 has the colours of the app.
+
 - Gave the desktop app a new look: neutral light and dark colours with a blue accent, a sidebar that opens the views, cards with the totals and the largest folder, one bar at the top with a single menu, drawn icons, slimmer percentage bars and taller rows. **Settings** still offers compact rows.
 
 - Replaced the application icon. Windows and macOS packages, which used a generic icon, now have it too.

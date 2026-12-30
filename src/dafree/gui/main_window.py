@@ -70,6 +70,7 @@ from dafree.gui.macos import bundled_cli, install_command_line_tool
 from dafree.gui.shortcuts import ShortcutRegistry, shortcut_specs
 from dafree.gui.theme.icons import line_icon
 from dafree.gui.theme.palette import ThemeController, colours_of
+from dafree.gui.theme.title_bar import TitleBars
 from dafree.gui.views.age_tab import AgeTab
 from dafree.gui.views.charts_tab import ChartsTab
 from dafree.gui.views.compare_tab import CompareTab
@@ -162,6 +163,7 @@ class MainWindow(QMainWindow):
         self._theme = ThemeController(
             cast(QApplication, QApplication.instance()), self._settings.theme, self
         )
+        self._title_bars = TitleBars(cast(QApplication, QApplication.instance()), self)
         self._properties_dialogs: list[PropertiesDialog] = []
         self._pending_launch_arguments: list[str] = []
         self._latest_tree: api.Tree | None = None
@@ -364,6 +366,7 @@ class MainWindow(QMainWindow):
         super().changeEvent(event)
         if event.type() == QEvent.Type.PaletteChange and hasattr(self, "settings_action"):
             self._sync_icons()
+            self._title_bars.refresh()
 
     def _filter_changed(self, spec: api.FilterSpec | None) -> None:
         self._query_filter = spec

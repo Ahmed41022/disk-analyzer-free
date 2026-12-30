@@ -67,6 +67,15 @@ def test_windows_installers_use_separate_locations() -> None:
     assert 'Name: "{userprograms}\\Disk Analyzer Free"' in setup
 
 
+def test_setup_offers_to_launch_the_app_only_when_someone_is_watching() -> None:
+    """An unattended installation must not open a window."""
+    path = Path(__file__).resolve().parents[2] / "packaging/windows/inno/setup.iss"
+    section = path.read_text(encoding="utf-8").split("[Run]\n", 1)[1].split("\n[", 1)[0]
+    assert 'Filename: "{app}\\DiskAnalyzerFree.exe"' in section
+    flags = section.split("Flags:", 1)[1].split()
+    assert {"nowait", "postinstall", "skipifsilent"} <= set(flags)
+
+
 def test_windows_payload_rejects_wrong_arch_and_portable_state(bundle: Path) -> None:
     with pytest.raises(ValueError, match="native arm64"):
         windows_payload(bundle, "arm64")
