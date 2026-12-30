@@ -3,7 +3,7 @@
 ## Why does the total differ from Explorer or Finder?
 
 - **Units.** By default 1 KB is 1,024 bytes, as in Windows Explorer. Finder uses 1,000, so its numbers look larger. Choose SI units in Settings to match it.
-- **Unreadable folders.** Other programs may leave them out without a message. Here the **Issues** tab lists them. Run the scan as an administrator to include them.
+- **Unreadable folders.** Other programs may leave them out without a message. Here the **Issues** view lists them. Run the scan as an administrator to include them.
 - **Hard links.** A file with several names counts once here and may count several times elsewhere. The Windows folder is a common example.
 - **Hidden space.** Restore points, filesystem data and deleted files that are still open use space without appearing as files. The total of a scan is therefore smaller than the used space of the volume.
 - **Cloud files.** Files that exist only online have a size but occupy almost nothing. Compare **Size** with **Allocated**. A scan lists OneDrive and similar folders without downloading any file.
@@ -27,7 +27,7 @@ Files in the Trash or Recycle Bin still use space until you empty it.
 
 The dialog shows the reason. **Changed since scan** means that the file is not the one you saw. Refresh the folder and try again. **Trash unavailable** means that the volume has no Trash. See [What protects you](deleting.md#what-protects-you).
 
-## The Duplicates tab is disabled
+## The Duplicates view is disabled
 
 It needs a finished scan of files on this computer. Cancelled scans and opened snapshots do not have current file contents.
 

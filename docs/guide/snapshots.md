@@ -6,12 +6,12 @@ Save a scan now and compare it with a later one to find out where your space wen
 
 After a scan, choose **File → Save snapshot…**. A `.dafsnap` file holds the names, sizes and dates from the scan, but no file contents. Anyone who can open the file can read your file names, so share it with care.
 
-**File → Open snapshot…** opens a saved scan in its own tab. You can browse and filter it, but not delete anything through it, because it describes the past.
+**File → Open snapshot…** opens a saved scan in its own view. You can browse and filter it, but not delete anything through it, because it describes the past.
 
 ## Compare
 
-![Compare tab with the growth of each folder since an earlier scan](../images/tab-compare-light.png#only-light)
-![Compare tab with the growth of each folder since an earlier scan](../images/tab-compare-dark.png#only-dark)
+![Compare view with the growth of each folder since an earlier scan](../images/tab-compare-light.png#only-light)
+![Compare view with the growth of each folder since an earlier scan](../images/tab-compare-dark.png#only-dark)
 
 1. Open **Compare** and choose the older snapshot as the **Baseline**.
 2. Tick **Use current scan**, or choose a second snapshot.

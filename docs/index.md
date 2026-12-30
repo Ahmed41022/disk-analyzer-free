@@ -2,8 +2,8 @@
 
 Find out what is using your disk space. Disk Analyzer Free is a fast, free and open source app for Windows, macOS and Linux, with a desktop window and a command line.
 
-![Tree tab with folders sorted by size](images/tab-tree-light.png#only-light)
-![Tree tab with folders sorted by size](images/tab-tree-dark.png#only-dark)
+![Tree view with folders sorted by size](images/tab-tree-light.png#only-light)
+![Tree view with folders sorted by size](images/tab-tree-dark.png#only-dark)
 
 ## Start here
 

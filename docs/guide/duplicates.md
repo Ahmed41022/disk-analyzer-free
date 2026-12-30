@@ -1,9 +1,9 @@
 # Remove duplicate files
 
-The Duplicates tab finds files with identical contents, whatever their names are.
+The Duplicates view finds files with identical contents, whatever their names are.
 
-![Duplicates tab with one group of two identical photos](../images/tab-duplicates-light.png#only-light)
-![Duplicates tab with one group of two identical photos](../images/tab-duplicates-dark.png#only-dark)
+![Duplicates view with one group of two identical photos](../images/tab-duplicates-light.png#only-light)
+![Duplicates view with one group of two identical photos](../images/tab-duplicates-dark.png#only-dark)
 
 1. Scan a folder, then open **Duplicates**.
 2. Set the minimum size. Small files rarely save much space, and skipping them is faster.

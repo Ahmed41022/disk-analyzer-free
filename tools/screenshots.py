@@ -33,7 +33,7 @@ if sys.platform == "win32":
     from tools.gen_fixtures import _mark_sparse
 
 MEGABYTE = 1 << 20
-WINDOW = (1200, 760)
+WINDOW = (1280, 800)
 TABS = (
     "tree",
     "treemap",
@@ -75,6 +75,12 @@ FILES = (
     ("Downloads", "fonts.zip", 75, 3),
 )
 DUPLICATES = (("Photos/2025", "Sunset.jpg"), ("Downloads", "Sunset copy.jpg"))
+GIGABYTE = 1 << 30
+MOUNTS = ("C:\\", "D:\\") if sys.platform == "win32" else ("/", "/data")
+VOLUMES = [
+    api.VolumeInfo(MOUNTS[0], label="System", total=475 * GIGABYTE, free=63 * GIGABYTE),
+    api.VolumeInfo(MOUNTS[1], label="Data", total=931 * GIGABYTE, free=310 * GIGABYTE),
+]
 EMPTY_FOLDERS = ("Documents/Drafts", "Projects/game/logs", "Music/Playlists")
 
 
@@ -89,7 +95,11 @@ def _write(path: Path, size: int, days: int) -> None:
     with path.open("xb") as stream:
         if sys.platform == "win32":
             _mark_sparse(stream)
-        stream.truncate(size)
+            # Python's truncate() writes every zero on Windows, which fills the disk.
+            stream.seek(size - 1)
+            stream.write(b"\0")
+        else:
+            stream.truncate(size)
     _age(path, days)
 
 
@@ -134,7 +144,9 @@ class _Studio:
         self.snapshot = paths.snapshots / "Last month.dafsnap"
         api.save_snapshot(api.scan(api.ScanRequest([root])).tree, self.snapshot, overwrite=False)
         _create_files(root, earlier=False)
-        self.window = MainWindow(paths=paths, settings=self.settings, volume_provider=lambda: [])
+        self.window = MainWindow(
+            paths=paths, settings=self.settings, volume_provider=lambda: VOLUMES
+        )
         self.window.resize(*WINDOW)
         self.window.show()
         self.window.start_scan(api.ScanRequest([root]))
@@ -204,7 +216,7 @@ class _Studio:
             window.runner,
             window,
             targets=[str(self.root)],
-            volume_provider=lambda: [],
+            volume_provider=lambda: VOLUMES,
         )
         node = _present(tree.find_path(self.root / "Downloads" / "linux-installer.iso"))
         for name, dialog in (("scan", scan), ("delete", DeleteDialog(tree, [node], parent=window))):

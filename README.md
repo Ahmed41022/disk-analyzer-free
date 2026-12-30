@@ -1,5 +1,7 @@
 # Disk Analyzer Free
 
+<img src="https://raw.githubusercontent.com/Ahmed41022/disk-analyzer-free/main/docs/images/logo.svg" alt="" width="96" height="96">
+
 Find out what's using your disk space — fast, free and open source.
 
 [![CI](https://github.com/Ahmed41022/disk-analyzer-free/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ahmed41022/disk-analyzer-free/actions/workflows/ci.yml)
@@ -17,8 +19,8 @@ Disk Analyzer Free scans your drives and folders, shows what takes up the space,
 
 | Light | Dark |
 | --- | --- |
-| ![Folders sorted by size in the Tree tab, light theme](https://raw.githubusercontent.com/Ahmed41022/disk-analyzer-free/main/docs/images/tab-tree-light.png) | ![Folders sorted by size in the Tree tab, dark theme](https://raw.githubusercontent.com/Ahmed41022/disk-analyzer-free/main/docs/images/tab-tree-dark.png) |
-| ![File sizes as rectangles in the Treemap tab, light theme](https://raw.githubusercontent.com/Ahmed41022/disk-analyzer-free/main/docs/images/tab-treemap-light.png) | ![Growth since an earlier scan in the Compare tab, dark theme](https://raw.githubusercontent.com/Ahmed41022/disk-analyzer-free/main/docs/images/tab-compare-dark.png) |
+| ![Folders sorted by size in the Tree view, light theme](https://raw.githubusercontent.com/Ahmed41022/disk-analyzer-free/main/docs/images/tab-tree-light.png) | ![Folders sorted by size in the Tree view, dark theme](https://raw.githubusercontent.com/Ahmed41022/disk-analyzer-free/main/docs/images/tab-tree-dark.png) |
+| ![File sizes as rectangles in the Treemap view, light theme](https://raw.githubusercontent.com/Ahmed41022/disk-analyzer-free/main/docs/images/tab-treemap-light.png) | ![Growth since an earlier scan in the Compare view, dark theme](https://raw.githubusercontent.com/Ahmed41022/disk-analyzer-free/main/docs/images/tab-compare-dark.png) |
 
 ## Features
 
