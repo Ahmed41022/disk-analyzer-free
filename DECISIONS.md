@@ -2,6 +2,41 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0134 — 2026-12-30 — Use the fast mode for each volume of a scan
+
+**Question**
+
+How should Auto scan several drives when the fast mode can read some or all of them?
+
+**Choice**
+
+Decide for each volume. Read the volumes that qualify one after another, then scan the other
+targets normally into the same tree. A volume qualifies when every target on it does, following
+D-0068. If a volume cannot be read, only its targets fall back, and the notice names it. A
+notice also names targets that never qualified when others used the fast mode. The scan reports
+MFT as its mode only when no target needed the normal scan. An explicit MFT request now accepts
+several targets, but still never falls back.
+
+Entries with a reparse tag get the same type as in a directory listing: symbolic links to
+folders and cloud folders are not counted as folders.
+
+**Reasoning**
+
+D-0068 allowed one target only, so choosing two drives silently used the normal scan for both.
+On a PC with 3.6 million entries, the two fast scans took 9 seconds together and the normal scan
+of both drives 61 seconds.
+
+One volume already keeps all processors busy, and its index needs up to 200 bytes per record.
+Reading volumes at the same time would add their memory without a clear gain. Hard links can only
+connect files of one volume, and each mode detects them separately, so targets on one volume must
+use the same mode to count linked files once.
+
+**Alternatives**
+
+- Read volumes in parallel. This helps mostly when one is on a slow disk, for a higher peak of
+  memory.
+- Use the fast mode for some targets of a volume. Files linked between them would count twice.
+
 ## D-0133 — 2026-12-29 — Search a scan target for duplicates even when it is hidden
 
 **Question**

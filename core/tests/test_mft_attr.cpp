@@ -283,10 +283,14 @@ TEST_CASE("mft_attributes_stop_at_marker_or_used_boundary") {
 }
 
 TEST_CASE("mft_attribute_markers_and_unknown_types") {
-    const auto bytes = record({resident(0x20), resident(0xc0), resident(0x12345678)});
+    Bytes symlink(8);
+    put(symlink, 0, 0xa000000c, 4);
+    const auto bytes =
+        record({resident(0x20), resident(0xc0), resident(0xc0, symlink), resident(0x12345678)});
     dafree::AttrIterator iterator(bytes);
     next_as<dafree::AttrListMarker>(iterator);
-    next_as<dafree::ReparseMarker>(iterator);
+    CHECK_FALSE(next_as<dafree::ReparseMarker>(iterator).tag);
+    CHECK(next_as<dafree::ReparseMarker>(iterator).tag == 0xa000000cU);
     CHECK(next_as<dafree::OtherAttr>(iterator).type == 0x12345678);
     at_end(iterator);
 }

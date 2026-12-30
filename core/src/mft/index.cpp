@@ -55,6 +55,21 @@ void append_wtf8(std::string &output, std::u16string_view input) {
     }
 }
 
+/// Sort tags like the Windows directory enumeration in platform/windows/fileid.cpp.
+auto reparse_kind(std::optional<std::uint32_t> tag) -> mft_detail::ReparseKind {
+    // The cloud tags differ only in these four bits.
+    constexpr std::uint32_t symlink = 0xa000000c, mount_point = 0xa0000003, cloud = 0x9000001a,
+                            cloud_mask = 0xf000;
+    if (!tag)
+        return mft_detail::ReparseKind::Unknown;
+    if (*tag == symlink)
+        return mft_detail::ReparseKind::Symlink;
+    if (*tag == mount_point)
+        return mft_detail::ReparseKind::MountPoint;
+    return (*tag & ~cloud_mask) == cloud ? mft_detail::ReparseKind::Cloud
+                                         : mft_detail::ReparseKind::Other;
+}
+
 } // namespace
 
 auto utf16_to_wtf8(std::u16string_view input) -> std::string {
@@ -145,8 +160,8 @@ void MftIndex::ingest(std::uint64_t record_no, std::span<std::byte> rec, std::si
                 record.size = data->size;
                 record.alloc = data->alloc;
             }
-        } else if (std::holds_alternative<ReparseMarker>(value))
-            record.reparse = true;
+        } else if (const auto *reparse = std::get_if<ReparseMarker>(&value))
+            record.reparse = reparse_kind(reparse->tag);
     }
     // Volumes with short names have an alias for most files, so drop it before storage.
     std::erase_if(names, [&](const auto &name) {

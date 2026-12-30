@@ -33,9 +33,11 @@ std::string_view open_reason(MftOpenError error) {
 
 } // namespace
 
-std::optional<Tree> scan_mft(std::string_view volume_root, std::string_view target,
-                             const ScanOptions &options, const std::function<bool()> &checkpoint,
-                             const std::function<void(std::uint64_t)> &estimate) {
+std::optional<MftAppended> scan_mft(std::string_view volume_root,
+                                    std::span<const MftTarget> targets, const ScanOptions &options,
+                                    const std::function<bool()> &checkpoint,
+                                    const std::function<void(std::uint64_t)> &estimate,
+                                    TreeBuilder &builder) {
     if (!checkpoint())
         return std::nullopt;
     auto opened = VolumeReader::open(platform::detail::from_wtf8(volume_root));
@@ -94,8 +96,7 @@ std::optional<Tree> scan_mft(std::string_view volume_root, std::string_view targ
     auto index = std::move(indices.front());
     for (unsigned worker = 1; worker < count; ++worker)
         index.merge(std::move(indices[worker]));
-    IssueSink sink;
-    return build_tree_from_mft(index, volume_root, target, options, sink);
+    return append_mft(index, volume_root, targets, options, builder);
 }
 
 } // namespace dafree::detail

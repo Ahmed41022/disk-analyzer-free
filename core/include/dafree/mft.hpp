@@ -73,7 +73,10 @@ struct DataAttr {
 /// An attribute list is present; resolving its extents belongs to volume reading.
 struct AttrListMarker {};
 /// A reparse attribute is present; this parser never follows its target.
-struct ReparseMarker {};
+struct ReparseMarker {
+    /// The reparse tag, or no value when the attribute does not hold one.
+    std::optional<std::uint32_t> tag;
+};
 /// An unhandled attribute type, retained without interpreting its payload.
 struct OtherAttr {
     std::uint32_t type;
@@ -124,9 +127,31 @@ struct Run {
 auto decode_runlist(std::span<const std::byte> bytes) -> Expected<std::vector<Run>, MftError>;
 
 class Tree;
+class TreeBuilder;
+class MftIndex;
 namespace mft_detail {
 struct IndexData;
 }
+
+/// One scan target on a volume and the existing root node that receives its entries.
+struct MftTarget {
+    std::string_view path;
+    std::uint32_t root;
+};
+
+/// Diagnostics and totals of the entries that append_mft added below the root nodes.
+struct MftAppended {
+    IssueSummary issues;
+    std::uint64_t files = 0, dirs = 0, size = 0, alloc = 0;
+};
+
+/// Add several targets of one volume to a tree that is still being built.
+///
+/// The targets must not contain each other. They share hard-link detection, so a file counts
+/// once across them. All targets are looked up first; if one is missing, this throws before it
+/// changes the tree.
+auto append_mft(const MftIndex &, std::string_view root_path, std::span<const MftTarget>,
+                const ScanOptions &, TreeBuilder &) -> MftAppended;
 
 /// Retain parsed, owned MFT summaries independently of source chunks and ingest order.
 class MftIndex {
@@ -150,6 +175,8 @@ class MftIndex {
     friend auto build_tree_from_mft(const MftIndex &, std::string_view,
                                     std::optional<std::string_view>, const ScanOptions &,
                                     IssueSink &) -> Tree;
+    friend auto append_mft(const MftIndex &, std::string_view, std::span<const MftTarget>,
+                           const ScanOptions &, TreeBuilder &) -> MftAppended;
     std::unique_ptr<mft_detail::IndexData> data_;
 };
 

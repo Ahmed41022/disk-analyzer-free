@@ -61,6 +61,9 @@ struct RecordExtra {
     std::span<const IndexedStream> streams;
 };
 
+/// How an entry with a reparse attribute appears, following the directory enumeration.
+enum class ReparseKind : std::uint8_t { None, Unknown, Symlink, MountPoint, Cloud, Other };
+
 /// The common case of one record. Millions exist at once, so names are stored in place.
 struct IndexedRecord {
     std::uint64_t number = 0;
@@ -74,7 +77,6 @@ struct IndexedRecord {
     std::uint8_t name_space = 0;
     bool directory : 1 = false;
     bool malformed : 1 = false;
-    bool reparse : 1 = false;
     bool has_standard : 1 = false;
     bool has_contents : 1 = false;
     bool has_name : 1 = false;
@@ -82,6 +84,8 @@ struct IndexedRecord {
     bool has_extra : 1 = false;
     /// The record continues another record.
     bool extension : 1 = false;
+
+    ReparseKind reparse = ReparseKind::None;
 
     [[nodiscard]] auto name() const -> IndexedName {
         return {name_parent, name_text, name_length, name_space};
