@@ -52,7 +52,12 @@ class ProgressPanel(QWidget):
         controls.addWidget(self.partial_badge)
         self.bar = QProgressBar(self)
         self.bar.setAccessibleName(_("Scan progress"))
+        # The bar is too slim for text, so the percentage has its own label.
+        self.bar.setTextVisible(False)
         controls.addWidget(self.bar, 1)
+        self.percent = QLabel(self)
+        self.percent.setTextFormat(Qt.TextFormat.PlainText)
+        controls.addWidget(self.percent)
         self.rate_label = QLabel(self)
         self.elapsed = QLabel(self)
         for label in (self.rate_label, self.elapsed):
@@ -121,6 +126,7 @@ class ProgressPanel(QWidget):
         self.current_path.set_path("")
         self.partial_badge.hide()
         self.bar.setRange(0, 0)
+        self._show_percent()
         self.pause_action.setChecked(False)
         self._pause_text()
         self.pause_action.setEnabled(True)
@@ -149,16 +155,14 @@ class ProgressPanel(QWidget):
             )
             self._last_files, self._last_ms = progress.files, progress.elapsed_ms
         self._show_rate()
-        if progress.est_total is None:
-            self.bar.setRange(0, 0)
-        else:
+        processed = progress.files + progress.dirs
+        if progress.est_total and processed:
             self.bar.setRange(0, _BAR_MAX)
-            processed = progress.files + progress.dirs
-            self.bar.setValue(
-                min(_BAR_MAX, processed * _BAR_MAX // progress.est_total)
-                if progress.est_total
-                else 0
-            )
+            self.bar.setValue(min(_BAR_MAX, processed * _BAR_MAX // progress.est_total))
+        else:
+            # The fast mode counts whole volumes. A bar at 0% would look stuck until the first one.
+            self.bar.setRange(0, 0)
+        self._show_percent()
         if progress.state == api.ScanState.PAUSED and not self._cancelled:
             self.pause_action.setChecked(True)
             self._pause_text()
@@ -169,6 +173,14 @@ class ProgressPanel(QWidget):
             self.pause_action.setEnabled(False)
             self.cancel_action.setEnabled(False)
             self._set_status(_("Finishing scan…"))
+
+    def _show_percent(self) -> None:
+        known = self.bar.maximum() > 0
+        self.percent.setVisible(known)
+        if known:
+            locale = QLocale()
+            text = locale.toString(self.bar.value() * 100 // self.bar.maximum())
+            self._set_metric(self.percent, text + locale.percent())
 
     def _show_rate(self) -> None:
         self._set_metric(
@@ -214,6 +226,7 @@ class ProgressPanel(QWidget):
         previous = self.bar.value()
         self.bar.setRange(0, _BAR_MAX)
         self.bar.setValue(max(0, previous) if summary.cancelled else _BAR_MAX)
+        self.percent.hide()
         self._announce(
             _("Scan cancelled. Partial results are available.")
             if summary.cancelled
@@ -225,5 +238,6 @@ class ProgressPanel(QWidget):
         self.partial_badge.hide()
         self.bar.setRange(0, _BAR_MAX)
         self.bar.setValue(0)
+        self.percent.hide()
         self.status.setToolTip(_display_text(message))
         self._announce(_("Scan failed."))

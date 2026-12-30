@@ -64,6 +64,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ### Fixed
 
+- The percentage of a fast scan stands beside the progress bar instead of being cut off inside it. The bar keeps moving until the first drive has been read, instead of staying at 0%.
+
 - The table and charts no longer jump up and down or flicker while a scan runs. Opened folders, the scroll position, the zoomed treemap folder and the text in Find now survive the updates of a running scan.
 
 - Scans on Windows now include the contents of OneDrive and similar folders, which appeared empty before. No file is downloaded.
