@@ -359,10 +359,12 @@ class _SingleInstance(QObject):
             socket.connectToServer(self._name)
             if not socket.waitForConnected(1000) or socket.write(payload) != len(payload):
                 return False
-            if socket.bytesToWrite() and not socket.waitForBytesWritten(1000):
-                return False
-            if not socket.bytesAvailable() and not socket.waitForReadyRead(3000):
-                return False
+            # The first instance answers and disconnects at once. On Windows both waits can then
+            # report a failure although the answer has arrived, so only the answer counts.
+            if socket.bytesToWrite():
+                socket.waitForBytesWritten(1000)
+            if not socket.bytesAvailable():
+                socket.waitForReadyRead(3000)
             return socket.readAll().data() == b"ok\n"
         finally:
             socket.disconnectFromServer()
