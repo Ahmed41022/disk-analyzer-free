@@ -315,6 +315,31 @@ TEST_CASE("windows_cloud_tags_remain_unopened_files") {
     }
 }
 
+TEST_CASE("windows_cloud_folders_open_only_when_they_are_local") {
+    constexpr DWORD folder = FILE_ATTRIBUTE_DIRECTORY, link = FILE_ATTRIBUTE_REPARSE_POINT;
+    constexpr DWORD root_tag = 0x9000701a, folder_tag = 0x9000601a;
+    const auto read = [](DWORD attributes, DWORD tag) {
+        dafree::RawEntry entry;
+        detail::set_attributes(entry, attributes, tag, L"");
+        return std::pair{entry.kind, entry.cloud};
+    };
+    using dafree::EntryKind;
+    // Values of a OneDrive folder and its subfolders, as listed and as Windows disguises them.
+    CHECK(read(0x431, root_tag) == std::pair{EntryKind::Dir, false});
+    CHECK(read(folder | link, folder_tag) == std::pair{EntryKind::Dir, false});
+    CHECK(read(folder, 0) == std::pair{EntryKind::Dir, false});
+    // Opening any of these could contact the provider.
+    for (const DWORD fetch : {FILE_ATTRIBUTE_RECALL_ON_OPEN, FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS})
+        for (const auto &[attributes, tag] :
+             {std::pair{link, folder_tag}, std::pair{DWORD{0}, DWORD{0}}})
+            CHECK(read(folder | attributes | fetch, tag) == std::pair{EntryKind::File, true});
+    CHECK(read(folder | link | FILE_ATTRIBUTE_OFFLINE, folder_tag) ==
+          std::pair{EntryKind::File, true});
+    // A file that is only online, disguised and not.
+    CHECK(read(0x400020, 0) == std::pair{EntryKind::File, true});
+    CHECK(read(0x401620, 0x9000401a) == std::pair{EntryKind::File, true});
+}
+
 TEST_CASE("verified_move_copies_a_windows_tree_before_removing_source") {
     const TempDir temp;
     const auto origin = temp.root + L"\\source";

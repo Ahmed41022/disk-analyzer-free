@@ -157,20 +157,32 @@ static bool volume_mount(std::wstring_view path) {
     return target.starts_with(L"\\??\\Volume{");
 }
 
+bool cloud_tag(DWORD attributes, DWORD tag) {
+    return (attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0 &&
+           (tag & ~IO_REPARSE_TAG_CLOUD_MASK) == IO_REPARSE_TAG_CLOUD;
+}
+
+bool listing_needs_fetch(DWORD attributes, DWORD tag) {
+    return (attributes & (FILE_ATTRIBUTE_RECALL_ON_OPEN | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS)) !=
+               0 ||
+           ((attributes & FILE_ATTRIBUTE_OFFLINE) != 0 && cloud_tag(attributes, tag));
+}
+
 void set_attributes(RawEntry &entry, DWORD attributes, DWORD tag, std::wstring_view path) {
     entry.hidden = (attributes & FILE_ATTRIBUTE_HIDDEN) != 0;
     entry.system = (attributes & FILE_ATTRIBUTE_SYSTEM) != 0;
     entry.sparse = (attributes & FILE_ATTRIBUTE_SPARSE_FILE) != 0;
     entry.compressed = (attributes & FILE_ATTRIBUTE_COMPRESSED) != 0;
-    entry.cloud =
-        (attributes & (FILE_ATTRIBUTE_OFFLINE | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS)) != 0 ||
-        (tag & ~IO_REPARSE_TAG_CLOUD_MASK) == IO_REPARSE_TAG_CLOUD;
-    entry.kind = (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0 ? EntryKind::Dir : EntryKind::File;
-    if ((attributes & FILE_ATTRIBUTE_REPARSE_POINT) == 0)
+    const bool directory = (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+    const bool fetch = listing_needs_fetch(attributes, tag);
+    entry.cloud = fetch || (attributes & FILE_ATTRIBUTE_OFFLINE) != 0 ||
+                  (!directory && cloud_tag(attributes, tag));
+    // A synchronized folder is an ordinary folder once its listing is on this computer.
+    // Otherwise opening it could contact the provider, so it stays a closed entry.
+    entry.kind = directory && !fetch ? EntryKind::Dir : EntryKind::File;
+    if ((attributes & FILE_ATTRIBUTE_REPARSE_POINT) == 0 || fetch || cloud_tag(attributes, tag))
         return;
-    if (entry.cloud)
-        entry.kind = EntryKind::File;
-    else if (tag == IO_REPARSE_TAG_SYMLINK)
+    if (tag == IO_REPARSE_TAG_SYMLINK)
         entry.kind = EntryKind::Symlink;
     else if (tag == IO_REPARSE_TAG_MOUNT_POINT)
         entry.kind = volume_mount(path) ? EntryKind::MountPoint : EntryKind::Junction;

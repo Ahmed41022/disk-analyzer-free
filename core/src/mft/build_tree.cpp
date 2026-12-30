@@ -18,6 +18,8 @@ namespace {
 
 constexpr unsigned kFileReferenceRecordBits = 48;
 constexpr std::uint32_t kNtfsReparsePointAttribute = 0x400;
+// Offline, recall on open and recall on data access.
+constexpr std::uint32_t kNtfsRecallAttributes = 0x1000 | 0x40000 | 0x400000;
 constexpr std::uint64_t reference_mask = UINT64_C(0x0000ffffffffffff);
 constexpr std::uint64_t kRootRecord = 5;
 constexpr char32_t kInvalidUtf8ByteBase = 0x110000;
@@ -274,6 +276,10 @@ class Entities {
                 if (kind == ReparseKind::None || kind == ReparseKind::Unknown)
                     kind = std::max(kind, record.reparse);
             });
+            // Items of a cloud provider are ordinary once they are on this computer.
+            if (kind == ReparseKind::Cloud &&
+                (information == nullptr || (information->attributes & kNtfsRecallAttributes) == 0))
+                kind = ReparseKind::None;
             reparse_[id] = kind;
         }
     }
