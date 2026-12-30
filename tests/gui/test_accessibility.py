@@ -346,6 +346,7 @@ def test_palette_contrast_ratios(qapp: QApplication, theme: Theme) -> None:
         for colour, places in (
             (colours.accent, (*surfaces, role.Highlight)),
             (colours.outline, surfaces),
+            (colours.scroll, (role.Window, role.Base, role.AlternateBase)),
         )
         for surface in places
     }

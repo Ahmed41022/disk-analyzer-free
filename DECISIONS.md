@@ -2,6 +2,30 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0137 — 2026-12-30 — Use neutral greys, a blue accent and the "Drive bars" icon
+
+**Question**
+
+How should the colours of D-0136 change after the product owner found the shades off in both themes?
+
+**Choice**
+
+- Backgrounds, text, borders and scroll bars are neutral greys. Only buttons, bars, the selection
+  and the focus use the accent colour, which is blue.
+- Folders are yellow in both themes, and scroll bars are thinner and quieter.
+- The application icon is "Drive bars" instead of "Mosaic". Its background uses the blue of the app.
+
+**Reasoning**
+
+In the first version every surface had the same violet tint, so nothing stood out, and the pale
+accent of the dark theme did not match the icon. The contrast limits of D-0136 still apply, and the
+tests now include the scroll bars.
+
+**Alternatives**
+
+- Neutral greys with a stronger violet accent. The product owner preferred blue.
+- The first teal background of the icon. It does not match the accent of the app.
+
 ## D-0136 — 2026-12-30 — Open the views from a sidebar and show totals in cards
 
 **Question**

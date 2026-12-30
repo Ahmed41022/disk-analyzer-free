@@ -26,6 +26,7 @@ from PySide6.QtGui import (
     QAccessibleEvent,
     QAction,
     QCloseEvent,
+    QColor,
     QDesktopServices,
     QPalette,
 )
@@ -68,7 +69,7 @@ from dafree.gui.geometry import resize_to_screen
 from dafree.gui.macos import bundled_cli, install_command_line_tool
 from dafree.gui.shortcuts import ShortcutRegistry, shortcut_specs
 from dafree.gui.theme.icons import line_icon
-from dafree.gui.theme.palette import ThemeController, on_accent_colour
+from dafree.gui.theme.palette import ThemeController, colours_of
 from dafree.gui.views.age_tab import AgeTab
 from dafree.gui.views.charts_tab import ChartsTab
 from dafree.gui.views.compare_tab import CompareTab
@@ -322,9 +323,9 @@ class MainWindow(QMainWindow):
     def _sync_icons(self) -> None:
         """Draw the toolbar icons in the colours of the active theme."""
         palette = self.palette()
-        on_accent = QPalette(palette)
+        on_accent, label = QPalette(palette), QColor(colours_of(palette).on_accent)
         for group in (QPalette.ColorGroup.Active, QPalette.ColorGroup.Inactive):
-            on_accent.setColor(group, QPalette.ColorRole.WindowText, on_accent_colour(palette))
+            on_accent.setColor(group, QPalette.ColorRole.WindowText, label)
         for action, name in (
             (self.pause, "pause"),
             (self.cancel, "cancel"),

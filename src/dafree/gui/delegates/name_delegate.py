@@ -22,6 +22,7 @@ from dafree.gui.delegates import (
 )
 from dafree.gui.models.tree_model import TreeTableModel
 from dafree.gui.theme.icons import svg_icon
+from dafree.gui.theme.palette import colours_of
 
 _INDENT = 18
 _ICON = 16
@@ -53,12 +54,13 @@ class NameIcons:
         self._categories: dict[int, QIcon] = {}
 
     def folder(self, palette: QPalette) -> QIcon:
-        """Return a folder in the accent colour of the active theme."""
-        colour = palette.color(QPalette.ColorRole.Accent).name()
+        """Return a folder in the folder colour of the active theme."""
+        colour = colours_of(palette).folder
         if colour not in self._folders:
             self._folders[colour] = svg_icon(
                 f'<path d="{_FOLDER_BACK}" fill="{colour}"/>'
-                f'<path d="{_FOLDER_FRONT}" fill="#fff" fill-opacity=".22"/>',
+                f'<path d="{_FOLDER_BACK}" fill="#000" fill-opacity=".14"/>'
+                f'<path d="{_FOLDER_FRONT}" fill="{colour}"/>',
                 _ICON,
             )
         return self._folders[colour]

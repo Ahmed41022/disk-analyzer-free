@@ -133,6 +133,11 @@ def test_volume_list_populated(
     assert window.volumes.list.count() == 2
     bars = window.volumes.findChildren(QProgressBar)
     assert [bar.value() for bar in bars] == [750, 500]
+    window.volumes.list.show()
+    for row in range(2):
+        # A row that is too low cuts off the lower part of the drive names.
+        content = window.volumes.list.itemWidget(window.volumes.list.item(row))
+        assert content.height() >= content.sizeHint().height()
     assert bars[0].accessibleName().startswith(str(tmp_path))
     assert "free of" in bars[0].accessibleName()
     assert "free of" in window.volumes.list.item(0).toolTip()

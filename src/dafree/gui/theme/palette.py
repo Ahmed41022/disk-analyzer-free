@@ -30,46 +30,52 @@ class ThemeColours:
     link: str
     line: str
     outline: str
+    scroll: str
+    folder: str
 
 
 DARK = ThemeColours(
-    window="#12131c",
-    base="#1b1d2a",
-    alternate="#1f2130",
-    button="#262939",
-    text="#eceefa",
-    muted="#a3a9c6",
-    disabled="#6b7090",
-    accent="#8f86ff",
-    on_accent="#0f0d2b",
-    highlight="#3b377a",
+    window="#17181c",
+    base="#1e2025",
+    alternate="#22242a",
+    button="#2b2d34",
+    text="#f1f2f5",
+    muted="#a8abb5",
+    disabled="#6d707b",
+    accent="#7d93ff",
+    on_accent="#0a1030",
+    highlight="#2c3766",
     on_highlight="#ffffff",
-    link="#aaa4ff",
-    line="#2f3249",
-    outline="#7d83a6",
+    link="#a0b0ff",
+    line="#31343c",
+    outline="#7d818d",
+    scroll="#6a6e79",
+    folder="#f3bb4e",
 )
 LIGHT = ThemeColours(
-    window="#f4f5fb",
+    window="#f4f5f7",
     base="#ffffff",
-    alternate="#f8f8fd",
+    alternate="#f8f9fb",
     button="#ffffff",
-    text="#1a1c2c",
-    muted="#5c6180",
-    disabled="#9297b0",
-    accent="#5b4ee6",
+    text="#1a1c21",
+    muted="#5a5e69",
+    disabled="#9497a1",
+    accent="#3f5fe8",
     on_accent="#ffffff",
-    highlight="#dedbff",
-    on_highlight="#1e1a4d",
-    link="#4a3fd0",
-    line="#dcdeee",
-    outline="#777c9c",
+    highlight="#dbe4ff",
+    on_highlight="#132050",
+    link="#2f4fd6",
+    line="#dee0e6",
+    outline="#747883",
+    scroll="#888c97",
+    folder="#eba92c",
 )
 
 
-def on_accent_colour(palette: QPalette) -> QColor:
-    """Pick the text colour for accent backgrounds of the theme that owns this palette."""
+def colours_of(palette: QPalette) -> ThemeColours:
+    """Find the theme that owns this palette, for colours without a Qt palette role."""
     accent = palette.color(QPalette.ColorRole.Accent).name()
-    return QColor(DARK.on_accent if accent == DARK.accent else LIGHT.on_accent)
+    return DARK if accent == DARK.accent else LIGHT
 
 
 def _palette(colours: ThemeColours) -> QPalette:
