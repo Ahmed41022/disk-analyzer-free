@@ -60,6 +60,7 @@ nav:
       - Portable mode: guide/portable.md
       - Keyboard shortcuts: guide/shortcuts.md
       - Settings: guide/settings.md
+      - Updates: guide/updates.md
       - Questions and problems: guide/faq.md
   - Command line:
       - Commands: cli.md

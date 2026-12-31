@@ -274,6 +274,9 @@ class SettingsDialog(QDialog):
         self.flat_colours = QCheckBox(_("Flat colours in treemap"), self)
         self.flat_colours.setChecked(self._initial.treemap.flat_colours)
         form.addRow("", self.flat_colours)
+        self.updates = QCheckBox(_("Check for updates when the app starts"), self)
+        self.updates.setChecked(self._initial.check_for_updates)
+        form.addRow("", self.updates)
 
     def _scanning(self) -> None:
         form = self._page(_("Scanning defaults"))
@@ -418,6 +421,7 @@ class SettingsDialog(QDialog):
         )
         candidate.row_density = cast(Literal["compact", "comfortable"], self.density.currentData())
         candidate.treemap.flat_colours = self.flat_colours.isChecked()
+        candidate.check_for_updates = self.updates.isChecked()
         scan = candidate.default_scan
         scan.mode = api.ScanMode(self.mode.currentData())
         scan.threads = int(self.threads.value())
@@ -510,6 +514,7 @@ class SettingsDialog(QDialog):
             "dupes",
             "show_ntfs_metafiles",
             "shortcuts",
+            "check_for_updates",
         ):
             setattr(self._settings, name, getattr(candidate, name))
         self._theme_controller.set_theme(candidate.theme)

@@ -119,10 +119,13 @@ def test_settings_saved_on_ok_not_on_cancel(
     accepted.follow_symlinks.setChecked(True)
     accepted.density.setCurrentIndex(accepted.density.findData("comfortable"))
     accepted.flat_colours.setChecked(True)
+    accepted.updates.setChecked(False)
     accepted.accept()
     assert settings.default_scan.follow_symlinks
     assert settings.row_density == "comfortable"
     assert settings.treemap.flat_colours
+    assert not settings.check_for_updates
+    assert not load_settings(paths).check_for_updates
     assert load_settings(paths) == settings
 
 

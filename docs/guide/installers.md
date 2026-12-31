@@ -15,6 +15,8 @@ Most people should use the setup executable (`-setup.exe`). Its last page can st
 the app. It also offers an optional task to add `dafree` to PATH. Open a new terminal
 after enabling that task.
 
+A copy that was installed with this setup executable can [update itself](updates.md).
+
 The MSI is for managed computers and unattended installations. It has no pages of its
 own, so its progress window closes without a message. Then open **Disk Analyzer Free**
 from the Start menu.

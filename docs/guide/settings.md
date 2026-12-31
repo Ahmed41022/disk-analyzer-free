@@ -4,7 +4,7 @@ Open **Settings** from the toolbar. Nothing changes until you choose **OK**.
 
 | Page | What you can change |
 | --- | --- |
-| General | Language, theme, units, row height and flat treemap colours |
+| General | Language, theme, units, row height, flat treemap colours and the [update check](updates.md) |
 | Scanning defaults | Mode, links, hidden files, exclusions, owners and hard links |
 | Duplicates defaults | Size limits, comparison method and hidden files |
 | Shortcuts | A key for each action. See [Keyboard shortcuts](shortcuts.md) |
@@ -36,5 +36,6 @@ The app and the `dafree` command share one file. `dafree config path` shows wher
 | `dupes.algo` | `blake3`, `xxh3_128`, `sha256` | `blake3` |
 | `dupes.verify_bytes`, `dupes.include_hidden` | `true`, `false` | `false` |
 | `treemap.flat_colours` | `true`, `false` | `true` |
+| `check_for_updates` | `true`, `false` | `true` |
 
 Read or change one with `dafree config get KEY` and `dafree config set KEY VALUE`. If the file is damaged, the app keeps a copy beside it and starts with the defaults.

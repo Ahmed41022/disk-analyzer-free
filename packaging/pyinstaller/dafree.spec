@@ -53,6 +53,9 @@ def keep_qt_entry(entry):
     if category == "platforminputcontexts":
         # Dead keys, Compose and IBus. The virtual keyboard needs QML.
         return name != "libqtvirtualkeyboardplugin.so"
+    if category == "tls":
+        # The update check uses the encryption of the system. Linux has it in OpenSSL.
+        return name.startswith(("qschannel", "libqsecuretransport", "libqopenssl"))
     return category in {"platformthemes", "styles"}
 
 

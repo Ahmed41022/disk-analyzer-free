@@ -123,6 +123,7 @@ def test_one_menu_holds_the_file_and_help_commands(
         window.export_action,
         window.schedules_action,
         window.guide_action,
+        window.updates_action,
         window.about_action,
     ):
         assert action in commands

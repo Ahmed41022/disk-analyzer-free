@@ -4,6 +4,14 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ## [Unreleased]
 
+### Added
+
+- The app looks for a newer version when it starts and shows a button when there is one. If the Windows setup program installed the app, one click downloads, checks and installs the update and opens the app again. Other packages lead to the download page. **Settings → General** turns the check off, and **Check for updates…** in the menu starts it by hand.
+
+### Fixed
+
+- On Windows, a scan that starts right after opening the app no longer stops the window for up to 1.6 seconds while it still reads the fonts. The fonts are ready after about half a second, and a scan waits for them.
+
 ## [1.0.1] - 2026-12-31
 
 ### Fixed

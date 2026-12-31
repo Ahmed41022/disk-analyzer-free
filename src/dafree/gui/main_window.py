@@ -65,12 +65,14 @@ from dafree.gui.dialogs.properties_dialog import PropertiesDialog
 from dafree.gui.dialogs.scan_dialog import ScanDialog
 from dafree.gui.dialogs.schedules_dialog import SchedulesDialog
 from dafree.gui.dialogs.settings_dialog import SettingsDialog
+from dafree.gui.dialogs.update_dialog import UpdateDialog
 from dafree.gui.geometry import resize_to_screen
 from dafree.gui.macos import bundled_cli, install_command_line_tool
 from dafree.gui.shortcuts import ShortcutRegistry, shortcut_specs
 from dafree.gui.theme.icons import line_icon
 from dafree.gui.theme.palette import ThemeController, colours_of
 from dafree.gui.theme.title_bar import TitleBars
+from dafree.gui.updates import Download, Release, Updater
 from dafree.gui.views.age_tab import AgeTab
 from dafree.gui.views.charts_tab import ChartsTab
 from dafree.gui.views.compare_tab import CompareTab
@@ -213,6 +215,8 @@ class MainWindow(QMainWindow):
         self.views.setFocus()
 
     def _connect_scan(self) -> None:
+        self._fonts: QTimer | None = None
+        self._waiting_scan: api.ScanRequest | None = None
         self.controller.started.connect(self._started)
         self.controller.progressChanged.connect(self._progress)
         self.controller.issuesAdded.connect(self._add_issues)
@@ -259,6 +263,8 @@ class MainWindow(QMainWindow):
         self.guide_action.triggered.connect(
             lambda: QDesktopServices.openUrl(QUrl(_GUIDE_URL + "index.md"))
         )
+        self.updates_action = help_menu.addAction(_("Check for updates…"))
+        self.updates_action.triggered.connect(self.open_updates)
         self.about_action = help_menu.addAction(_("About Disk Analyzer Free"))
         self.about_action.setMenuRole(QAction.MenuRole.AboutRole)
         self.about_action.triggered.connect(self.open_about)
@@ -333,6 +339,7 @@ class MainWindow(QMainWindow):
         self.units.setCurrentIndex(list(api.UnitMode).index(self._settings.units))
         self.units.currentIndexChanged.connect(self._units_changed)
         toolbar.addWidget(self.units).setText(self.units.accessibleName())
+        self._build_updates(toolbar)
         self.settings_action = toolbar.addAction(_("Settings"))
         self.settings_action.triggered.connect(self.open_settings)
         self.menu_button = self._add_menu_button(toolbar)
@@ -346,9 +353,23 @@ class MainWindow(QMainWindow):
                 widget.setToolButtonStyle(
                     Qt.ToolButtonStyle.ToolButtonTextBesideIcon
                     if action is self.new_scan
+                    else Qt.ToolButtonStyle.ToolButtonTextOnly
+                    if action is self.update_action
                     else Qt.ToolButtonStyle.ToolButtonIconOnly
                 )
+                if action is self.update_action:
+                    widget.setObjectName("update")
         self._sync_icons()
+
+    def _build_updates(self, toolbar: QToolBar) -> None:
+        """Prepare the button that appears when a newer version exists."""
+        self._update_dialog: UpdateDialog | None = None
+        self.updater = Updater(self._paths.data if self._paths is not None else None, self)
+        self.updater.found.connect(self._update_found)
+        self.pending_update: Download | None = None
+        self.update_action = toolbar.addAction(_("Updates"))
+        self.update_action.setVisible(False)
+        self.update_action.triggered.connect(self.open_updates)
 
     def _sync_icons(self) -> None:
         """Draw the toolbar icons in the colours of the active theme."""
@@ -499,6 +520,41 @@ class MainWindow(QMainWindow):
         dialog = AboutDialog(self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.open()
+
+    def check_for_updates(self) -> None:
+        """Look for a new version in the background unless Settings turn this off."""
+        if self._settings.check_for_updates and not self._closing:
+            self.updater.check()
+
+    def _update_found(self, release: Release) -> None:
+        text = _("Update to {version}").format(version=release.version)
+        self.update_action.setText(text)
+        button = self.findChild(QToolButton, "update")
+        if button is not None:
+            button.setAccessibleName(text)
+        self.update_action.setVisible(True)
+
+    def open_updates(self) -> None:
+        """Show the available version, or check for one first."""
+        if self._update_dialog is not None:
+            self._update_dialog.raise_()
+            self._update_dialog.activateWindow()
+            return
+        dialog = UpdateDialog(self.updater, self)
+        self._update_dialog = dialog
+
+        def finished(_result: int) -> None:
+            self._update_dialog = None
+            dialog.deleteLater()
+
+        dialog.finished.connect(finished)
+        dialog.installRequested.connect(self._install_update)
+        dialog.open()
+
+    def _install_update(self, download: Download) -> None:
+        """Close the window; the app starts the setup program as its last step."""
+        self.pending_update = download
+        self.close()
 
     def open_schedules(self) -> None:
         """Open the named schedules manager independently of Settings."""
@@ -1467,8 +1523,23 @@ class MainWindow(QMainWindow):
 
     def start_scan(self, request: api.ScanRequest) -> None:
         """Start the single owned controller; native validation/collection stay off-thread."""
-        if self._file_action is None and not self.controller.refreshing:
+        if self._fonts is not None:
+            self._waiting_scan = request
+            self.mode_label.setText(_("Preparing scan…"))
+        elif self._file_action is None and not self.controller.refreshing:
             self.controller.start(request)
+
+    def wait_for_fonts(self, timer: QTimer | None) -> None:
+        """Hold back scans until the fonts are read, about a second after the start."""
+        self._fonts = timer
+        if timer is not None:
+            timer.destroyed.connect(self._fonts_ready)
+
+    def _fonts_ready(self) -> None:
+        self._fonts = None
+        request, self._waiting_scan = self._waiting_scan, None
+        if request is not None and not self._closing:
+            self.start_scan(request)
 
     def _started(self, request: api.ScanRequest) -> None:
         self._latest_tree = None
@@ -1611,6 +1682,9 @@ class MainWindow(QMainWindow):
             self._schedules_dialog.reject()
         for dialog in tuple(self._properties_dialogs):
             dialog.reject()
+        if self._update_dialog is not None:
+            self._update_dialog.reject()
+        self.updater.cancel()
         if self.controller.running or self.runner.busy:
             self._closing = True
             self.controller.cancel()

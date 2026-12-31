@@ -2,6 +2,39 @@
 
 Entries are newest-first. Product-owner overrides take precedence over earlier choices.
 
+## D-0140 — 2026-12-31 — Look for updates and install them on request
+
+**Question**
+
+How should the desktop app find and install new versions?
+
+**Choice**
+
+At its start, a packaged app reads `SHA256SUMS.txt` of the latest GitHub release. The file names
+the version and the checksum of every package. If the version is newer, the toolbar shows a button.
+A copy from the Windows setup program can replace itself: after one click, the app downloads the
+new setup program, compares its checksum, closes, and starts it as its last step. The setup waits
+for the app to end and opens it again. Every other package gets a link to the download page.
+
+The check is on by default and has a setting. The command line never checks. Qt makes the requests
+with the encryption of Windows, because it otherwise loads any OpenSSL from PATH, which crashed
+beside the one of Python.
+
+**Reasoning**
+
+The product owner asked for updates from within the app. This changes the rule that only webhooks
+use the network. The checksum list needs no separate service, no version file to maintain and no
+request limit, and it already belongs to every release. The checksum comes from the same place as
+the download, so it finds damaged files but cannot replace a signature.
+
+**Alternatives**
+
+- Install without asking. The app closes for this, which could end a scan or lose its results.
+- Use the GitHub API. It allows 60 requests per hour for each address and adds nothing needed here.
+- Update the MSI and portable packages too. The MSI is for managed computers, and a running
+  portable copy cannot replace its own folder safely.
+- Sign updates with a key of the project. This is worth adding together with signed installers.
+
 ## D-0139 — 2026-12-31 — Follow the design review before 1.0
 
 **Question**

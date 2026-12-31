@@ -2887,7 +2887,7 @@ Reference hardware: 8-core/16-thread x86_64, NVMe SSD (≥ 3 GB/s), 16 GB RAM; H
 11. **Licensing:** add only dependencies allowed by §1.3 policy (the only LGPL exception is PySide6-Essentials/shiboken6). Never copy code, text, icons or screenshots from TreeSize or other proprietary tools; cite papers/projects for adapted algorithms.
 12. **Update the checkboxes** in `docs/PLAN.md` as tasks complete.
 13. **Performance changes need numbers:** PRs touching scanning, aggregation, views, treemap, hashing or the tree model include the `bench_compare.py` summary.
-14. **Security hygiene:** no runtime network access except user-configured webhooks (M9) and SFTP (M11); no telemetry; subprocesses always with argument lists (never `shell=True`).
+14. **Security hygiene:** no runtime network access except user-configured webhooks (M9), SFTP (M11) and the update check (D-0140); no telemetry; subprocesses always with argument lists (never `shell=True`).
 
 ---
 

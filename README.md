@@ -78,7 +78,7 @@ As an administrator, the app reads the file table of an NTFS drive directly, whi
 - Every action shows its exact list of files first and checks each one again right before acting.
 - Links are never followed when deleting, and system folders are protected.
 
-[Delete and move files safely](docs/guide/deleting.md) has the details. The app has no telemetry. It uses the network only for webhooks that you set up.
+[Delete and move files safely](docs/guide/deleting.md) has the details. The app has no telemetry. It uses the network only to [look for updates](docs/guide/updates.md), which you can turn off, and for webhooks that you set up.
 
 ## Python API
 
