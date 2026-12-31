@@ -94,7 +94,8 @@ QLineEdit:disabled, QComboBox:disabled, QAbstractSpinBox:disabled {
     background-color: @window@;
     border-color: @line@;
 }
-QComboBox { padding: 4px 10px; }
+/* A plain list: the menu that Qt opens otherwise cuts off its last entry in a focused field. */
+QComboBox { padding: 4px 10px; combobox-popup: 0; }
 QComboBox:focus { padding: 3px 9px; }
 QAbstractSpinBox { min-height: 18px; }
 QAbstractSpinBox QLineEdit, QAbstractSpinBox QLineEdit:focus {
@@ -104,7 +105,15 @@ QAbstractSpinBox QLineEdit, QAbstractSpinBox QLineEdit:focus {
 }
 QComboBox::drop-down { border: 0; width: 24px; }
 QComboBox::down-arrow { image: url("@arrow@"); width: 12px; height: 12px; }
-QComboBox QAbstractItemView { background-color: @base@; border: 1px solid @line@; padding: 4px; }
+QComboBox QAbstractItemView, QComboBox QAbstractItemView:focus {
+    background-color: @base@;
+    border: 1px solid @line@;
+    border-radius: 0;
+    padding: 4px;
+    outline: 0;
+}
+QComboBox QAbstractItemView::item { min-height: 24px; padding: 0 3px; border-radius: 6px; }
+QComboBox QAbstractItemView::item:selected { background-color: @highlight@; color: @on_highlight@; }
 QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {
     background: transparent;
     border: 0;

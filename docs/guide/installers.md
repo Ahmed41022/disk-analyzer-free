@@ -8,6 +8,9 @@ installing it.
 
 ## Windows
 
+The packages are not signed yet, so Windows may show a warning from SmartScreen. Check the
+checksum of the download before you choose **More info** and **Run anyway**.
+
 Most people should use the setup executable (`-setup.exe`). Its last page can start
 the app. It also offers an optional task to add `dafree` to PATH. Open a new terminal
 after enabling that task.

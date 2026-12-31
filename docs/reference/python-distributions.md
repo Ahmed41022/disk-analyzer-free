@@ -11,7 +11,7 @@ Choose the wheel matching your operating system and processor. For example, on
 Windows AMD64, install the downloaded file with
 
 ```console
-python -m pip install "./disk_analyzer_free-0.1.0-cp312-abi3-win_amd64.whl"
+python -m pip install "./disk_analyzer_free-1.0.0-cp312-abi3-win_amd64.whl"
 dafree --version
 ```
 

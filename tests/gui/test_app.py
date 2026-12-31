@@ -23,7 +23,7 @@ if find_spec("PySide6") is None:
         pytest.fail("PySide6 is required when DAFREE_REQUIRE_GUI=1", pytrace=False)
     pytest.skip("PySide6 is not installed", allow_module_level=True)
 
-from PySide6.QtCore import QDir, QLocale, Qt, QTimer
+from PySide6.QtCore import QByteArray, QDir, QLocale, Qt, QTimer
 from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import QApplication
 
@@ -336,7 +336,10 @@ def test_second_launch_returns_without_another_window(
 from dafree.gui import app
 def unexpected_window():
     raise AssertionError('second window was created')
+def unexpected_message(_parent, _title, message):
+    raise AssertionError(message)
 app.create_main_window = unexpected_window
+app.QMessageBox.warning = unexpected_message
 raise SystemExit(app.main(['folder']))
 """
         env = os.environ | {
@@ -354,6 +357,31 @@ raise SystemExit(app.main(['folder']))
             assert not first.forward(["x" * (64 * 1024)])
         finally:
             first.close()
+
+
+@pytest.mark.parametrize(("reply", "accepted"), [(b"ok\n", True), (b"", False)])
+def test_forwarding_trusts_the_answer_after_an_early_disconnect(
+    qapp: QApplication,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    reply: bytes,
+    accepted: bool,
+) -> None:
+    """Both waits fail when the first instance disconnects early, even with its answer here."""
+
+    class DisconnectedSocket:
+        def __init__(self, _parent) -> None:
+            self.connectToServer = self.disconnectFromServer = self.deleteLater = lambda *_: None
+            self.waitForConnected = lambda _timeout: True
+            self.write = len
+            self.bytesToWrite = lambda: 1
+            self.waitForBytesWritten = self.waitForReadyRead = lambda _timeout: False
+            self.bytesAvailable = lambda: len(reply)
+            self.readAll = lambda: QByteArray(reply)
+
+    guard = _SingleInstance(paths_at(tmp_path))
+    monkeypatch.setattr(bootstrap, "QLocalSocket", DisconnectedSocket)
+    assert guard.forward(["folder"]) is accepted
 
 
 def test_first_window_retains_lossless_launch_arguments(

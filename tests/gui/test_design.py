@@ -17,7 +17,7 @@ if find_spec("PySide6") is None:
 
 from PySide6.QtCore import QCoreApplication, QEvent, Qt
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import QApplication, QTableView, QWidget
+from PySide6.QtWidgets import QApplication, QComboBox, QTableView, QWidget
 
 from dafree import api
 from dafree.api.testing import MockEntry, MockSpec, make_mock_backend
@@ -112,6 +112,41 @@ def test_views_start_at_the_edge_of_the_cards(
         assert layout is not None
         margins = layout.contentsMargins()
         assert margins.left() == margins.right() == 0, key
+
+
+@pytest.mark.parametrize(("theme", "colours"), [("light", LIGHT), ("dark", DARK)])
+def test_open_lists_show_every_entry_in_a_closed_frame(  # noqa: PLR0913, PLR0917 -- fixtures
+    qtbot: QtBot,
+    qapp: QApplication,
+    make_window: WindowFactory,
+    tmp_path: Path,
+    theme: Theme,
+    colours: ThemeColours,
+) -> None:
+    """The list was too short for its last entry when a click had focused the field."""
+    apply_palette(qapp, theme)
+    window, tree, checked = make_window(), _tree(tmp_path), 0
+    for key in ("charts", "top", "age", "compare", "issues"):
+        page = _show(qtbot, window, tree, key)
+        for field in [window.units, *page.findChildren(QComboBox)]:
+            window.activateWindow()
+            field.setFocus()
+            qtbot.waitUntil(field.hasFocus)
+            field.showPopup()
+            entries, popup = field.view(), field.view().window()
+            qtbot.waitUntil(popup.isVisible)
+            last = entries.visualRect(field.model().index(field.count() - 1, field.modelColumn()))
+            assert entries.verticalScrollBar().maximum() == 0, field.accessibleName()
+            assert last.bottom() <= entries.viewport().rect().bottom(), field.accessibleName()
+            image = popup.grab().toImage()
+            right, bottom = image.width() - 1, image.height() - 1
+            for y in range(bottom + 1):
+                assert image.pixelColor(0, y) == image.pixelColor(right, y) == QColor(colours.line)
+            for x in range(right + 1):
+                assert image.pixelColor(x, 0) == image.pixelColor(x, bottom) == QColor(colours.line)
+            field.hidePopup()
+            checked += 1
+    assert checked == 11
 
 
 def test_empty_tree_explains_the_next_step(
