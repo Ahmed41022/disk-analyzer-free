@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: disk-analyzer-free 1.0.1\n"
+"Project-Id-Version: disk-analyzer-free 1.1.0\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2000-01-01 00:00+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -2047,3 +2047,77 @@ msgstr "يعمل في طريقة عرض الشجرة. استخدم البحث ل
 
 msgid "{count} files · {wasted} wasted"
 msgstr "{count} ملفات · {wasted} مهدرة"
+
+msgid "Check for updates when the app starts"
+msgstr "التحقق من وجود تحديثات عند بدء التطبيق"
+
+msgid "Check for updates…"
+msgstr "التحقق من وجود تحديثات…"
+
+msgid "Checking for updates…"
+msgstr "جارٍ التحقق من وجود تحديثات…"
+
+msgid "Could not check for updates."
+msgstr "تعذّر التحقق من وجود تحديثات."
+
+msgid "Could not download the update."
+msgstr "تعذّر تنزيل التحديث."
+
+#, python-brace-format
+msgid "Could not install the update: {error}"
+msgstr "تعذّر تثبيت التحديث: {error}"
+
+msgid "Download"
+msgstr "التنزيل"
+
+msgid "Download the package for your system and install it as before."
+msgstr "نزّل الحزمة المناسبة لنظامك وثبّتها كما في السابق."
+
+#, python-brace-format
+msgid "Downloading version {version}…"
+msgstr "جارٍ تنزيل الإصدار {version}…"
+
+msgid "Later"
+msgstr "لاحقًا"
+
+msgid "Open download page"
+msgstr "فتح صفحة التنزيل"
+
+msgid "Release notes"
+msgstr "ملاحظات الإصدار"
+
+msgid "The app downloads the update, closes to install it and opens again. Scan results close with it, so save a snapshot first if you need them."
+msgstr "ينزّل التطبيق التحديث ثم يُغلق لتثبيته ويُفتح من جديد. تُغلق نتائج الفحص معه، لذا احفظ لقطة أولًا إذا كنت تحتاج إليها."
+
+msgid "The download is damaged. Try again."
+msgstr "ملف التنزيل تالف. حاول مرة أخرى."
+
+msgid "The file on GitHub is larger than expected."
+msgstr "الملف على GitHub أكبر من المتوقع."
+
+msgid "The list of files on GitHub is not valid."
+msgstr "قائمة الملفات على GitHub غير صالحة."
+
+msgid "Update now"
+msgstr "التحديث الآن"
+
+#, python-brace-format
+msgid "Update to {version}"
+msgstr "التحديث إلى {version}"
+
+msgid "Updates"
+msgstr "التحديثات"
+
+#, python-brace-format
+msgid "Version {version} is available."
+msgstr "الإصدار {version} متوفر."
+
+msgid "You have the latest version."
+msgstr "لديك أحدث إصدار."
+
+#, python-brace-format
+msgid "You have version {version}."
+msgstr "لديك الإصدار {version}."
+
+msgid "Close"
+msgstr "إغلاق"

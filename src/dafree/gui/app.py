@@ -41,6 +41,7 @@ from dafree.gui import _display_text
 from dafree.gui.fonts import preload_fonts
 from dafree.gui.main_window import MainWindow, create_main_window
 from dafree.gui.theme.palette import apply_palette
+from dafree.gui.updates import Download, can_connect, start_setup
 from dafree.gui.views.tree_tab import TreeTab
 from dafree.i18n import _, is_rtl, setup
 from dafree.paths import AppPaths, detect, using_paths
@@ -51,6 +52,7 @@ _MAX_MESSAGE = 64 * 1024
 _LOG_FILES = 7
 _LOG_NAME = re.compile(r"dafree-[0-9]{8}\.log")
 _SELF_TEST_TIMEOUT_MS = 60_000
+_UPDATE_CHECK_MS = 3_000
 
 
 class _SelfTestParser(argparse.ArgumentParser):
@@ -187,6 +189,8 @@ def _self_test(arguments: list[str]) -> int:
         report["expected_size"] = expected
         if target.is_symlink() or target.is_junction() or not target.is_dir():
             raise ValueError("Self-test target must be an existing directory, not a link")
+        if sys.platform in ("win32", "darwin") and not can_connect():
+            raise ValueError("The network library cannot open secure connections")
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         with TemporaryDirectory(prefix="dafree-self-test-") as directory:
             root = Path(directory)
@@ -446,6 +450,19 @@ def build_app(argv: list[str], paths: AppPaths, settings: Settings) -> QApplicat
     return app
 
 
+def _install(download: Download) -> None:
+    """Hand over to the setup program, which waits until this process has ended."""
+    try:
+        start_setup(download)
+    except (OSError, ValueError) as error:
+        logging.getLogger(__name__).warning("Could not start the update: %s", error)
+        QMessageBox.warning(
+            None,
+            _("Disk Analyzer Free"),
+            _("Could not install the update: {error}").format(error=_display_text(str(error))),
+        )
+
+
 def _portable_arguments(arguments: list[str]) -> tuple[bool, list[str]]:
     """Remove the portable option from launch targets while honoring a literal separator."""
     portable = False
@@ -518,7 +535,10 @@ def _run_gui(arguments: list[str], paths: AppPaths, warnings: list[str]) -> int:
         QMessageBox.warning(window, _("Disk Analyzer Free"), _(warnings[0]))
     window.receive_arguments(arguments)
     window.show()
-    preload_fonts(window)
+    window.wait_for_fonts(preload_fonts(window))
+    if getattr(sys, "frozen", False):
+        # Python packages are updated with pip, and tests must not use the network.
+        QTimer.singleShot(_UPDATE_CHECK_MS, window, window.check_for_updates)
     try:
         return QApplication.exec()
     finally:
@@ -530,6 +550,8 @@ def _run_gui(arguments: list[str], paths: AppPaths, warnings: list[str]) -> int:
             shutdown = QEventLoop()
             window.closed.connect(shutdown.quit)
             shutdown.exec()
+        if window.pending_update is not None:
+            _install(window.pending_update)
         window.deleteLater()
         _close_app_state(app)
 

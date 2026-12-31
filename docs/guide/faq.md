@@ -10,7 +10,7 @@
 
 ## Is my data sent anywhere?
 
-No. The app has no telemetry and does not check for updates. The only exception is a webhook that you set up yourself for a [scheduled scan](reports.md#alerts).
+No. The app has no telemetry. When it starts, it reads the list of files of the latest release from GitHub to see whether a newer version exists. It sends nothing about you or your files, but GitHub sees your IP address, as with any website. You can [turn this off](updates.md#turn-the-check-off). A webhook that you set up yourself for a [scheduled scan](reports.md#alerts) also uses the network. The `dafree` command never looks for updates.
 
 ## A scan is slow
 

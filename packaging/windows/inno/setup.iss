@@ -34,12 +34,44 @@ Name: "{userprograms}\Disk Analyzer Free"; Filename: "{app}\DiskAnalyzerFree.exe
 
 [Run]
 Filename: "{app}\DiskAnalyzerFree.exe"; Description: "{cm:LaunchProgram,Disk Analyzer Free}"; Flags: nowait postinstall skipifsilent
+; The app updates itself with a silent setup and expects to be opened again.
+Filename: "{app}\DiskAnalyzerFree.exe"; Flags: nowait; Check: UpdatesApp
 
 [Code]
 const
   EnvironmentKey = 'Environment';
   OwnerKey = 'Software\Disk Analyzer Free\Installer';
   OwnerValue = 'InnoPathEntry';
+  SynchronizeAccess = $00100000;
+  UpdateWaitMilliseconds = 60000;
+
+function OpenProcess(Access: LongWord; Inherit: Boolean; Process: LongWord): LongWord;
+  external 'OpenProcess@kernel32.dll stdcall';
+function WaitForSingleObject(Handle: LongWord; Milliseconds: LongWord): LongWord;
+  external 'WaitForSingleObject@kernel32.dll stdcall';
+function CloseHandle(Handle: LongWord): Boolean;
+  external 'CloseHandle@kernel32.dll stdcall';
+
+{ The app passes /UPDATE with its process ID when it starts this setup to update itself. }
+function UpdatesApp: Boolean;
+begin
+  Result := StrToIntDef(ExpandConstant('{param:UPDATE|0}'), 0) > 0;
+end;
+
+function InitializeSetup: Boolean;
+var
+  Process: LongWord;
+begin
+  Result := True;
+  if not UpdatesApp then
+    Exit;
+  Process := OpenProcess(SynchronizeAccess, False, StrToInt(ExpandConstant('{param:UPDATE|0}')));
+  if Process <> 0 then
+  begin
+    WaitForSingleObject(Process, UpdateWaitMilliseconds);
+    CloseHandle(Process);
+  end;
+end;
 
 function FindPathEntry(const List, Entry: String; var StartAt, StopAt: Integer): Boolean;
 var

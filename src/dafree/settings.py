@@ -139,6 +139,7 @@ class Settings:
     treemap: TreemapSettings = field(default_factory=TreemapSettings)
     show_ntfs_metafiles: bool = True
     row_density: Literal["compact", "comfortable"] = "comfortable"
+    check_for_updates: bool = True
 
 
 class UnsupportedSettingsVersion(ValueError):
@@ -326,6 +327,9 @@ def validate_settings(settings: Settings) -> Settings:
 def save_settings(settings: Settings, paths: AppPaths) -> None:
     """Validate and atomically replace settings using a flushed sibling temp file."""
     data = encode_model(validate_settings(settings))
+    if settings.check_for_updates:
+        # Version 1.0 resets a file with a name it does not know, so write only a changed value.
+        del data["check_for_updates"]
     paths.config.mkdir(parents=True, exist_ok=True)
     path = paths.config / "settings.json"
     temporary: Path | None = None

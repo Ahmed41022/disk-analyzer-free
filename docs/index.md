@@ -26,4 +26,4 @@ Find out what is using your disk space. Disk Analyzer Free is a fast, free and o
 - [Contributing guide](https://github.com/Ahmed41022/disk-analyzer-free/blob/main/CONTRIBUTING.md)
 - [Implementation plan](PLAN.md)
 
-The app only reads your disk until you confirm an action. It has no telemetry. The source code uses the [MIT license](https://github.com/Ahmed41022/disk-analyzer-free/blob/main/LICENSE).
+The app only reads your disk until you confirm an action. It has no telemetry. When it starts, it asks GitHub whether a [newer version](guide/updates.md) exists. You can turn that off. The source code uses the [MIT license](https://github.com/Ahmed41022/disk-analyzer-free/blob/main/LICENSE).

@@ -7,7 +7,7 @@ import sys
 from PySide6.QtCore import QObject, QTimer
 from PySide6.QtGui import QFontDatabase
 
-_INTERVAL_MS = 10
+_INTERVAL_MS = 0  # Clicks and repaints still come first.
 
 
 def preload_fonts(parent: QObject) -> QTimer | None:
@@ -15,7 +15,8 @@ def preload_fonts(parent: QObject) -> QTimer | None:
 
     On Windows, Qt reads every installed family at once when it meets the first character that the
     interface font lacks, such as a Chinese folder name. That stopped the window for up to three
-    seconds during a scan. Families that were read before are skipped.
+    seconds during a scan. Beside a running scan, even one family can take over a second, so the
+    window starts scans only after the timer has ended.
     """
     if sys.platform != "win32":
         return None

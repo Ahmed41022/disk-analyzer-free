@@ -53,7 +53,13 @@ def keep_qt_entry(entry):
     if category == "platforminputcontexts":
         # Dead keys, Compose and IBus. The virtual keyboard needs QML.
         return name != "libqtvirtualkeyboardplugin.so"
-    return category in {"platformthemes", "styles"}
+    if category == "tls":
+        # The update check uses the encryption of the system. Linux has it in OpenSSL.
+        return name.startswith(("qschannel", "libqsecuretransport", "libqopenssl"))
+    if category == "styles":
+        # The app always uses Fusion, which is part of Qt Widgets.
+        return name != "qmodernwindowsstyle.dll"
+    return category == "platformthemes"
 
 
 def application_icon():
@@ -78,7 +84,8 @@ def version_resource(name):
     return str(output)
 
 
-datas = collect_data_files("dafree")
+# The app reads the compiled translations, not their sources.
+datas = collect_data_files("dafree", excludes=["**/*.po", "**/*.pot"])
 excludes = [
     "numpy",
     "pytest",

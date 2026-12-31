@@ -81,6 +81,16 @@ def test_flat_colours_additive_default_and_typed_persistence(paths: AppPaths) ->
         set_dotted(settings, "treemap.flat_colours", "yes")
 
 
+def test_update_choice_is_written_only_when_changed(paths: AppPaths) -> None:
+    """Version 1.0 rejects names it does not know, so the default must not add one."""
+    target = paths.config / "settings.json"
+    save_settings(Settings(), paths)
+    assert "check_for_updates" not in json.loads(target.read_text(encoding="utf-8"))
+    assert load_settings(paths).check_for_updates
+    save_settings(set_dotted(Settings(), "check_for_updates", "false"), paths)
+    assert not load_settings(paths).check_for_updates
+
+
 def test_failed_write_preserves_original(paths: AppPaths, monkeypatch: pytest.MonkeyPatch) -> None:
     """A failed atomic replace leaves valid old preferences and cleans its temporary file."""
     save_settings(Settings(), paths)

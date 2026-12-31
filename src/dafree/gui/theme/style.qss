@@ -25,6 +25,8 @@ QToolButton:pressed, QToolButton:checked { background-color: @highlight@; color:
 QToolButton:focus { border-color: @accent@; }
 QToolButton:disabled { color: @disabled@; }
 QToolButton#menu::menu-indicator { image: none; }
+QToolButton#update { color: @accent@; font-weight: 600; }
+QToolButton#update:pressed { color: @on_highlight@; }
 QToolButton#primary {
     color: @on_accent@;
     background-color: @accent@;

@@ -31,6 +31,8 @@ These steps change repository settings, so only the owner can do them.
 
 Pushing the tag publishes the release. To correct a mistake afterwards, publish a new version instead of moving the tag.
 
+The app looks for updates in `SHA256SUMS.txt` of the latest release, so every release needs this file and the setup programs under their current names.
+
 ## Checks by hand
 
 - Install and start the app on a clean Windows, macOS and Linux computer. On Windows, install the MSI and the setup program side by side and remove one of them.
