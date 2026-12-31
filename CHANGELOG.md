@@ -4,6 +4,8 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-31
+
 ### Added
 
 - The app looks for a newer version when it starts and shows a button when there is one. If the Windows setup program installed the app, one click downloads, checks and installs the update and opens the app again. Other packages lead to the download page. **Settings → General** turns the check off, and **Check for updates…** in the menu starts it by hand.
