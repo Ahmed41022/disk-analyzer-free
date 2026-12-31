@@ -4,6 +4,10 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ## [Unreleased]
 
+### Fixed
+
+- On Windows, the window no longer freezes for up to three seconds when a scan shows the first name with Chinese or other characters that the normal font lacks.
+
 ## [1.0.0] - 2026-12-31
 
 The first public release.

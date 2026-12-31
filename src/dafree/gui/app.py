@@ -38,6 +38,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 
 from dafree import __version__, api
 from dafree.gui import _display_text
+from dafree.gui.fonts import preload_fonts
 from dafree.gui.main_window import MainWindow, create_main_window
 from dafree.gui.theme.palette import apply_palette
 from dafree.gui.views.tree_tab import TreeTab
@@ -517,6 +518,7 @@ def _run_gui(arguments: list[str], paths: AppPaths, warnings: list[str]) -> int:
         QMessageBox.warning(window, _("Disk Analyzer Free"), _(warnings[0]))
     window.receive_arguments(arguments)
     window.show()
+    preload_fonts(window)
     try:
         return QApplication.exec()
     finally:
