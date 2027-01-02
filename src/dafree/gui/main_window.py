@@ -671,7 +671,9 @@ class MainWindow(QMainWindow):
         self.views = ViewList(self.tabs, self._view_key, body)
         layout.addWidget(self.views)
         heading(_("Volumes"))
-        self.volumes = VolumeList(self._settings, self.runner, body, provider=provider)
+        # File actions do not start while the shared runner is busy, so the free space, which is
+        # read at any time, has its own.
+        self.volumes = VolumeList(self._settings, TaskRunner(self), body, provider=provider)
         self.volumes.targetRequested.connect(lambda path: self.scanRequested.emit([path]))
         layout.addWidget(self.volumes)
         self._recent_heading = heading(_("Recent scans"))
@@ -1687,8 +1689,12 @@ class MainWindow(QMainWindow):
         if self._closing:
             self._try_close()
 
+    def _working(self) -> bool:
+        """Whether a worker still has to deliver its result to this window."""
+        return self.controller.running or self.runner.busy or self.volumes.loading
+
     def _try_close(self) -> None:
-        if self._closing and not self.controller.running and not self.runner.busy:
+        if self._closing and not self._working():
             self._close_timer.stop()
             self.close()
 
@@ -1704,7 +1710,7 @@ class MainWindow(QMainWindow):
             self._update_dialog.reject()
         self.updater.cancel()
         self.volumes.stop()
-        if self.controller.running or self.runner.busy:
+        if self._working():
             self._closing = True
             self.controller.cancel()
             self._clear_find()

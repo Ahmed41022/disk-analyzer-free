@@ -10,8 +10,6 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 - After an update, the app shows once what changed since the version you had. **What's new** in the menu opens the list again.
 
-## [1.1.1] - 2027-01-02
-
 ### Fixed
 
 - The free space of the volumes in the sidebar is now read again after a scan, after deleting or moving files, and whenever you come back to the window. It used to keep the values from the start of the app.
