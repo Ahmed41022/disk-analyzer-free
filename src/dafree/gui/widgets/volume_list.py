@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from stat import S_ISREG
 
-from PySide6.QtCore import QEvent, QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QItemSelectionModel, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import (
     QHBoxLayout,
@@ -30,6 +30,7 @@ from dafree.settings import Settings
 _DRIVE_ICON = 22
 # The stylesheet takes this space above and below from the row.
 _ITEM_PADDING = 3
+_DELAY_MS = 300
 
 
 def display_mount(path: str) -> str:
@@ -65,6 +66,7 @@ class VolumeList(QWidget):
         self._provider = api.platform.volumes if provider is None else provider
         self._job = _VolumeJob(object())
         self._loading = False
+        self._shown: tuple[list[api.VolumeInfo], api.UnitMode, api.UnitStyle] | None = None
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         self.message = QLabel(_("Loading volumes…"), self)
@@ -77,18 +79,34 @@ class VolumeList(QWidget):
         self.list.itemActivated.connect(self._activate)
         runner.finished.connect(self._finished)
         runner.failed.connect(self._failed)
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.setInterval(_DELAY_MS)
+        self._timer.timeout.connect(self.refresh)
 
     @property
     def loading(self) -> bool:
         """Whether this widget already has a metadata request in flight."""
         return self._loading
 
+    def refresh_soon(self) -> None:
+        """Read the free space again after a short delay, which joins several causes.
+
+        Closing an inactive window first activates it. The delay keeps that from starting a query.
+        """
+        self._timer.start()
+
+    def stop(self) -> None:
+        """Drop a planned refresh, because the window closes."""
+        self._timer.stop()
+
     def refresh(self) -> None:
         """Queue one read-only host query without blocking Qt or stacking requests."""
         if not self._loading:
             self._loading = True
-            self.message.setText(_("Loading volumes…"))
-            self.message.show()
+            if not self.list.count():
+                self.message.setText(_("Loading volumes…"))
+                self.message.show()
             self._runner.submit(self._provider, task_id=self._job)
 
     def _finished(self, job: object, result: object) -> None:
@@ -113,6 +131,13 @@ class VolumeList(QWidget):
 
     def set_volumes(self, volumes: list[api.VolumeInfo]) -> None:
         """Show mounted volumes with capacity and detected network volumes."""
+        shown = (volumes, self._settings.units, self._settings.unit_style)
+        if shown == self._shown:
+            self.message.setVisible(self.list.count() == 0)
+            return
+        self._shown = shown
+        current = self._mount(self.list.currentItem())
+        selected = {self._mount(item) for item in self.list.selectedItems()}
         self.list.clear()
         seen: set[str] = set()
         for volume in volumes:
@@ -124,10 +149,19 @@ class VolumeList(QWidget):
                 continue
             seen.add(volume.mount)
             self._add_volume(volume)
+        for item in map(self.list.item, range(self.list.count())):
+            if self._mount(item) == current:
+                self.list.setCurrentItem(item, QItemSelectionModel.SelectionFlag.NoUpdate)
+            item.setSelected(self._mount(item) in selected)
         self.message.setText(_("No volumes available"))
         self.message.setVisible(self.list.count() == 0)
         self.list.setVisible(self.list.count() > 0)
         fit_to_rows(self.list)
+
+    @staticmethod
+    def _mount(item: QListWidgetItem | None) -> str | None:
+        volume = item.data(Qt.ItemDataRole.UserRole) if item is not None else None
+        return volume.mount if isinstance(volume, api.VolumeInfo) else None
 
     def _add_volume(self, volume: api.VolumeInfo) -> None:
         mount = display_mount(volume.mount)
