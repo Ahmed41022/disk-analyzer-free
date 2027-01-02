@@ -89,7 +89,7 @@ The main window has a sidebar with the views, volumes, recent scans and snapshot
 Cards above the open view show the total size, file and folder counts, and the
 largest folder directly inside the scanned locations. The counts update during a
 scan. The status bar shows the mode, elapsed time, and a clickable issue count. Tree, Treemap, Charts, Top, Types, Age and Issues contents are created only when activated. The sidebar discovers
-native volumes in a worker, shows used/free capacity and network icons, and retains
+native volumes in a worker, reads them again after scans and file actions and when the window becomes active, shows used/free capacity and network icons, and retains
 recent targets and saved snapshots.
 
 ## File actions

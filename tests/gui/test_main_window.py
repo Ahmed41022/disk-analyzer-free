@@ -18,7 +18,7 @@ if find_spec("PySide6") is None:
     pytest.skip("PySide6 is not installed", allow_module_level=True)
 
 from PySide6.QtCore import QCoreApplication, QEvent, QLocale, Qt, QTimer
-from PySide6.QtWidgets import QFileDialog, QLabel, QMenu, QProgressBar
+from PySide6.QtWidgets import QFileDialog, QLabel, QMenu, QProgressBar, QWidget
 
 from dafree import api
 from dafree.api.testing import MockEntry, MockSpec, TreeBuilder, make_mock_backend
@@ -281,6 +281,63 @@ def test_volume_query_does_not_block_or_stack(
         assert not window.volumes.loading
     finally:
         release.set()
+
+
+@pytest.mark.parametrize("cause", ["scan", "return", "units"])
+def test_free_space_is_read_again(
+    qtbot: QtBot, make_window: WindowFactory, tmp_path: Path, cause: str
+) -> None:
+    """The sidebar must not keep the free space from the start of the app."""
+    free = {"first": 250, "second": 250}
+
+    def provider() -> list[api.VolumeInfo]:
+        return [
+            api.VolumeInfo(str(tmp_path / name), total=1000, free=value)
+            for name, value in free.items()
+        ]
+
+    backend = make_mock_backend(MockSpec([MockEntry(tmp_path, api.EntryKind.DIR)]))
+    window = make_window(volume_provider=provider, scan_backend=backend)
+    window.show()
+    window.volumes.list.show()
+    qtbot.waitUntil(lambda: not window.volumes.loading and not window.volumes._timer.isActive())
+    window.volumes.list.setCurrentRow(1)
+    height = window.volumes.list.height()
+    messages: list[bool] = []
+    window.volumes.loaded.connect(lambda: messages.append(window.volumes.message.isVisible()))
+    free["second"] = 600
+    if cause == "scan":
+        window.start_scan(api.ScanRequest([tmp_path], threads=1))
+    elif cause == "units":
+        window.units.setCurrentIndex(window.units.findText("Bytes"))
+    else:
+        other = QWidget()
+        qtbot.addWidget(other)
+        other.show()
+        other.activateWindow()
+        qtbot.waitUntil(lambda: not window.isActiveWindow())
+        window.activateWindow()
+    expected = "600" if cause == "units" else "600 B free"
+    qtbot.waitUntil(lambda: expected in window.volumes.list.item(1).toolTip())
+    bars = window.volumes.list.findChildren(QProgressBar)
+    assert 400 in [bar.value() for bar in bars]
+    # Neither the selection nor the layout may jump.
+    assert window.volumes.list.currentRow() == 1 and window.volumes.list.item(1).isSelected()
+    assert window.volumes.list.height() == height
+    assert messages and not any(messages)
+
+
+def test_unchanged_volumes_keep_their_rows(
+    qtbot: QtBot, make_window: WindowFactory, tmp_path: Path
+) -> None:
+    window = make_window(
+        volume_provider=lambda: [api.VolumeInfo(str(tmp_path), total=1000, free=250)]
+    )
+    qtbot.waitUntil(lambda: not window.volumes.loading)
+    row = window.volumes.list.itemWidget(window.volumes.list.item(0))
+    with qtbot.waitSignal(window.volumes.loaded):
+        window.volumes.refresh()
+    assert window.volumes.list.itemWidget(window.volumes.list.item(0)) is row
 
 
 def test_recent_targets_remain_lossless(

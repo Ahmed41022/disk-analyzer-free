@@ -390,8 +390,10 @@ class MainWindow(QMainWindow):
         self.new_scan.setIcon(line_icon("add", on_accent, size=_TOOL_ICON))
 
     def changeEvent(self, event: QEvent) -> None:
-        """Follow a new theme."""
+        """Follow a new theme, and read the free space again when the user comes back."""
         super().changeEvent(event)
+        if event.type() == QEvent.Type.ActivationChange and self.isActiveWindow():
+            self.volumes.refresh_soon()
         if event.type() == QEvent.Type.PaletteChange and hasattr(self, "settings_action"):
             self._sync_icons()
             self._title_bars.refresh()
@@ -592,6 +594,7 @@ class MainWindow(QMainWindow):
 
     def _units_changed(self, index: int) -> None:
         self._settings.units = api.UnitMode(self.units.currentData())
+        self.volumes.refresh_soon()
         page = self._pages.get("tree")
         if isinstance(page, TreeTab):
             page.refresh_units()
@@ -1231,6 +1234,7 @@ class MainWindow(QMainWindow):
 
     def _folder_refreshed(self, source: api.Tree, updated: api.Tree, nodes: dict[int, int]) -> None:
         state = self._finish_folder_refresh()
+        self.volumes.refresh_soon()
         if state is None or source is not self._completed_tree:
             return
         self._completed_tree = updated
@@ -1244,11 +1248,13 @@ class MainWindow(QMainWindow):
 
     def _file_action_failed(self, task: object, message: str) -> None:
         if self._end_file_action(task):
+            self.volumes.refresh_soon()
             self._show_notice(_("File action failed: {error}").format(error=message))
 
     def _file_action_finished(self, task: object, result: object) -> None:
         if not self._end_file_action(task) or not isinstance(result, actions.ActionReport):
             return
+        self.volumes.refresh_soon()
         show = QMessageBox(self)
         show.setObjectName("file-action.report")
         show.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -1634,6 +1640,7 @@ class MainWindow(QMainWindow):
     def _finished(self, result: api.ScanResult) -> None:
         metadata = result.tree.meta()
         self._completed_tree = None if result.summary.cancelled else result.tree
+        self.volumes.refresh_soon()
         self._sync_snapshot_actions()
         self._sync_compare_source()
         self._issues = list(metadata.issues.first)
@@ -1685,6 +1692,7 @@ class MainWindow(QMainWindow):
         if self._update_dialog is not None:
             self._update_dialog.reject()
         self.updater.cancel()
+        self.volumes.stop()
         if self.controller.running or self.runner.busy:
             self._closing = True
             self.controller.cancel()
