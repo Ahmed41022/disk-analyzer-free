@@ -66,6 +66,7 @@ from dafree.gui.dialogs.scan_dialog import ScanDialog
 from dafree.gui.dialogs.schedules_dialog import SchedulesDialog
 from dafree.gui.dialogs.settings_dialog import SettingsDialog
 from dafree.gui.dialogs.update_dialog import UpdateDialog
+from dafree.gui.dialogs.whats_new import WhatsNewDialog, bundled_changelog, changes
 from dafree.gui.geometry import resize_to_screen
 from dafree.gui.macos import bundled_cli, install_command_line_tool
 from dafree.gui.shortcuts import ShortcutRegistry, shortcut_specs
@@ -265,6 +266,9 @@ class MainWindow(QMainWindow):
         )
         self.updates_action = help_menu.addAction(_("Check for updates…"))
         self.updates_action.triggered.connect(self.open_updates)
+        self.whats_new_action = help_menu.addAction(_("What's new"))
+        self.whats_new_action.setVisible(bool(changes(bundled_changelog(), None)))
+        self.whats_new_action.triggered.connect(lambda: self.show_changes(None))
         self.about_action = help_menu.addAction(_("About Disk Analyzer Free"))
         self.about_action.setMenuRole(QAction.MenuRole.AboutRole)
         self.about_action.triggered.connect(self.open_about)
@@ -553,6 +557,13 @@ class MainWindow(QMainWindow):
         dialog.installRequested.connect(self._install_update)
         dialog.open()
 
+    def show_changes(self, previous: str | None) -> None:
+        """List what changed since a previous version, or in this one if it is unknown."""
+        if text := changes(bundled_changelog(), previous):
+            dialog = WhatsNewDialog(text, self)
+            dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+            dialog.open()
+
     def _install_update(self, download: Download) -> None:
         """Close the window; the app starts the setup program as its last step."""
         self.pending_update = download
@@ -660,7 +671,9 @@ class MainWindow(QMainWindow):
         self.views = ViewList(self.tabs, self._view_key, body)
         layout.addWidget(self.views)
         heading(_("Volumes"))
-        self.volumes = VolumeList(self._settings, self.runner, body, provider=provider)
+        # File actions do not start while the shared runner is busy, so the free space, which is
+        # read at any time, has its own.
+        self.volumes = VolumeList(self._settings, TaskRunner(self), body, provider=provider)
         self.volumes.targetRequested.connect(lambda path: self.scanRequested.emit([path]))
         layout.addWidget(self.volumes)
         self._recent_heading = heading(_("Recent scans"))
@@ -1676,8 +1689,12 @@ class MainWindow(QMainWindow):
         if self._closing:
             self._try_close()
 
+    def _working(self) -> bool:
+        """Whether a worker still has to deliver its result to this window."""
+        return self.controller.running or self.runner.busy or self.volumes.loading
+
     def _try_close(self) -> None:
-        if self._closing and not self.controller.running and not self.runner.busy:
+        if self._closing and not self._working():
             self._close_timer.stop()
             self.close()
 
@@ -1693,7 +1710,7 @@ class MainWindow(QMainWindow):
             self._update_dialog.reject()
         self.updater.cancel()
         self.volumes.stop()
-        if self.controller.running or self.runner.busy:
+        if self._working():
             self._closing = True
             self.controller.cancel()
             self._clear_find()

@@ -327,6 +327,38 @@ def test_free_space_is_read_again(
     assert messages and not any(messages)
 
 
+def test_reading_volumes_does_not_block_file_actions(
+    qtbot: QtBot, make_window: WindowFactory, tmp_path: Path
+) -> None:
+    """A confirmed deletion was dropped when the free space was read at the same moment."""
+    release = threading.Event()
+    blocked = threading.Event()
+
+    def provider() -> list[api.VolumeInfo]:
+        blocked.set()
+        assert release.wait(10)
+        return []
+
+    backend = make_mock_backend(MockSpec([MockEntry(tmp_path, api.EntryKind.DIR)]))
+    window = make_window(volume_provider=provider, scan_backend=backend)
+    try:
+        window.start_scan(api.ScanRequest([tmp_path], threads=1))
+        qtbot.waitUntil(lambda: window._completed_tree is not None and not window.runner.busy)
+        window.volumes.refresh()
+        qtbot.waitUntil(blocked.is_set)
+        assert window.volumes.loading
+        assert window._can_act_on(window._completed_tree)
+        # Closing still waits, because the worker belongs to the window.
+        closed: list[bool] = []
+        window.closed.connect(lambda: closed.append(True))
+        window.close()
+        assert not closed
+        release.set()
+        qtbot.waitUntil(lambda: bool(closed))
+    finally:
+        release.set()
+
+
 def test_unchanged_volumes_keep_their_rows(
     qtbot: QtBot, make_window: WindowFactory, tmp_path: Path
 ) -> None:

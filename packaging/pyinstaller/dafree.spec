@@ -86,6 +86,8 @@ def version_resource(name):
 
 # The app reads the compiled translations, not their sources.
 datas = collect_data_files("dafree", excludes=["**/*.po", "**/*.pot"])
+# The app lists the changes of a new version after an update.
+datas.append((str(repo / "CHANGELOG.md"), "."))
 excludes = [
     "numpy",
     "pytest",

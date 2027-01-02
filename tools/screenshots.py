@@ -163,7 +163,7 @@ class _Studio:
         end = time.monotonic() + seconds
         while time.monotonic() < end:
             self.settle(50)
-            if ready() and not self.window.runner.busy:
+            if ready() and not self.window.runner.busy and not self.window.volumes.loading:
                 self.settle()
                 return
         raise TimeoutError("the window did not become ready")

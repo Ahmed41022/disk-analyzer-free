@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: disk-analyzer-free 1.1.1\n"
+"Project-Id-Version: disk-analyzer-free 1.2.0\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2000-01-01 00:00+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -2108,3 +2108,10 @@ msgstr "You have version {version}."
 
 msgid "Close"
 msgstr "Close"
+
+msgid "What's new"
+msgstr "What's new"
+
+#, python-brace-format
+msgid "New in version {version}"
+msgstr "New in version {version}"

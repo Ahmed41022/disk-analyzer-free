@@ -38,6 +38,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 
 from dafree import __version__, api
 from dafree.gui import _display_text
+from dafree.gui.dialogs.whats_new import bundled_changelog, changes, take_previous_version
 from dafree.gui.fonts import preload_fonts
 from dafree.gui.main_window import MainWindow, create_main_window
 from dafree.gui.theme.palette import apply_palette
@@ -191,6 +192,8 @@ def _self_test(arguments: list[str]) -> int:
             raise ValueError("Self-test target must be an existing directory, not a link")
         if sys.platform in ("win32", "darwin") and not can_connect():
             raise ValueError("The network library cannot open secure connections")
+        if getattr(sys, "frozen", False) and not changes(bundled_changelog(), None):
+            raise ValueError("The package does not describe the changes of this version")
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         with TemporaryDirectory(prefix="dafree-self-test-") as directory:
             root = Path(directory)
@@ -502,6 +505,7 @@ def main(argv: list[str] | None = None, *, portable: bool = False) -> int:
 
 def _run_gui(arguments: list[str], paths: AppPaths, warnings: list[str]) -> int:
     """Run the desktop session with the selected paths bound for shared actions."""
+    used_before = (paths.config / "settings.json").is_file()
     settings = load_settings(paths)
     app = build_app([sys.argv[0], *arguments], paths, settings)
     guard = _SingleInstance(paths, app)
@@ -537,6 +541,11 @@ def _run_gui(arguments: list[str], paths: AppPaths, warnings: list[str]) -> int:
     window.show()
     window.wait_for_fonts(preload_fonts(window))
     if getattr(sys, "frozen", False):
+        if not arguments:
+            # Launch targets open the scan dialog, so the changes wait for the next start.
+            updated, previous = take_previous_version(paths, used_before=used_before)
+            if updated:
+                window.show_changes(previous)
         # Python packages are updated with pip, and tests must not use the network.
         QTimer.singleShot(_UPDATE_CHECK_MS, window, window.check_for_updates)
     try:
