@@ -66,6 +66,7 @@ from dafree.gui.dialogs.scan_dialog import ScanDialog
 from dafree.gui.dialogs.schedules_dialog import SchedulesDialog
 from dafree.gui.dialogs.settings_dialog import SettingsDialog
 from dafree.gui.dialogs.update_dialog import UpdateDialog
+from dafree.gui.dialogs.whats_new import WhatsNewDialog, bundled_changelog, changes
 from dafree.gui.geometry import resize_to_screen
 from dafree.gui.macos import bundled_cli, install_command_line_tool
 from dafree.gui.shortcuts import ShortcutRegistry, shortcut_specs
@@ -265,6 +266,9 @@ class MainWindow(QMainWindow):
         )
         self.updates_action = help_menu.addAction(_("Check for updates…"))
         self.updates_action.triggered.connect(self.open_updates)
+        self.whats_new_action = help_menu.addAction(_("What's new"))
+        self.whats_new_action.setVisible(bool(changes(bundled_changelog(), None)))
+        self.whats_new_action.triggered.connect(lambda: self.show_changes(None))
         self.about_action = help_menu.addAction(_("About Disk Analyzer Free"))
         self.about_action.setMenuRole(QAction.MenuRole.AboutRole)
         self.about_action.triggered.connect(self.open_about)
@@ -552,6 +556,13 @@ class MainWindow(QMainWindow):
         dialog.finished.connect(finished)
         dialog.installRequested.connect(self._install_update)
         dialog.open()
+
+    def show_changes(self, previous: str | None) -> None:
+        """List what changed since a previous version, or in this one if it is unknown."""
+        if text := changes(bundled_changelog(), previous):
+            dialog = WhatsNewDialog(text, self)
+            dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+            dialog.open()
 
     def _install_update(self, download: Download) -> None:
         """Close the window; the app starts the setup program as its last step."""

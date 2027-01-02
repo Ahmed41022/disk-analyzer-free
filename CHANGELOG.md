@@ -4,6 +4,10 @@ All notable changes to Disk Analyzer Free are documented here. This project foll
 
 ## [Unreleased]
 
+### Added
+
+- After an update, the app shows once what changed since the version you had. **What's new** in the menu opens the list again.
+
 ## [1.1.1] - 2027-01-02
 
 ### Fixed

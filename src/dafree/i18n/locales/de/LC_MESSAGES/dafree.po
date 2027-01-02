@@ -2116,3 +2116,10 @@ msgstr "Sie haben Version {version}."
 
 msgid "Close"
 msgstr "Schließen"
+
+msgid "What's new"
+msgstr "Neuerungen"
+
+#, python-brace-format
+msgid "New in version {version}"
+msgstr "Neu in Version {version}"
